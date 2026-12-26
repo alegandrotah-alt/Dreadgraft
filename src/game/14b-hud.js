@@ -11,7 +11,6 @@ const forThem=t=>t.replace(/the rival’s /g,'~ ').replace(/The rival’s /g,'^ 
 const cap=t=>t[0].toUpperCase()+t.slice(1),low=t=>t[0].toLowerCase()+t.slice(1);
 const trickLine=(k,n,th,c=1)=>{const t=TRICKS[k],d0=t.d(n),d=th?cap(forThem(d0)):d0,lab=t.at&&!/^(When|At the end|Each time)|at every slam|at the end of every round|every time it’s mashed/.test(d0);return`<div class="tr"><em>${esc(trickText(k,n))}${c>1?' ×'+c:''}${lab?'':':'}</em> ${lab?`<span>${ATN[t.at]}:</span> `:''}${esc(lab?low(d):d)}</div>`};
 const trickLines=(tr,th)=>tr.length?trickSum(tr).map(([k,n,c])=>trickLine(k,n,th,c)).join(''):trickLine('none');
-const famsOf=p=>[...new Set(p.filter(k=>CR[k]).map(k=>CR[k].f))];
 function cardText(c){if(isTool(c)){const T=TOOLS[c.c];return`<div class="hd"><b>${esc(T.n)}</b><span class="pw" style="background:#8b7bb5">Tool</span></div><div class="tr">${esc(T.d)}</div>`}
   const p=c.m||[c.c],tr=tricksOf(c);return`<div class="hd"><b>${esc(cardName(c))}</b>${pw(c.m?c.p:CR[c.c].p,famsOf(p))}</div>${trickLines(tr)}`}
 let stripT=null;const stripCovers=true;const stripOn=()=>!!stripT;

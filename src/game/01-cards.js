@@ -72,6 +72,21 @@ const TRICKS={
  bargain:{at:'up',n:'Bargain',d:n=>`Your pot loses ${n}. That’s the price of its size.`},
  double:{at:'mash',n:'Double',nn:1,d:()=>'When you mash it, the other one’s tricks count twice.'},
  monument:{at:'end',n:'Monument',d:n=>`Gains ${n} if your pot wasn’t hit this round.`},
+ // what lives in town: each plays a game of its own
+ hatch:{at:'end',n:'Hatch',d:n=>`At the end of its second round it hatches and gains ${n}.`},
+ spores:{at:'splat',n:'Spores',d:n=>`When it’s splatted, your next creature on this plate gains ${n}.`},
+ fury:{at:'up',n:'Fury',d:n=>`Gains ${n} for every 1,000 your pot has lost.`},
+ leap:{at:'up',n:'Leap',nn:1,d:()=>'If somebody stands opposite, it jumps to a free plate of yours where nobody does.'},
+ slip:{at:'end',n:'Slip',nn:1,d:()=>'At the end of the round it slips back into your hand.'},
+ bite:{at:'on',n:'Bite',nn:1,d:()=>'Whatever the creature opposite loses, this one gains.'},
+ sweep:{at:'win',n:'Sweep',nn:1,d:()=>'When it wins, it moves on to your next plate, if that’s empty, and fights there too.'},
+ conduct:{at:'on',n:'Conduct',nn:1,d:()=>'In your next lane, tricks that go off when the cloth comes off do so twice.'},
+ swallow:{at:'win',n:'Swallow',nn:1,d:()=>'When it wins, it isn’t dented: it gains half the power of what it squashed.'},
+ rummage:{at:'up',n:'Rummage',nn:1,d:()=>'The last card out of the rival’s scraps goes to your hand.'},
+ lamb:{at:'mash',n:'Lamb',d:n=>`When you mash it, a lamb of ${n} hops onto an empty plate of yours.`},
+ snack:{at:'up',n:'Snack',nn:1,d:()=>'Eats the top card of your pile and gains its power.'},
+ stomp:{at:'up',n:'Stomp',d:n=>`Every other creature on the table loses ${n}, yours too.`},
+ crumble:{at:'splat',n:'Crumble',d:n=>`The first time it would be splatted, it stays, with ${n} left.`},
 };
 const ATN={up:'When the cloth comes off',slam:'At every slam',splat:'When it’s splatted',win:'When it wins',end:'End of the round',on:'Always',mash:'When it’s mashed','':''};
 // key = the animal. a: first half of the name, b: second half, f family, p power, t trick, n its number
@@ -126,11 +141,26 @@ owl Bulb owl volt bulb 450 overload 100
 fox Shade fox gloom shade 1250 bargain 500
 duck Mallow duck sugar mallow 350 double 1
 ox Dolmen ox stone dolmen 500 monument 250`.split('\n').forEach(l=>{const[k,a,b,f,kit,p,t,n]=l.trim().split(/\s+/);CR[k]={k,a,b,f,kit,p:+p,t,n:+n,v:1}});
-// CK: all creatures. CB: the ones you find in the studio, in bags and at night. CV: the ones that visit
-const CK=Object.keys(CR),CB=CK.filter(k=>!CR[k].v),CV=CK.filter(k=>CR[k].v);
+// Fourteen that live in town (v:2): from its rivals, and in bags once you've been there
+`grub Leaf grub moss leaf 350 hatch 900
+stag Lichen stag moss lichen 700 spores 350
+dragon Coal dragon ember coal 550 fury 100
+ant Pepper ant ember pepper 450 leap 1
+otter Foam otter tide foam 250 slip 1
+shark Salt shark tide salt 550 bite 1
+eel Cable eel volt cable 450 sweep 1
+mantis Switch mantis volt switch 400 conduct 1
+mimic Latch mimic gloom latch 600 swallow 1
+raccoon Moon raccoon gloom moon 400 rummage 1
+sheep Cotton sheep sugar cotton 400 lamb 300
+panda Cocoa panda sugar cocoa 250 snack 1
+dino Fossil dino stone fossil 900 stomp 150
+gargoyle Gravel gargoyle stone gravel 450 crumble 150`.split('\n').forEach(l=>{const[k,a,b,f,kit,p,t,n]=l.trim().split(/\s+/);CR[k]={k,a,b,f,kit,p:+p,t,n:+n,v:2}});
+// CK: all creatures. CB: the ones you find in the studio, in bags and at night. CV: the ones that visit. CT: the ones that live in town
+const CK=Object.keys(CR),CB=CK.filter(k=>!CR[k].v),CV=CK.filter(k=>CR[k].v===1),CT=CK.filter(k=>CR[k].v===2);
 const join2=(a,b)=>last(a).toLowerCase()===b[0].toLowerCase()?a+b.slice(1):a+b; // Moss + sloth = Mossloth
 CK.forEach(k=>CR[k].n1=join2(CR[k].a,CR[k].b));
-const ADJ={Fern:'Ferny',Thorn:'Thorny',Bark:'Barky',Bloom:'Blooming',Sprout:'Sprouting',Moss:'Mossy',Soot:'Sooty',Kiln:'Baked',Flare:'Flaring',Cinder:'Glowing',Candle:'Waxy',Blaze:'Blazing',Drip:'Dripping',Bubble:'Bubbly',Kelp:'Tangled',Frost:'Frosty',Pearl:'Pearly',Glass:'Glassy',Zap:'Zappy',Coil:'Springy',Storm:'Stormy',Bolt:'Speedy',Lamp:'Bright',Fuse:'Ticking',Dusk:'Moonlit',Grave:'Spooky',Bone:'Bony',Mask:'Masked',Veil:'Misty',Murk:'Murky',Fudge:'Fudgy',Gum:'Chewy',Jam:'Jammy',Waffle:'Crispy',Toffee:'Sticky',Sprinkle:'Sprinkled',Brick:'Blocky',Slate:'Slaty',Flint:'Sharp',Chalk:'Dusty',Marble:'Marbled',Quartz:'Sparkling',Shroom:'Spotted',Stove:'Toasty',Anchor:'Salty',Bulb:'Blinking',Shade:'Shady',Mallow:'Fluffy',Dolmen:'Ancient'};
+const ADJ={Fern:'Ferny',Thorn:'Thorny',Bark:'Barky',Bloom:'Blooming',Sprout:'Sprouting',Moss:'Mossy',Soot:'Sooty',Kiln:'Baked',Flare:'Flaring',Cinder:'Glowing',Candle:'Waxy',Blaze:'Blazing',Drip:'Dripping',Bubble:'Bubbly',Kelp:'Tangled',Frost:'Frosty',Pearl:'Pearly',Glass:'Glassy',Zap:'Zappy',Coil:'Springy',Storm:'Stormy',Bolt:'Speedy',Lamp:'Bright',Fuse:'Ticking',Dusk:'Moonlit',Grave:'Spooky',Bone:'Bony',Mask:'Masked',Veil:'Misty',Murk:'Murky',Fudge:'Fudgy',Gum:'Chewy',Jam:'Jammy',Waffle:'Crispy',Toffee:'Sticky',Sprinkle:'Sprinkled',Brick:'Blocky',Slate:'Slaty',Flint:'Sharp',Chalk:'Dusty',Marble:'Marbled',Quartz:'Sparkling',Shroom:'Spotted',Stove:'Toasty',Anchor:'Salty',Bulb:'Blinking',Shade:'Shady',Mallow:'Fluffy',Dolmen:'Ancient',Leaf:'Leafy',Lichen:'Shaggy',Coal:'Smouldering',Pepper:'Peppery',Foam:'Foamy',Salt:'Salted',Cable:'Wired',Switch:'Clicking',Latch:'Snappy',Moon:'Starry',Cotton:'Woolly',Cocoa:'Velvety',Fossil:'Old',Gravel:'Crumbly'};
 // the name of a mash: the last clay that went on gives the first half, the one on the table the second
 function mashName(parts){const u=[];for(const p of parts)if(!u.includes(p))u.push(p);if(u.length===1)return parts.length>1?'Giant '+CR[u[0]].n1:CR[u[0]].n1;
   const base=CR[u[0]],top=CR[last(u)],mid=u.slice(1,-1).map(p=>ADJ[CR[p].a]);return[...mid,join2(top.a,base.b)].join(' ')}
@@ -181,3 +211,4 @@ const cardName=c=>c.m?(c.name||mashName(c.m)):TOOLS[c.c]?TOOLS[c.c].n:CR[c.c].n1
 const famOf=c=>c.m?CR[c.m[0]].f:CR[c.c]?CR[c.c].f:null;
 const KILN=.7,fired=(parts,pow)=>({m:parts.slice(0,4),p:Math.max(200,Math.round(pow*KILN/50)*50)});
 const partsPow=parts=>sum(parts.map(p=>CR[p].p));
+const famsOf=p=>[...new Set(p.filter(k=>CR[k]).map(k=>CR[k].f))];

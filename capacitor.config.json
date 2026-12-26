@@ -3,6 +3,10 @@
   "appName": "Claymash",
   "webDir": "www",
   "backgroundColor": "#2b1d5c",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
   "android": {
     "backgroundColor": "#2b1d5c",
     "allowMixedContent": false,

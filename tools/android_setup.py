@@ -50,42 +50,37 @@ if 'android:screenOrientation' not in x:
     x = re.sub(r'(<activity\b)', r'\1\n            android:screenOrientation="fullUser"', x, count=1)
 open(man, 'w', encoding='utf-8').write(x)
 
-# full-screen immersive game activity that keeps the screen awake
+# the manifest: the player's game goes along with Android's backup, is offered to be kept when the app is removed,
+# and the app takes text that another app shares with it (a friend's duel by post)
+x = open(man, encoding='utf-8').read()
+if 'dataExtractionRules' not in x:
+    x = x.replace('android:allowBackup="true"', 'android:allowBackup="true"\n        android:fullBackupContent="@xml/backup_rules"\n        android:dataExtractionRules="@xml/data_extraction_rules"\n        android:hasFragileUserData="true"', 1)
+    assert 'dataExtractionRules' in x, 'the template has no allowBackup any more'
+if 'android.intent.action.SEND' not in x:
+    x = x.replace('</activity>', '''    <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+        </activity>''', 1)
+open(man, 'w', encoding='utf-8').write(x)
+xml = os.path.join(RES, 'xml')
+os.makedirs(xml, exist_ok=True)
+RULE = '<include domain="sharedpref" path="keep.xml" />'
+open(os.path.join(xml, 'backup_rules.xml'), 'w').write(
+    '<?xml version="1.0" encoding="utf-8"?>\n<full-backup-content>\n    %s\n</full-backup-content>\n' % RULE)
+open(os.path.join(xml, 'data_extraction_rules.xml'), 'w').write(
+    '<?xml version="1.0" encoding="utf-8"?>\n<data-extraction-rules>\n    <cloud-backup>\n        %s\n    </cloud-backup>\n    <device-transfer>\n        %s\n    </device-transfer>\n</data-extraction-rules>\n' % (RULE, RULE))
+
+# our own Java: the full-screen activity and the plugin that keeps the game outside the page
 java_dir = os.path.join(AND, 'src', 'main', 'java', *PKG.split('.'))
 os.makedirs(java_dir, exist_ok=True)
-open(os.path.join(java_dir, 'MainActivity.java'), 'w').write('''package %s;
+for f in ('MainActivity.java', 'KeepPlugin.java'):
+    open(os.path.join(java_dir, f), 'w', encoding='utf-8').write(open(os.path.join(ROOT, 'tools', 'android', f), encoding='utf-8').read())
 
-import android.os.Bundle;
-import android.view.WindowManager;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
-import com.getcapacitor.BridgeActivity;
-
-public class MainActivity extends BridgeActivity {
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        hideSystemBars();
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) hideSystemBars();
-    }
-
-    private void hideSystemBars() {
-        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        c.hide(WindowInsetsCompat.Type.systemBars());
-        c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-    }
-}
-''' % PKG)
-
-# version numbers: CI run number, so every build installs over the previous one
-run = os.environ.get('GITHUB_RUN_NUMBER')
+# version numbers: they only ever rise, so every build installs over the previous one
+run = os.environ.get('BUILD_NUMBER') or os.environ.get('GITHUB_RUN_NUMBER')
 if run:
     g = os.path.join(AND, 'build.gradle')
     t = open(g, encoding='utf-8').read()

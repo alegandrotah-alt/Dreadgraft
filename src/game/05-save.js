@@ -7,7 +7,7 @@ function freshMeta(){const own={};many(START).forEach(k=>own[k]=(own[k]||0)+1);r
 function cleanMeta(m){const M=Object.assign(freshMeta(),m||{});for(const k of Object.keys(M.own))if(!CR[k]&&!TOOLS[k])delete M.own[k];M.kiln=M.kiln.filter(k=>k.m&&k.m.every(p=>CR[p]));if(M.fl){for(const id in M.fl)if(RIVALS[id]&&!M.dr[id])M.dr[id]=[0,1,3,7][Math.min(3,M.fl[id]|0)];delete M.fl}M.decks.forEach(d=>d.c=d.c.filter(k=>k[0]==='#'?M.kiln.some(q=>'#'+q.id===k):CR[k]||TOOLS[k]));return M}
 function loadMeta(){let m=null;for(const k of['claymash','claymash-b']){try{const s=store.get(k);if(s){m=JSON.parse(s);if(m&&m.v&&m.own&&m.decks)break;m=null}}catch(e){m=null}}META=cleanMeta(m);
   try{Object.assign(SET,JSON.parse(store.get('claymash-set')||'{}'))}catch(e){}}
-let saveT=0,saveN=0;function save(now){if(!META||!DOM)return;const go=()=>{saveT=0;META.t=Date.now();const s=JSON.stringify(META);if(typeof CLOUD!=='undefined')CLOUD.dirty=1;store.set(saveN++%2?'claymash-b':'claymash',s);store.set('claymash',s)};if(now){clearTimeout(saveT);go()}else if(!saveT)saveT=setTimeout(go,300)}
+let saveT=0,saveN=0;function save(now){if(!META||!DOM)return;const go=()=>{saveT=0;META.t=Date.now();const s=JSON.stringify(META);if(typeof CLOUD!=='undefined')CLOUD.dirty=1;store.set(saveN++%2?'claymash-b':'claymash',s);store.set('claymash',s);toVault(s,now)};if(now){clearTimeout(saveT);go()}else if(!saveT)saveT=setTimeout(go,300)}
 const saveSet=()=>store.set('claymash-set',JSON.stringify(SET));
 // cards in a deck are written as names; a fired creature as # and its number
 const cardFrom=k=>{if(k[0]==='#'){const q=META.kiln.find(q=>'#'+q.id===k);return q?{m:q.m.slice(),p:q.p,name:q.name,wear:q.wear,kid:q.id}:null}return card(k)};

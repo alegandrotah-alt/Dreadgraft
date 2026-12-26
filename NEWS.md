@@ -1,0 +1,2 @@
+- Claymash is an Android app now. Android itself keeps a second copy of your game, so an update never costs you your progress.
+- Keep my progress, under Settings: save a copy of your game, or go on with one you saved on another phone or in a browser.
