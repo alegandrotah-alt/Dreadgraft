@@ -44,7 +44,7 @@ tools/build-clay.sh                      # compiles the sculptor (needs: pip ins
 ```
 Every push to `main` runs the checks, builds a signed Android APK, installs it over the released one in an emulator to see whether the player's game is still there, and only then puts it on Releases. It also puts the web version on GitHub Pages, once that is switched on (Settings, Pages, Source: GitHub Actions).
 
-The signing key lives in a private draft release called "Signing key of the app" (or, if there are any, in the secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`). Never publish or delete that draft: without the key no update fits over the app people have.
+The signing key lives in a private draft release called "Signing key of the app", locked with a password. Never publish or delete that draft: without the key no update fits over the app people have. The password belongs in the Actions secret `ANDROID_KEYSTORE_PASSWORD` (Settings, Secrets and variables, Actions); until it's there, builds read it from password.txt in the same draft. "Check the signing key" under Actions says whether the secret works, without building or releasing anything. A secret can't be read again on GitHub, so keep a copy of both files somewhere else before password.txt goes.
 
 ## Credits
 Everything here was made for this game: rules, creatures, pictures, sounds and music come out of the code in this repository. Lettering: Bagel Fat One and Rubik, both under the SIL Open Font License (see `src/assets/fonts`).

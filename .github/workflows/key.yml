@@ -1,0 +1,36 @@
+name: Check the signing key
+# Can the app's key be opened, does the secret work, and is it still the key of the released app? Builds and releases nothing.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [key-check]
+
+permissions:
+  contents: write # a draft release can only be seen with write access
+
+jobs:
+  key:
+    name: Does the secret open the app's key?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Get the app's one signing key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KSPASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KSALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: bash tools/ci_key.sh "$RUNNER_TEMP/release.jks"
+
+      - name: Is it the key of the released app?
+        run: bash tools/ci_key_check.sh
