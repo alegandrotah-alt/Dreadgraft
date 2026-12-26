@@ -1,0 +1,12 @@
+{
+  "appId": "com.claymash.game",
+  "appName": "Claymash",
+  "webDir": "www",
+  "backgroundColor": "#2b1d5c",
+  "android": {
+    "backgroundColor": "#2b1d5c",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

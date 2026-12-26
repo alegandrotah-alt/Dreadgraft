@@ -1,0 +1,68 @@
+// ---------- pictures ----------
+const GFX={/*@@GFX@@*/};
+const ART={};let artBase='gfx/';
+const FRI={i0:0,i1:1,i3:2,shut:3,hit:4,ow:5},RRI={i0:0,i1:1,hit:2,ow:3};
+function img(name){let a=ART[name];if(!a){a=ART[name]={im:null,ok:false};if(DOM){const i=new Image();a.im=i;i.decoding='async';i.onload=()=>{const go=()=>{a.ok=true;a.w=i.naturalWidth;a.h=i.naturalHeight;(a.wait||[]).forEach(f=>f());a.wait=null};i.decode?i.decode().then(go,go):go()};i.onerror=()=>{a.bad=true;(a.wait||[]).forEach(f=>f());a.wait=null};i.src=(GFX.src&&GFX.src[name])||artBase+name+'.webp'}}return a}
+// lets go of big pictures nobody needs right now; they come back out of the browser's own cache
+function trimArt(keep){const L=Object.keys(ART).filter(n=>/^[cr]_/.test(n)&&ART[n].ok&&!keep.has(n));if(L.length>14)L.slice(0,L.length-14).forEach(n=>{delete ART[n]})}
+const whenImg=names=>Promise.all(names.map(n=>new Promise(r=>{const a=img(n);if(a.ok||a.bad||!DOM)r();else(a.wait=a.wait||[]).push(r)})));
+const mkCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+// a picture multiplied by a colour (cloths, splats, digits)
+const TINT=new Map();
+function tinted(name,sx,sy,sw,sh,col){const k=name+'|'+sx+'|'+sy+'|'+col;let c=TINT.get(k);if(c)return c;const a=img(name);if(!a.ok)return null;c=mkCanvas(sw,sh);const x=c.getContext('2d');x.drawImage(a.im,sx,sy,sw,sh,0,0,sw,sh);x.globalCompositeOperation='multiply';x.fillStyle=col;x.fillRect(0,0,sw,sh);x.globalCompositeOperation='destination-in';x.drawImage(a.im,sx,sy,sw,sh,0,0,sw,sh);TINT.set(k,c);if(TINT.size>260)TINT.delete(TINT.keys().next().value);return c}
+// digits made of clay. h = height of a digit in px; returns the width
+const NUMH=176,NUMC=.60; // share of the cell a digit fills
+function numWidth(t,h){let w=0;const k=h/(NUMH*NUMC);for(const c of String(t)){const m=GFX.letters&&GFX.letters[c];w+=m?(m[1]-6)*k:h*.3}return w}
+function drawNum(x,t,cx,cy,h,col,align){t=String(t);const k=h/(NUMH*NUMC),w=numWidth(t,h);let px=align==='l'?cx:align==='r'?cx-w:cx-w/2;const im=img('num');if(!im.ok)return w;
+  const keys='0123456789+-?!';for(const c of t){const i=keys.indexOf(c),m=GFX.letters[c];if(i<0||!m){px+=h*.3;continue}const s=tinted('num',i*NUMH,0,NUMH,NUMH,col||'#ffffff');if(s)x.drawImage(s,m[0]-3,0,m[1]+6,NUMH,px-3*k,cy-NUMH*k/2,(m[1]+6)*k,NUMH*k);px+=(m[1]-6)*k}return w}
+// ---------- figures: one clay creature with its frames ----------
+// spec {parts:[...], wear, tokens, plain}. Ready-made strips for single creatures; everything else is sculpted by the worker.
+const FUSE={map:new Map(),wk:null,ok:null,N:256,seq:1,byId:{}};
+// the player's lump is 'me', or 'me:moss' when it has been painted
+const mePart=()=>META&&META.me.col?'me:'+META.me.col:'me',isMe=k=>k==='me'||k.startsWith('me:'),MECOL={gold:'#ffc425'},meCol=k=>{const c=k.split(':')[1];return c?MECOL[c]||FAMS[c].col:'#e8935a'};
+const partSpec=k=>isMe(k)?{an:'blob',kit:'plain',fam:k.split(':')[1]||'clay'}:{an:k,kit:CR[k].kit,fam:CR[k].f};
+const figKey=(parts,wear,tokens)=>parts.join('+')+((wear&&wear.length)?'|'+wear.join():'')+((tokens&&tokens.length)?'#'+tokens.join():'');
+function bootWorker(){if(!DOM||FUSE.wk||FUSE.ok===false)return;try{const src=CLAY_SRC;if(!src||typeof WebAssembly==='undefined'){FUSE.ok=false;return}
+    const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=FUSE.wk=new Worker(u);const bin=atob(CLAY_WASM),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+    w.onerror=()=>{FUSE.ok=false};w.onmessage=e=>{const m=e.data;if(m.ready){FUSE.ok=true;return}if(m.fail){FUSE.ok=false;return}const f=FUSE.byId[m.id];if(!f)return;if(m.err){f.bad=true;return}
+      if(m.view){Object.assign(f,m.view,{N:m.N});f.cv=f.cv||mkCanvas(m.N*(f.one?1:6),m.N);return}
+      if(m.px){f.cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(m.px),f.N,f.N),m.i*f.N,0);f.got[m.i]=1;f.any=true;if(m.last){delete FUSE.byId[m.id];keepFig(f)}(f.wait||[]).forEach(q=>q());f.wait=null}};
+    w.postMessage({wasm:b.buffer},[b.buffer])}catch(e){FUSE.ok=false}}
+let CLAY_SRC='',CLAY_WASM='';/*@@WORKER@@*/
+function fig(parts,o={}){parts=parts.slice(0,4);const wear=o.wear,tok=o.tokens,key=figKey(parts,wear,tok)+(o.N?'@'+o.N:'');
+  if(!o.N&&parts.length===1&&!(wear&&wear.length)&&!(tok&&tok.length)&&(!isMe(parts[0])||parts[0]==='me'&&GFX.c&&GFX.c.me)){const g=GFX.c&&GFX.c[parts[0]];return{base:parts[0],strip:'c_'+parts[0],...g,ready:()=>img('c_'+parts[0]).ok}}
+  let f=FUSE.map.get(key);if(f){FUSE.map.delete(key);FUSE.map.set(key,f);return f}
+  f={key,parts,got:{},any:false,base:isMe(parts[0])?GFX.c&&GFX.c.me?'me':'blob':parts[0],second:parts[1],one:!!o.still};FUSE.map.set(key,f);
+  const ask=()=>{if(f.any||f.id||!DOM||FUSE.ok===false||!FUSE.wk)return;const id=FUSE.seq++;f.id=id;FUSE.byId[id]=f;const fr=o.still?['i0']:['i0','hit','ow','i1','i3','shut'];FUSE.wk.postMessage({id,parts:parts.map(partSpec),wear,tokens:(tok||[]).map(partSpec),N:o.N||FUSE.N,frames:fr,at:fr.map(n=>FRI[n]),now:o.now?1:0})};
+  if(OVEN.has.has(key))fromOven(f).then(ok=>{if(!ok)ask()});else ask();
+  while(FUSE.map.size>34){const k=FUSE.map.keys().next().value,q=FUSE.map.get(k);if(q.id&&FUSE.byId[q.id]){FUSE.wk.postMessage({drop:q.id});delete FUSE.byId[q.id]}FUSE.map.delete(k)}
+  return f}
+// Finished figures are kept on the phone, so nothing is sculpted twice
+const OVEN={db:null,has:new Set(),v:'1|'};
+function openOven(){if(!DOM||!window.indexedDB)return Promise.resolve();return new Promise(r=>{let done=0;const end=()=>{if(!done){done=1;r()}};setTimeout(end,900);try{const q=indexedDB.open('claymash-figures',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'k'}).createIndex('t','t');q.onerror=end;q.onsuccess=()=>{OVEN.db=q.result;try{const g=OVEN.db.transaction('f').objectStore('f').getAllKeys();g.onerror=end;g.onsuccess=()=>{for(const k of g.result)if(k.startsWith(OVEN.v))OVEN.has.add(k.slice(OVEN.v.length));else OVEN.db.transaction('f','readwrite').objectStore('f').delete(k);end()}}catch(e){end()}}}catch(e){end()}})}
+function keepFig(f){if(!OVEN.db||!f.cv||!f.key||Object.keys(f.got).length<6)return;try{f.cv.toBlob(b=>{if(!b)return;try{const st=OVEN.db.transaction('f','readwrite').objectStore('f');st.put({k:OVEN.v+f.key,b,gx:f.gx,gy:f.gy,u:f.u,N:f.N,t:Date.now()});OVEN.has.add(f.key);if(OVEN.has.size>120){let n=24;st.index('t').openCursor().onsuccess=e=>{const c=e.target.result;if(!c||n--<=0)return;OVEN.has.delete(c.value.k.slice(OVEN.v.length));c.delete();c.continue()}}}catch(e){}},'image/webp',.9)}catch(e){}}
+function fromOven(f){return new Promise(r=>{try{const q=OVEN.db.transaction('f').objectStore('f').get(OVEN.v+f.key);q.onerror=()=>r(false);q.onsuccess=()=>{const v=q.result;if(!v||!v.b){r(false);return}const i=new Image(),u=URL.createObjectURL(v.b);i.onload=()=>{f.cv=mkCanvas(v.N*6,v.N);f.cv.getContext('2d').drawImage(i,0,0);URL.revokeObjectURL(u);Object.assign(f,{gx:v.gx,gy:v.gy,u:v.u,N:v.N,any:true});for(let j=0;j<6;j++)f.got[j]=1;(f.wait||[]).forEach(q=>q());f.wait=null;r(true)};i.onerror=()=>r(false);i.src=u}}catch(e){r(false)}})}
+// a ball of clay being kneaded, while something new is on its way
+function clayBall(c,x,y,r,cols,rot){c.save();c.translate(x,y);c.rotate(rot);c.beginPath();c.arc(0,0,r,0,7);c.fillStyle=cols[0];c.fill();c.clip();if(cols.length>1)for(let i=1;i<8;i++){c.strokeStyle=cols[i%cols.length];c.lineWidth=r*.26;c.beginPath();for(let a=0;a<=12;a++){const q=a/12*3.6+i*.9,z=r*(.15+a/12*.95);c.lineTo(Math.cos(q)*z,Math.sin(q)*z)}c.stroke()}c.restore();c.fillStyle='rgba(255,255,255,.30)';c.beginPath();c.ellipse(x-r*.32,y-r*.40,r*.30,r*.19,-.5,0,7);c.fill()}
+const figReady=f=>f.strip?img(f.strip).ok:f.any||f.bad||FUSE.ok===false;
+// draws a figure standing on (x,y). S = pixels for one unit of its size (a creature is about two units tall)
+function drawFig(c,f,fr,x,y,S,o={}){let im,N=320,i=FRI[fr]||0,g=f;
+  if(f.strip){const a=img(f.strip);if(!a.ok)return false;im=a.im}
+  else if(f.any){im=f.cv;N=f.N;if(!f.got[i])i=f.got[FRI[fr==='ow'?'i0':fr]]?FRI[fr]:0;if(!f.got[i])i=0}
+  else{ // not sculpted yet (or it can't be): show the first creature, with the second one peeking over its shoulder
+    g=GFX.c&&GFX.c[f.base];const a=img('c_'+f.base);if(!a.ok||!g)return false;if(f.second&&FUSE.ok===false){const b=GFX.c[f.second],q=img('c_'+f.second);if(q.ok){const W=S*.62/b.u;c.save();c.translate(x+(o.flip?-1:1)*S*.55,y-S*.9);c.drawImage(q.im,0,0,320,320,-b.gx*W,-b.gy*W,W,W);c.restore()}}im=a.im}
+  const W=S/g.u;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale((o.flip?-1:1)*(o.sx||1),o.sy||1);if(o.a!=null)c.globalAlpha*=o.a;
+  c.drawImage(im,i*N,0,N,N,-g.gx*W,-g.gy*W,W,W);
+  if(o.flash>0){c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,o.flash);c.drawImage(im,i*N,0,N,N,-g.gx*W,-g.gy*W,W,W)}
+  c.restore();return true}
+function drawRival(c,id,fr,x,y,S,o={}){const g=GFX.r&&GFX.r[id],a=img('r_'+id);if(!a.ok||!g)return;const W=S/g.u,i=RRI[fr]||0;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale((o.flip?-1:1)*(o.sx||1),o.sy||1);c.drawImage(a.im,i*320,0,320,320,-g.gx*W,-g.gy*W,W,W);c.restore()}
+const thingAt=n=>{const g=GFX.th&&GFX.th[n];return g?[(g.i%5)*320,Math.floor(g.i/5)*320,g]:null};
+function drawThing(c,n,x,y,S,o={}){const t=thingAt(n);if(!t)return;const[sx,sy,g]=t,W=S/g.u;let im=img('things');if(!im.ok)return;im=im.im;let X=sx,Y=sy;if(o.col){const q=tinted('things',sx,sy,320,320,o.col);if(!q)return;im=q;X=0;Y=0}
+  c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale(o.sx||1,o.sy||1);if(o.a!=null)c.globalAlpha*=o.a;c.drawImage(im,X,Y,320,320,-g.gx*W,-g.gy*W,W,W);c.restore()}
+function drawTool(c,k,x,y,h,o={}){const i=TK.indexOf(k),im=img('tools');if(!im.ok||i<0)return;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale(o.sx||1,o.sy||1);if(o.a!=null)c.globalAlpha*=o.a;c.drawImage(im.im,(i%6)*240,Math.floor(i/6)*240,240,240,-h/2,-h/2,h,h);c.restore()}
+function drawBadge(c,f,x,y,h){const i=FK.indexOf(f),im=img('badges');if(im.ok&&i>=0)c.drawImage(im.im,i*128,0,128,128,x-h/2,y-h/2,h,h)}
+function drawThumb(c,k,x,y,h){const i=(GFX.thumbs||[]).indexOf(k),im=img('thumbs');if(im.ok&&i>=0)c.drawImage(im.im,(i%10)*200,Math.floor(i/10)*200,200,200,x-h/2,y-h/2,h,h)}
+// lighter and darker versions of a colour
+const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toHex=a=>'#'+a.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
+const blend=(a,b,t)=>{const A=hexRGB(a),B=hexRGB(b);return toHex(A.map((v,i)=>mix(v,B[i],t)))};
+const partCol=k=>{const f=CR[k]?CR[k].f:'stone';return FAMS[f].col};

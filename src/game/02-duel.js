@@ -1,0 +1,176 @@
+// ---------- the rules of a duel ----------
+// Everything here runs without a screen. slam(D,ev) plays one round out and, when ev is a list, writes down what happened for the screen to show.
+const HAND=3,POT=10000,LATE_ROUND=9,down50=v=>Math.floor(v/50)*50;
+function rnd(D){D.rs=D.rs+0x6D2B79F5|0;let t=Math.imul(D.rs^D.rs>>>15,1|D.rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+function newSide(o){return{name:o.name||'',pot:o.pot||POT,max:o.pot||POT,deck:o.deck.slice(),hand:[],row:[null,null,null],tool:[null,null,null],scrap:[],lost:[],swap:1,extra:0,mashed:0,played:0,md:o.md||{},f:{},bo:o.bonus||bonusOf(o.deck)}}
+const bo=(S,f)=>S.bo[f]?BONUS[f].v[S.bo[f]-1]:0;
+// a and b: {name, deck:[cards], pot, md}. tiles: up to three plate names. rules: boss rules, for side 1
+function newDuel(o){const D={rs:o.seed>>>0||1,round:0,side:[newSide(o.a),newSide(o.b)],tiles:(o.tiles||[null,null,null]).slice(),rules:(o.rules||[]).slice(),blind:o.blind||0,splats:0,over:null};
+  for(const S of D.side){for(let i=S.deck.length-1;i>0;i--){const j=Math.floor(rnd(D)*(i+1));[S.deck[i],S.deck[j]]=[S.deck[j],S.deck[i]]}
+    if(S.md.start)S.md.start.forEach((c,i)=>{S.row[i]=c?Object.assign(born(c),{fresh:0}):null})}
+  startRound(D);return D}
+function draw(D,S,n,ev,s){while(S.hand.length<n&&(S.deck.length||S.scrap.length)){if(!S.deck.length){S.deck=S.scrap;S.scrap=[];for(let i=S.deck.length-1;i>0;i--){const j=Math.floor(rnd(D)*(i+1));[S.deck[i],S.deck[j]]=[S.deck[j],S.deck[i]]}if(ev)ev.push({t:'reshuffle',s})}S.hand.push(S.deck.pop())}}
+function startRound(D,ev){D.round++;D.side.forEach((S,s)=>{draw(D,S,HAND+S.extra+(S.md.hand||0),ev,s);S.extra=0;S.swap=1+(S.md.swap||0);S.mashed=0;S.played=0;S.f={}})}
+// two lists of tricks kneaded into one, four at most. Double makes the other one's tricks count twice, and is used up by it
+const isDbl=t=>t[0]==='double';
+function knead(a,b){const x=a.filter(t=>!isDbl(t)),y=b.filter(t=>!isDbl(t)),p=a.length>x.length,q=b.length>y.length;let r=x.concat(y);if(p&&!q&&y.length)r=r.concat(y);else if(q&&!p&&x.length)r=x.concat(x,y);else if(p||q)r=r.slice(0,3).concat([['double',1]]);return r.slice(0,4)}
+const tricksOf=c=>(c.m||[c.c]).map(p=>CR[p].t==='none'?[]:[[CR[p].t,CR[p].n]]).reduce((r,t)=>r?knead(r,t):t,null)||[];
+const born=c=>({id:uid(),parts:c.m?c.m.slice():[c.c],cards:[c],pow:c.m?c.p:CR[c.c].p,tr:tricksOf(c),fam:famOf(c),age:0,fresh:1,mix:[],amber:0,st:{},wear:c.wear,name:c.name});
+// what comes out when top goes onto base, on side S in lane l
+function mashed(D,S,l,base,top){let add=0;for(const c of[base,top])for(const t of c.tr)if(t[0]==='swirl')add+=t[1];
+  if(D.tiles[l]==='sugar')add+=200;add+=(S.md.mash||0)+bo(S,'sugar');
+  return{id:base.id,parts:base.parts.concat(top.parts).slice(0,4),cards:base.cards.concat(top.cards),pow:base.pow+top.pow+add,tr:knead(base.tr,top.tr),fam:base.fam,age:base.age,fresh:1,mix:base.mix.concat(mixKey(base.fam,top.fam)),amber:base.amber,st:base.st,wear:base.wear||top.wear,made:1}}
+// why a card can't go there ('' when it can)
+const barred=(D,s,c,l)=>{const R=D.rules;if(R.length){if(l===1&&R.includes('gap'))return'That plate is broken.';if(isTool(c)&&s===0&&R.includes('bare'))return'No tools this time.'}
+  return isTool(c)&&D.side[s].tool[l]?'There’s already a tool on this lane.':''};
+const canPlay=(D,s,c,l)=>!barred(D,s,c,l);
+function play(D,s,i,l){const S=D.side[s],c=S.hand[i];if(!c||!canPlay(D,s,c,l))return false;S.hand.splice(i,1);S.played++;
+  if(isTool(c)){S.tool[l]=c;return'tool'}
+  let n=born(c);if(S.md.small&&n.pow<=400)n.pow+=S.md.small;const b=S.row[l];if(!b){S.row[l]=n;return'place'}
+  if(D.rules.includes('apart')){S.scrap.push(...b.cards);S.row[l]=n;return'place'}
+  for(const q of[b,n])for(const t of q.tr)if(t[0]==='treat')S.extra++;
+  S.row[l]=mashed(D,S,l,b,n);S.mashed++;if(S.md.mashDraw&&S.mashed===1)S.extra++;return'mash'}
+function swapCard(D,s,i){const S=D.side[s];if(S.swap<1||!S.deck.length&&!S.scrap.length)return false;const c=S.hand[i];if(!c)return false;S.swap--;S.hand.splice(i,1);
+  if(!S.deck.length){S.deck=S.scrap;S.scrap=[];for(let k=S.deck.length-1;k>0;k--){const j=Math.floor(rnd(D)*(k+1));[S.deck[k],S.deck[j]]=[S.deck[j],S.deck[k]]}}
+  S.hand.splice(i,0,S.deck.pop());S.deck.unshift(c);return true}
+
+function slam(D,ev){
+  const gap=D.rules.includes('gap'),LN=gap?[0,2]:[0,1,2],turn=R=>{if(gap)[R[0],R[2]]=[R[2],R[0]];else R.unshift(R.pop())};
+  const say=ev?(t,o)=>ev.push({t,...o}):()=>{},A=D.side,T=D.tiles;
+  const raw=(c,k)=>{for(const t of c.tr)if(t[0]===k)return true;return false};
+  const quiet=(s,l)=>{const c=A[s].row[l];if(!c)return true;if(c.st.pin||T[l]==='dark'||(D.fog&&D.fog[l]))return true;const o=A[1-s].row[l];return !!o&&raw(o,'hush')&&!o.st.pin&&!raw(c,'stubborn')};
+  const has=(s,l,k)=>{const c=A[s].row[l];return !!c&&raw(c,k)&&!quiet(s,l)};
+  const safe=(s,l)=>{const c=A[s].row[l];return !!c.st.dry||has(s,l,'stubborn')};
+  const over=()=>{if(D.over!=null)return true;const a=A[0].pot<=0,b=A[1].pot<=0;if(a||b){D.over=a&&b?(A[0].pot>=A[1].pot?0:1):b?0:1;say('over',{win:D.over})}return D.over!=null};
+  const gain=(s,l,n,why)=>{const c=A[s].row[l];if(!c||n<=0||D.over!=null)return;if(has(1-s,l,'anchor')&&!safe(s,l)){if(!c.st.held){c.st.held=1;say('held',{s,l,id:c.id})}return}
+    c.pow+=n;say('pow',{s,l,id:c.id,d:n,v:c.pow,why});if(has(s,l,'overload'))for(const t of c.tr)if(t[0]==='overload')pot(1-s,t[1],'burn',{s,l,q:1})};
+  const lose=(s,l,n,from,why)=>{const c=A[s].row[l];if(!c||n<=0||D.over!=null)return 0;if(from!==s&&safe(s,l)){say('safe',{s,l,id:c.id});return 0}
+    const d=Math.min(n,c.pow);c.pow-=d;say('pow',{s,l,id:c.id,d:-d,v:c.pow,why});if(c.pow<=0)splat(s,l,from,why);return d};
+  const pot=(s,n,why,from)=>{ // the pot of side s loses n; hits can be softened, tricks not
+    if(D.over!=null)return;const S=A[s];if(why==='hit'){let g=(S.f.nougat||0)+(S.md.guard||0)+bo(S,'stone');for(let l=0;l<3;l++)if(has(s,l,'guard'))for(const t of S.row[l].tr)if(t[0]==='guard')g+=t[1];
+      if(g>0){const m=Math.max(0,n-g);if(m<n)say('guard',{s,d:n-m});n=m}if(S.md.crust&&n<S.md.crust){if(n>0)say('crust',{s,d:n});return}if(S.md.once&&!S.f0){S.f0=1;say('crust',{s,d:n});return}}
+    else if(why==='burn')n+=(A[1-s].md.burn||0)+bo(A[1-s],'ember');
+    if(n<=0)return;S.pot-=n;say('pot',{s,d:-n,v:Math.max(0,S.pot),why,from});crack(s);if(why==='hit'&&A[1-s].md.leech)heal(1-s,Math.min(A[1-s].md.leech,n));if(over())return;
+    if(why==='hit'){S.f.hit=1;for(let l=0;l<3;l++)if(has(s,l,'spite'))for(const t of S.row[l].tr)if(t[0]==='spite'&&D.over==null){say('trick',{s,l,k:'spite',n:t[1],id:S.row[l].id});pot(1-s,t[1],'burn',{s,l})}}};
+  // a pot cracks at two thirds and at one third: some clay falls out, so its owner draws one more card
+  const crack=s=>{const S=A[s];while(S.pot>0&&(S.cr||0)<2&&S.pot<=S.max*(2-(S.cr||0))/3){S.cr=(S.cr||0)+1;S.extra++;say('crack',{s,n:S.cr})}};
+  const heal=(s,n)=>{const S=A[s],d=Math.min(n,S.max-S.pot);if(d<=0||D.over!=null)return;S.pot+=d;say('pot',{s,d,v:S.pot,why:'mend'})};
+  const splat=(s,l,by,why)=>{const S=A[s],c=S.row[l];if(!c)return;const q=quiet(s,l);S.row[l]=null;D.splats++;say('splat',{s,l,id:c.id,why});
+    const cards=c.cards.slice();S.lost.push(c);const tohand=k=>{const j=cards.indexOf(k);if(j>=0)cards.splice(j,1);S.hand.push(k);S.extra++;say('tohand',{s,l,c:k})};
+    if(c.st.crypt)cards.slice().forEach(tohand);
+    if(!q)for(const t of c.tr){if(t[0]==='thorns'){if(A[1-s].row[l])say('trick',{s,l,k:'thorns',n:t[1],id:c.id}),lose(1-s,l,t[1],s,'thorns')}
+      else if(t[0]==='backfire'){say('trick',{s,l,k:'backfire',n:t[1],id:c.id});pot(1-s,t[1],'burn',{s,l})}
+      else if(t[0]==='back'&&!c.st.crypt){const k=cards.find(k=>(k.m||[k.c]).includes('cat'));if(k){say('trick',{s,l,k:'back',id:c.id});tohand(k)}}
+      else if(t[0]==='seed'&&!S.row[l]){say('trick',{s,l,k:'seed',n:t[1],id:c.id});const n={id:uid(),parts:['mole'],cards:[],pow:t[1],tr:[],fam:'moss',age:0,fresh:0,mix:[],amber:0,st:{wait:1},sprout:1};S.row[l]=n;say('spawn',{s,l,cr:snap(n)})}}
+    S.scrap.push(...cards);if(bo(S,'gloom')&&!c.sprout){say('bonus',{s,k:'gloom'});pot(1-s,bo(S,'gloom'),'burn',{s,l})}
+    for(let j=0;j<3;j++)if(j!==l&&has(s,j,'wail'))for(const t of S.row[j].tr)if(t[0]==='wail'){say('trick',{s,l:j,k:'wail',n:t[1],id:S.row[j].id});gain(s,j,t[1],'wail')}
+    if(s===0&&D.rules.includes('moth')){const j=[l,...LN].find(j=>!A[1].row[j]);if(j!=null){const n={id:uid(),parts:['wisp'],cards:[],pow:250,tr:[],fam:'gloom',age:0,fresh:0,mix:[],amber:0,st:{wait:1},sprout:1};A[1].row[j]=n;say('rule',{k:'moth'});say('spawn',{s:1,l:j,cr:snap(n)})}}
+  };
+  const bounce=(s,l,from)=>{const S=A[s],c=S.row[l];if(!c)return;if(from!==s&&safe(s,l)){say('safe',{s,l,id:c.id});return}S.row[l]=null;say('leave',{s,l,id:c.id});c.cards.forEach(k=>{S.hand.push(k);say('tohand',{s,l,c:k})})};
+  const least=s=>{let b=-1;for(let l=0;l<3;l++)if(A[s].row[l]&&(b<0||A[s].row[l].pow<A[s].row[b].pow))b=l;return b},most=s=>{let b=-1;for(let l=0;l<3;l++)if(A[s].row[l]&&(b<0||A[s].row[l].pow>A[s].row[b].pow))b=l;return b};
+  const fetch=(s,i)=>{const S=A[s],c=S.lost[i];if(!c)return;S.lost.splice(i,1);for(const k of c.cards){let j=S.scrap.indexOf(k);if(j>=0)S.scrap.splice(j,1);else{j=S.deck.indexOf(k);if(j<0)continue;S.deck.splice(j,1)}S.hand.push(k);S.extra++;say('tohand',{s,l:-1,c:k});break}};
+
+  // 1. cloths off. Creatures that sit out their first slam
+  say('up',{rows:ev?[A[0].row.map(snap),A[1].row.map(snap)]:0});
+  for(let s=0;s<2;s++)for(let l=0;l<3;l++){const c=A[s].row[l];if(!c)continue;if(!c.age&&raw(c,'late')){c.st.sit=1}if(c.fresh&&A[s].md.left&&l===0)gain(s,l,A[s].md.left,'glaze');if(c.fresh&&A[s].md.all)gain(s,l,A[s].md.all,'glaze')}
+  if(D.rules.length){const need=D.rules.find(k=>k.startsWith('need_')),f=need&&need.slice(5),small=D.rules.includes('small');let told=0;const tell=k=>{if(!told++)say('rule',{k})};
+    for(let s=0;s<2;s++)for(let l=0;l<3;l++){const c=A[s].row[l];if(!c||!c.fresh||c.sprout)continue;
+      if(need&&s===0&&!famsOf(c.parts).includes(f)){tell(need);splat(0,l,0,'rule')}
+      else if(small&&c.pow>SMALL){tell('small');const d=SMALL-c.pow;c.pow=SMALL;say('pow',{s,l,id:c.id,d,v:SMALL,why:'flat'})}}
+    if(D.over!=null)return finish()}
+  for(let s=0;s<2;s++)if(bo(A[s],'moss'))for(let l=0;l<3;l++)gain(s,l,bo(A[s],'moss'),'moss');
+  for(let s=0;s<2;s++)if(bo(A[s],'volt'))for(let l=1;l<3;l++){const c=A[s].row[l];if(c&&c.fresh){const n=A[s].row.slice(0,l).filter(Boolean).length;if(n)gain(s,l,n*bo(A[s],'volt'),'volt')}}
+  for(let s=0;s<2;s++)if(bo(A[s],'tide'))for(let l=0;l<3;l++){const c=A[1-s].row[l];if(c&&c.fresh)lose(1-s,l,bo(A[s],'tide'),s,'tide')}
+  // 2. tools that move creatures, on every lane, before anything else
+  for(let l=0;l<3;l++)for(let s=0;s<2;s++){const t=A[s].tool[l];if(!t)continue;if(t.c==='table'){say('tool',{s,l,k:'table'});turn(A[s].row);say('move',{s,row:A[s].row.map(c=>c&&c.id)})}
+    if(t.c==='magnet'){say('tool',{s,l,k:'magnet'});const R=A[1-s].row,m=gap?2-l:(l+1)%3;if((R[l]&&safe(1-s,l))||(R[m]&&safe(1-s,m)))say('safe',{s:1-s,l:R[l]&&safe(1-s,l)?l:m});else{[R[l],R[m]]=[R[m],R[l]];say('move',{s:1-s,row:R.map(c=>c&&c.id)})}}}
+  // 3. lane by lane: tools, then mixes, then tricks
+  const ORDER=['dryer','glove','timer','mirror','pick','pin','thumb','can','cutter','sponge','wire','cracker','match','glue','bag','box'];
+  for(let l=0;l<3&&D.over==null;l++){
+    say('lane',{l});
+    const tl=[];for(let s=0;s<2;s++){const t=A[s].tool[l];if(t&&ORDER.includes(t.c))tl.push([ORDER.indexOf(t.c),s,t.c])}tl.sort((a,b)=>a[0]-b[0]);
+    for(const[,s,k]of tl){const o=1-s,me=A[s].row[l],op=A[o].row[l];say('tool',{s,l,k});for(let r=0;r<(A[s].md.tools?2:1);r++)switch(k){
+      case'dryer':if(me){me.st.dry=1;gain(s,l,150,'tool')}break;case'glove':A[s].f['wall'+l]=1;break;case'timer':D.twice=D.twice||[];D.twice[l]=1;break;
+      case'mirror':if(me){gain(s,l,150,'tool');if(op&&op.tr.length&&me.tr.length<4){const add=op.tr.slice(0,4-me.tr.length);me.tr=me.tr.concat(add);say('copy',{s,l,tr:add,id:me.id})}}break;
+      case'pick':if(op){if(safe(o,l))say('safe',{s:o,l,id:op.id});else{op.st.pin=1;say('pin',{s:o,l,id:op.id})}lose(o,l,150,s,'tool')}break;
+      case'pin':for(const x of[s,o]){const c=A[x].row[l];if(c&&c.pow!==300&&!(x!==s&&safe(x,l))){const d=300-c.pow;c.pow=300;say('pow',{s:x,l,id:c.id,d,v:300,why:'flat'})}}break;
+      case'thumb':gain(s,l,300,'tool');break;case'can':for(let j=0;j<3;j++)gain(s,j,100,'tool');A[s].f.can=(A[s].f.can||0)+1;break;
+      case'cutter':if(me){const j=LN.find(j=>!A[s].row[j]);if(j!=null){const n={id:uid(),parts:me.parts.slice(),cards:[],pow:Math.max(50,down50(me.pow/2)),tr:[],fam:me.fam,age:0,fresh:0,mix:[],amber:0,st:{},sprout:1,copy:1};A[s].row[j]=n;say('spawn',{s,l:j,cr:snap(n)})}}break;
+      case'sponge':if(op)lose(o,l,450,s,'tool');break;case'wire':if(op)lose(o,l,Math.ceil(op.pow/100)*50,s,'tool');break;case'cracker':A[s].f['bang'+l]=1;break;
+      case'match':pot(o,300,'burn',{s,l});break;case'glue':heal(s,600);break;case'bag':A[s].extra+=2;break;case'box':{const L=A[s].lost,j=LN.find(j=>!A[s].row[j]);let i=-1;L.forEach((c,q)=>{if(!c.sprout&&(i<0||partsPow(c.parts)>partsPow(L[i].parts)))i=q});if(i>=0&&j!=null){const c=L.splice(i,1)[0],n={id:uid(),parts:c.parts.slice(),cards:[],pow:Math.max(50,down50(partsPow(c.parts)/2)),tr:[],fam:c.fam,age:0,fresh:0,mix:[],amber:0,st:{},sprout:1,copy:1};A[s].row[j]=n;say('spawn',{s,l:j,cr:snap(n)})}break}}
+      if(D.over!=null)return finish()}
+    // mixes set off by this round's mashes
+    const mx=[];for(let s=0;s<2;s++){const c=A[s].row[l];if(c)for(const k of c.mix)for(let r=0;r<(A[s].md.mix?2:1);r++)mx.push([s,k,c.id])}
+    for(const[s,k,id]of mx){const o=1-s,c=A[s].row[l],op=A[o].row[l];if(!c||c.id!==id)continue;say('mix',{s,l,k});switch(k){
+      case'moss moss':gain(s,l,350,'mix');break;case'ember ember':pot(o,500,'burn',{s,l});break;case'tide tide':for(let j=0;j<3;j++)lose(o,j,200,s,'mix');break;case'volt volt':for(let j=0;j<3;j++)if(j!==l)gain(s,j,300,'mix');break;
+      case'gloom gloom':fetch(s,A[s].lost.length-1);gain(s,l,150,'mix');break;case'sugar sugar':gain(s,l,300,'mix');break;case'stone stone':c.st.nodent=1;gain(s,l,250,'mix');break;
+      case'moss ember':pot(o,100*A[s].row.filter(Boolean).length,'burn',{s,l});break;case'moss tide':lose(o,l,150,s,'mix');gain(s,l,100,'mix');break;case'moss volt':if(l<2)gain(s,l+1,300,'mix');else gain(s,l,150,'mix');break;
+      case'moss gloom':if(op)lose(o,l,down50(op.pow/4),s,'mix');break;case'moss sugar':heal(s,300);break;case'moss stone':c.amber=3;break;
+      case'ember tide':gain(s,l,150,'mix');D.fog=D.fog||[];D.fog[l]=1;say('fog',{l});break;case'ember volt':{const j=[0,1,2].filter(j=>A[o].row[j]);if(j.length)lose(o,j[Math.floor(rnd(D)*j.length)],250,s,'mix');break}
+      case'ember gloom':A[s].f['smoke'+l]=1;break;case'ember sugar':if(op){if(!safe(o,l))op.st.caramel=1;lose(o,l,200,s,'mix')}break;case'ember stone':pot(o,150,'burn',{s,l});gain(s,l,100,'mix');break;
+      case'tide volt':{const j=most(o);if(j>=0)lose(o,j,250,s,'mix');break}case'tide gloom':lose(o,l,Math.min(400,100*D.splats),s,'mix');break;case'tide sugar':A[s].extra++;break;case'tide stone':for(let j=0;j<3;j++){const q=A[o].row[j];if(q&&q.pow>c.pow)lose(o,j,150,s,'mix')}break;
+      case'volt gloom':if(op&&op.pow>c.pow)lose(o,l,300,s,'mix');break;case'volt sugar':gain(s,l,50*Math.floor(rnd(D)*9),'mix');break;
+      case'volt stone':{let g=0;for(let j=0;j<3;j++)g+=lose(o,j,75,s,'mix');gain(s,l,g,'mix');break}case'gloom sugar':gain(s,l,lose(o,l,150,s,'mix'),'mix');break;case'gloom stone':c.st.crypt=1;break;case'sugar stone':A[s].f.nougat=(A[s].f.nougat||0)+200;break}
+      if(D.over!=null)return finish()}
+    // tricks: both creatures' first, then both second ones, and so on. Each pair happens at the same moment
+    const times=T[l]==='echo'?2:1;
+    for(let r=0;r<times;r++)for(let i=0;i<4;i++){const go=[];
+      for(let s=0;s<2;s++){const c=A[s].row[l],at=c&&c.tr[i]&&TRICKS[c.tr[i][0]].at;if(!(at==='slam'&&!c.st.wait||at==='up'&&c.fresh))continue;if(quiet(s,l)){if(!r)say('hushed',{s,l,k:c.tr[i][0],id:c.id});continue}for(let e=0;e<(A[s].md.echo&&l===2?2:1);e++)go.push([s,c.tr[i][0],c.tr[i][1],c,A[1-s].row[l],c.pow,A[1-s].row[l]?A[1-s].row[l].pow:0])}
+      for(const[s,k,n,c,op,mine,his]of go){const o=1-s;if(D.over!=null)return finish();const here=A[s].row[l]===c;say('trick',{s,l,k,n,id:c.id});switch(k){
+        case'burn':pot(o,n,'burn',{s,l});break;case'rush':if(!op)gain(s,l,n,k);break;case'kindle':if(here)gain(s,l,n*(A[s].row.filter(Boolean).length-1),k);break;
+        case'soak':if(op&&A[o].row[l]===op)lose(o,l,n,s,k);break;case'flood':for(let j=0;j<3;j++)lose(o,j,n,s,k);break;
+        case'drown':if(op&&A[o].row[l]===op&&op.pow<=n){if(safe(o,l))say('safe',{s:o,l,id:op.id});else splat(o,l,s,'drown')}break;
+        case'wash':if(op&&A[o].row[l]===op&&op.pow<=n)bounce(o,l,s);break;case'reflect':if(here&&his>c.pow)gain(s,l,his-c.pow,k);break;
+        case'spark':if(l<2)gain(s,l+1,n,k);break;case'zap':{const j=least(o);if(j>=0)lose(o,j,n,s,k);break}case'charge':if(here)gain(s,l,n*A[s].played,k);break;case'lead':if(l===0&&here)gain(s,l,n,k);break;
+        case'steal':if(op&&A[o].row[l]===op){const g=lose(o,l,n,s,k);if(here)gain(s,l,g,k)}break;case'feast':if(here)gain(s,l,n*D.splats,k);break;
+        case'swap':if(op&&here&&A[o].row[l]===op){if(safe(o,l)){say('safe',{s:o,l,id:op.id});break}const a=c.pow,b=op.pow;if(a===b)break;c.pow=b;op.pow=a;say('pow',{s,l,id:c.id,d:b-a,v:b,why:'swap'});say('pow',{s:o,l,id:op.id,d:a-b,v:a,why:'swap'})}break;
+        case'stretch':if(here)gain(s,l,n*LN.filter(j=>!A[s].row[j]).length,k);break;case'share':for(const j of[l-1,l+1])if(j>=0&&j<3)gain(s,j,n,k);break;
+        case'layers':if(here)gain(s,l,n*(c.parts.length-1),k);break;case'surprise':if(here)gain(s,l,50*Math.floor(rnd(D)*(n/50+1)),k);break;case'proud':if(!A[s].mashed&&here)gain(s,l,n,k);break;
+        case'grow':if(here)gain(s,l,n,k);break;case'tend':for(let j=0;j<3;j++)if(j!==l)gain(s,j,n,k);break;case'mend':heal(s,n);break;
+        case'compost':if(here)gain(s,l,n*A[s].scrap.length,k);break;case'bargain':pot(s,n,'price',{s,l});break}}}
+    if(D.over!=null)return finish();
+  }
+  // 4. the clash, left to right
+  const smoke=(s,l,n)=>{if(!A[s].f['smoke'+l])return n;say('smoke',{s,l});return down50(n/2)};
+  const plain=(s,c)=>s===0&&c.parts.length<2&&D.rules.includes('lumps'); // only mashes hit the pot
+  const leftover=(s,l,n)=>{let v=n*(has(s,l,'blast')?2:1);if(T[l]==='hot')v+=200;v+=A[s].md.hit||0;return v};
+  for(let l=0;l<3&&D.over==null;l++)for(let r=0;r<(D.twice&&D.twice[l]?2:1)&&D.over==null;r++){
+    const f=s=>{const c=A[s].row[l];return c&&!c.st.sit&&!c.st.wait?c:null},a=f(0),b=f(1);if(!a&&!b)continue;
+    if(!a||!b||has(0,l,'ghost')||has(1,l,'ghost')){for(const s of[0,1]){const c=s?b:a;if(!c||D.over!=null)continue;const w=A[1-s].f['wall'+l]||(A[1-s].row[l]&&has(1-s,l,'wall')&&!A[1-s].row[l].st.wait);say('hit',{s,l,id:c.id,v:c.pow,ghost:!!(a&&b)});if(plain(s,c))say('crust',{s:1-s,d:c.pow});else if(w)say('wall',{s:1-s,l});else pot(1-s,smoke(1-s,l,leftover(s,l,c.pow)),'hit',{s,l})}continue}
+    const flip=T[l]==='upside'?-1:1,diff=(a.pow-b.pow)*flip,gap=Math.abs(diff);
+    if(diff===0||(diff<0&&A[0].f['bang'+l])||(diff>0&&A[1].f['bang'+l])){say('clash',{l,win:-1,gap,a:a.pow,b:b.pow,bang:diff!==0});const ra=A[0].row[l],rb=A[1].row[l];ra.st.wait=rb.st.wait=0;splat(0,l,1,'clash');if(A[1].row[l]===rb)splat(1,l,0,'clash');continue}
+    const w=diff>0?0:1,x=1-w,W=w?b:a,X=w?a:b;const wall=A[x].f['wall'+l]||has(x,l,'wall'),lo=leftover(w,l,gap),hard=has(w,l,'hard')||T[l]==='ice'||W.st.nodent||W.st.dry,relay=has(w,l,'relay');
+    say('clash',{l,win:w,gap,a:a.pow,b:b.pow});const dent=down50(Math.min(W.pow,X.pow)/2);
+    splat(x,l,w,'clash');
+    if(!hard&&A[w].row[l]===W&&dent>0){const d=Math.min(W.pow-50,A[w].md.tough?down50(dent/2):dent);if(d>0){W.pow-=d;say('pow',{s:w,l,id:W.id,d:-d,v:W.pow,why:'dent'})}}else if(hard)say('hard',{s:w,l,id:W.id});
+    if(D.over==null){if(plain(w,W))say('crust',{s:x,d:lo});else if(wall)say('wall',{s:x,l});else pot(x,smoke(x,l,lo),'hit',{s:w,l})}
+    if(relay&&D.over==null&&l<2&&A[w].row[l+1]){say('trick',{s:w,l,k:'relay',id:W.id});gain(w,l+1,gap,'relay')}
+  }
+  if(D.over!=null)return finish();
+  // 5. end of the round
+  say('end',{});
+  for(let l=0;l<3&&D.over==null;l++)for(let s=0;s<2&&D.over==null;s++){const c=A[s].row[l];if(!c||c.st.wait)continue;const q=quiet(s,l);
+    if(!q)for(const[k,n]of c.tr){if(D.over!=null)break;if(k==='burnout'){say('trick',{s,l,k,n,id:c.id});lose(s,l,n,s,k)}else if(k==='monument'&&!A[s].f.hit){say('trick',{s,l,k,n,id:c.id});gain(s,l,n,k)}else if(k==='fuse'&&c.age>=1){say('trick',{s,l,k,n,id:c.id});pot(1-s,n,'burn',{s,l});c.tr=c.tr.filter(t=>t[0]!=='fuse')}}
+    if(A[s].row[l]!==c)continue;if(c.amber>0){c.amber--;gain(s,l,150,'amber')}if(c.st.caramel)lose(s,l,200,1-s,'mix');if(A[s].row[l]!==c)continue;if(T[l]==='puddle')lose(s,l,100,s,'tile');else if(T[l]==='patch')gain(s,l,100,'tile')}
+  for(let s=0;s<2;s++){const n=A[s].f.can||0;for(let i=0;i<n;i++)for(let j=0;j<3;j++)gain(s,j,100,'tool');if(A[s].md.mend)heal(s,A[s].md.mend);if(A[s].md.grow)for(let j=0;j<3;j++)gain(s,j,A[s].md.grow,'glaze')}
+  if(D.over==null)for(const k of D.rules)RULES[k]&&RULES[k].end&&RULES[k].end({D,A,say,gain,lose,splat,pot,heal,bounce,least,most,LN,turn});
+  if(D.over==null&&D.round>=LATE_ROUND){const n=300*(D.round-LATE_ROUND+1);say('dark',{n});A[0].pot-=n;say('pot',{s:0,d:-n,v:Math.max(0,A[0].pot),why:'dark'});A[1].pot-=n;say('pot',{s:1,d:-n,v:Math.max(0,A[1].pot),why:'dark'});crack(0);crack(1);over()}
+  return finish();
+  function finish(){D.twice=null;D.fog=null;for(const S of A){S.tool.forEach((t,l)=>{if(t){S.scrap.push(t);S.tool[l]=null}});for(const c of S.row)if(c){c.age++;c.fresh=0;c.mix=[];c.st={}}}return D}
+}
+const snap=c=>c&&({id:c.id,parts:c.parts.slice(),pow:c.pow,tr:c.tr.slice(),fam:c.fam,fresh:c.fresh,age:c.age,wear:c.wear,name:c.name,sprout:c.sprout,copy:c.copy});
+// Boss rules. The boss is always side 1
+const SMALL=500;
+const RULES={
+ sprawl:{n:'Overgrown',d:'At the end of every round, the rival’s creatures gain 100.',end:X=>{X.say('rule',{k:'sprawl'});for(let l=0;l<3;l++)X.gain(1,l,100,'rule')}},
+ drain:{n:'Pulled plug',d:'At the end of every round, the smallest creature on the table is washed away.',end:X=>{const a=X.least(0),b=X.least(1);if(a<0&&b<0)return;const s=a<0?1:b<0?0:X.A[0].row[a].pow<=X.A[1].row[b].pow?0:1,l=s?b:a;X.say('rule',{k:'drain'});X.splat(s,l,s,'drain')}},
+ batter:{n:'Thick batter',d:'The rival’s creatures come as mashes and gain 150 more when mashed again.'},
+ oven:{n:'Open oven',d:'After every third round, every creature on the table loses half its power.',end:X=>{if(X.D.round%3)return;X.say('rule',{k:'oven'});for(let l=0;l<3;l++)for(const s of[0,1]){const c=X.A[s].row[l];if(c)X.lose(s,l,down50(c.pow/2),s,'rule')}}},
+ storm:{n:'Loose wire',d:'At the end of every round, lightning takes 300 from the biggest creature on the table.',end:X=>{const a=X.most(0),b=X.most(1);if(a<0&&b<0)return;const s=a<0?1:b<0?0:X.A[0].row[a].pow>=X.A[1].row[b].pow?0:1;X.say('rule',{k:'storm'});X.lose(s,s?b:a,300,s,'rule')}},
+ keystone:{n:'Thick crust',d:'The rival’s pot only feels hits of 400 or more.'},
+ moth:{n:'Moth dust',d:'When one of your creatures is splatted, a ghost of 250 rises on the rival’s side, if there’s room.'},
+ wheel:{n:'The wheel turns',d:'After every round, your creatures move one plate to the right.',end:X=>{X.say('rule',{k:'wheel'});X.turn(X.A[0].row);X.say('move',{s:0,row:X.A[0].row.map(c=>c&&c.id)})}},
+ hands:{n:'Copying hands',d:'At the end of every round, the rival copies your biggest creature at half its size, if there’s room.',end:X=>{const a=X.most(0);if(a<0)return;const j=X.LN.find(j=>!X.A[1].row[j]);if(j==null)return;const c=X.A[0].row[a],n={id:uid(),parts:c.parts.slice(),cards:[],pow:Math.max(50,down50(c.pow/2)),tr:[],fam:c.fam,age:0,fresh:0,mix:[],amber:0,st:{},sprout:1,copy:1};X.A[1].row[j]=n;X.say('rule',{k:'hands'});X.say('spawn',{s:1,l:j,cr:snap(n)})}},
+};
+const cloneCr=c=>c&&({...c,st:{...c.st}});
+function cloneDuel(D){return{rs:D.rs,round:D.round,tiles:D.tiles,rules:D.rules,blind:D.blind,splats:D.splats,over:D.over,side:D.side.map(S=>({...S,deck:S.deck.slice(),hand:S.hand.slice(),row:S.row.map(cloneCr),tool:S.tool.slice(),scrap:S.scrap.slice(),lost:S.lost.slice(),f:{...S.f}}))}}

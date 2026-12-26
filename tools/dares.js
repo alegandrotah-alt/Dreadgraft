@@ -1,0 +1,10 @@
+// How hard is each dare? node tools/dares.js [--n 6] [--tier 1|2|3] [--only key,key] [--rival id] [--part 0/2]
+// A player who has finished the story takes every dare to a spread of rivals: once with the usual deck, once with one the game fills for it
+const g=require('./engine.js')('15');const arg=(n,d)=>{const i=process.argv.indexOf('--'+n);return i<0?d:process.argv[i+1]};const N=+arg('n',6),T=+arg('tier',2),[pt,of]=arg('part','0/1').split('/').map(Number);require('./player.js')(g);
+const only=arg('only',''),who=arg('rival','');
+const r=JSON.parse(g(`(()=>{const R=rng32(77);Math.random=R;const M=[],DK=[];for(let u=0;u<8;u++){META=freshMeta();for(const Rm of ROOMS)for(const id of Rm.r){META.beat[id]=1;META.shards+=90;grow(RIVALS[id],R)}M.push(META);DK.push(deckCards(curDeck()))}
+ const L=Object.keys(RULES).filter(k=>${only?`'${only}'.split(',').includes(k)`:`k!=='batter'&&k!=='keystone'`}),ids=${who?`['${who}']`:'Object.keys(RIVALS)'},out={};
+ L.concat(${only?"[]":"['none']"}).forEach((k,ki)=>{if(ki%${of}!==${pt})return;out[k]=[0,1].map(fit=>{let w=0,n=0,rd=0;for(let i=0;i<ids.length;i+=${only?1:2}){for(let j=0;j<${N};j++){const id=ids[(i+j)%ids.length],q=RIVALS[id],m=(i+j)%8;META=M[m];let dk=DK[m];if(fit&&k!=='none'){const d={n:'x',c:[]};autoFill(d,k);dk=deckCards(d)}
+   const h=hotter(id,${T},k==='none'?null:k),o=bend({seed:i*977+j*31+ki,a:{deck:dk.map(c=>({...c})),pot:h.me},b:{deck:deckOf(q.deck),pot:h.hp,md:{...h.md},bonus:h.bonus},tiles:q.tiles,rules:h.rules},q),D=newDuel(o);
+   while(D.over==null&&D.round<25){if(o.peek){aiTurn(D,0,{lv:2,sees:0,max:120});aiTurn(D,1,{lv:h.lv,sees:2,max:140})}else{aiTurn(D,1,{lv:h.lv,max:140});aiTurn(D,0,{lv:2,sees:1,max:120})}slam(D,null);if(D.over==null)startRound(D)}if(D.over===0)w++;n++;rd+=D.round}}return[w/n,rd/n,n]})});return JSON.stringify(out)})()`));
+console.log('tier',T,'usual deck | filled for it');for(const[k,v]of Object.entries(r).sort((a,b)=>a[1][1][0]-b[1][1][0]))console.log(k.padEnd(12)+v.map(q=>(q[0]*100).toFixed(0).padStart(5)+'%  '+q[1].toFixed(1)+' rounds').join('   |'),' n='+v[0][2]);
