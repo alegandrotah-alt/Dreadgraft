@@ -89,10 +89,10 @@ const keepPart=g=>{g.o.post.part=g.ops.join('');if(META.post.includes(g.o.post))
 function stash(){const g=G;if(!g||!META||g.mode==='post'||g.mode==='hot'||g.mode==='puz'||g.mode==='demo'||g.mode==='lesson')return;const o=g.o;META.duel={D:cloneDuel(g.D),o:{rival:o.rival,mode:g.mode,look:V.look,lv:g.lv,boss:o.boss,potOf:o.potOf,name:o.name,key:o.key,rules:o.rules,blind:o.blind,tame:o.tame,fl:o.fl,dare:o.dare,peek:o.peek,who:o.who,vis:o.vis,last:o.last,big:o.big,gcol:o.gcol,gwk:o.gwk,glv:o.glv,h0:o.h0},plan:V.phase==='plan',best:g.best.slice(-6)};save()}
 // ---------- drawing the whole table ----------
 function drawDuel(c){if(!V.bg)buildBG();if(V.lean)V.lean.step();const sh=V.shake;let ox=0,oy=0;if(sh>0){V.shake=Math.max(0,sh-DT*2.6);if(!RM()){const m=sh*sh*13;ox=Math.sin(NOW*.071)*m;oy=Math.cos(NOW*.093)*m}}
-  ox=clamp(ox,-7,7);oy=clamp(oy,-7,7);c.save();copyBG(c,-BGM,-BGM,W+BGM*2,H+BGM*2,ox,oy);c.translate(ox,oy);
+  ox=clamp(ox,-7,7);oy=clamp(oy,-7,7);V.bgNow=litBG();c.save();copyBG(c,-BGM,-BGM,W+BGM*2,H+BGM*2,ox,oy);c.translate(ox,oy);
   // the rival, sitting across the table
   const r=V.riv||{},R=Q.rival;if(r.until<NOW)r.fr=null;const id=V.boss?null:G.o.who||G.o.face||G.rival;if(id){const fr=r.fr||(RM()?'i0':((NOW/420|0)%4===1?'i1':'i0'));if(!Q.port){c.fillStyle='rgba(20,8,40,.28)';c.beginPath();c.ellipse(R.x,R.y,R.S*.8,R.S*.22,0,0,7);c.fill()}const ry=R.y+(r.y||0)*R.S*2.4-(r.hop||0)*R.S*.3,rq={sy:1+(RM()?0:Math.sin(NOW/600)*.012)};if(id.parts)drawFig(c,fig(id.parts,{wear:id.wear,now:1}),fr,R.x,ry,R.S*(G.o.big?1.08:1),rq);else drawRival(c,id,fr,R.x,ry,R.S,rq);if(Q.port)copyBG(c,R.x-R.S*1.6,Q.edge+3,R.S*3.2,R.S*2.2,ox,oy)}
-  townUnder(c);drawPot(c,1);drawStand(c,1);
+  townLight(c);townUnder(c);drawPot(c,1);drawStand(c,1);
   for(let l=0;l<3;l++){if(V.focus===l){const g=c.createRadialGradient(Q.cxs[l],Q.mid,10,Q.cxs[l],Q.mid,Q.cw*1.25);g.addColorStop(0,'rgba(255,246,200,.42)');g.addColorStop(1,'rgba(255,246,200,0)');c.fillStyle=g;c.fillRect(Q.cxs[l]-Q.cw*1.3,Q.mid-Q.cw*1.7,Q.cw*2.6,Q.cw*3.4)}}
   for(let s=1;s>=0;s--)for(let l=0;l<3;l++)drawPlate(c,s,l);
   for(let i=(V.decals||[]).length-1;i>=0;i--){const d=V.decals[i];if(V.phase!=='slam'){d.a-=DT*1.4;if(d.a<=0){V.decals.splice(i,1);continue}}drawThing(c,'splat'+d.n,d.x,d.y+2,Q.S*.95*d.k,{col:d.c,a:d.a*.95,sx:d.r%2<1?1:-1});if(d.c2)drawThing(c,'splat'+((d.n+1)%3),d.x+Q.S*.1,d.y+3,Q.S*.6*d.k,{col:d.c2,a:d.a*.95})}
@@ -101,7 +101,7 @@ function drawDuel(c){if(!V.bg)buildBG();if(V.lean)V.lean.step();const sh=V.shake
   const F=[...V.fig.values()].sort((a,b)=>a.y-b.y||a.x-b.x);for(const f of F)drawFigure(c,f);
   for(const b of V.balls||[]){c.save();c.translate(b.x,b.y);c.scale(1+b.sq,1-b.sq);clayBall(c,0,0,b.r,b.cols,b.rot);c.restore()}
   for(let l=0;l<3;l++){if(V.rtool[l]===2){const p=plateAt(1,l);drawTool(c,G.D.side[1].tool[l].c,toolX(l),p.y+Q.S*.02,Q.S*.8,{rot:.12})}else if(V.rtool[l]){const p=plateAt(1,l),x=toolX(l),w=RM()?0:Math.sin(NOW/260+l)*.03;drawThing(c,'cloth0',x,p.y+Q.S*.30,Q.S*.50,{col:'#efe9fb',sx:1+w,sy:1-w});say(c,'?',x,p.y+Q.S*.13,Q.S*.32,'#7b6bb0',{f:DISP,w:400})}const t=V.ptool[l];if(t)drawTool(c,t.k,t.x,t.y,t.h,{rot:t.rot})}
-  townLight(c);if(V.tramFx||V.waveFx||V.boltFx||V.fistFx)townFx(c);laneNotes(c);for(const f of F)figPill(c,f);if(V.findFx)drawFind(c,V.findFx.k,V.findFx.x,V.findFx.y,V.findFx.h,V.findFx);
+  if(V.tramFx||V.waveFx||V.boltFx||V.fistFx)townFx(c);laneNotes(c);for(const f of F)figPill(c,f);if(V.findFx)drawFind(c,V.findFx.k,V.findFx.x,V.findFx.y,V.findFx.h,V.findFx);
   if(V.toolFx)drawTool(c,V.toolFx.k,V.toolFx.x,V.toolFx.y,V.toolFx.h,V.toolFx);
   drawStand(c,0);drawPot(c,0);potPill(c,1);standPill(c,1);potPill(c,0);standPill(c,0);drawParts(c);drawFly(c);drawShards(c);
   if(V.dim>0){const g=c.createRadialGradient(W/2,Q.mid,Q.cw*.5,W/2,Q.mid,Math.max(W,H)*.62);g.addColorStop(0,`rgba(16,6,40,${V.dim*.25})`);g.addColorStop(1,`rgba(16,6,40,${V.dim})`);c.fillStyle=g;c.fillRect(-10,-10,W+20,H+20)}

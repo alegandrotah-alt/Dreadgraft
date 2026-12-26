@@ -86,7 +86,7 @@ function buildBG(){const L=LOOK[V.look]||LOOK.sill,b=mkCanvas(W*DPR,H*DPR),c=b.g
   const big=V.bg=mkCanvas((W+BGM*2)*DPR,(H+BGM*2)*DPR);big.getContext('2d').drawImage(b,0,0,big.width,big.height);
 }
 // copies a piece of the background to the same place on the screen
-const copyBG=(c,x,y,w,h,ox,oy)=>{const X=Math.round((x+BGM)*DPR),Y=Math.round((y+BGM)*DPR);c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(V.bg,X,Y,Math.round(w*DPR),Math.round(h*DPR),X-Math.round((BGM-ox)*DPR),Y-Math.round((BGM-oy)*DPR),Math.round(w*DPR),Math.round(h*DPR));c.restore()};
+const copyBG=(c,x,y,w,h,ox,oy)=>{const X=Math.round((x+BGM)*DPR),Y=Math.round((y+BGM)*DPR);c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(V.bgNow||V.bg,X,Y,Math.round(w*DPR),Math.round(h*DPR),X-Math.round((BGM-ox)*DPR),Y-Math.round((BGM-oy)*DPR),Math.round(w*DPR),Math.round(h*DPR));c.restore()};
 // a plate in five pieces that don't quite fit any more
 const CRACK=[.15,1.35,2.75,3.9,5.1];
 function brokenPlate(c,s,p,r){CRACK.forEach((a,i)=>{const b=i===4?CRACK[0]+6.283:CRACK[i+1],m=(a+b)/2,d=r*(.16+.07*(i%2)),dx=Math.cos(m)*d,dy=Math.sin(m)*d*.5,q=r*2.4;c.save();c.translate(dx,dy);c.fillStyle='rgba(20,8,40,.22)';c.beginPath();c.moveTo(p.x,p.y+r*.12);c.ellipse(p.x,p.y+r*.14,r*1.02,r*.48,0,a,b);c.fill();

@@ -3,3 +3,4 @@
 - The giant of the week: what you break of its pot stays broken.
 - Duel by post: play a friend, each on your own phone, through any app that can send text.
 - 45 feats on the shelf, and a new tune for the street.
+- Results are easier to read, the market's lanterns cost your phone less, and feats wait until you know the ropes.

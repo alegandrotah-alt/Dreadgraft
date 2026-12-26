@@ -17,8 +17,8 @@ const FEATS={
  clean:{n:'Not a scratch',d:'Win without your pot losing anything.',r:40,c:q=>q.win&&!q.t.hurt},
  thread:{n:'By a thread',d:'Win with less than 500 left in your pot.',r:40,c:q=>q.win&&q.D.side[0].pot<500},
  three:{n:'Nothing left standing',d:'Win all three lanes in one slam.',r:30,c:q=>q.t&&q.t.three},
- quick:{n:'Over before it began',d:'Win a duel in three rounds.',r:40,c:q=>q.win&&q.D.round<=3},
- blink:{n:'Blink',d:'Win a duel in two rounds.',r:90,c:q=>q.win&&q.D.round<=2},
+ quick:{n:'Over before it began',d:'Break a pot of 8,000 or more within three rounds.',r:40,c:q=>q.win&&q.D.round<=3&&q.D.side[1].max>=8000},
+ blink:{n:'Blink',d:'Break a pot of 8,000 or more within two rounds.',r:90,c:q=>q.win&&q.D.round<=2&&q.D.side[1].max>=8000},
  owl:{n:'Night owl',d:'Win after the lamp has gone out.',r:40,c:q=>q.win&&q.D.round>=LATE_ROUND},
  down:{n:'Down, not out',d:'Win although your pot was under 1,500 while theirs still held 5,000.',r:60,c:q=>q.win&&q.t.down},
  hit3:{n:'That one hurt',d:'Hit the pot for 3,000 at once.',r:30,c:q=>q.t&&q.t.hit>=3000},
@@ -61,5 +61,7 @@ const FEATS={
  mould:{n:'One of a kind',d:'Break the Mould.',r:120,c:()=>!!META.beat.mould},
 };
 const FTK=Object.keys(FEATS);
+// they wake up after the third rival: the first duels are lessons, and four feats at once under the very first one said nothing to anybody
+const featsOn=()=>!!(META.beat.twig||META.feats&&Object.keys(META.feats).length);
 // what has just been done for the first time: pays, and gives back the list
-function newFeats(q={}){META.feats=META.feats||{};if(q.t){if(q.t.wk){META.wons=META.wons||{};META.wons[q.t.wk]=1}}const L=FTK.filter(k=>{if(META.feats[k])return false;try{return!!FEATS[k].c({...q,win:q.win&&!!q.t})}catch(e){return false}});for(const k of L){META.feats[k]=1;META.shards+=FEATS[k].r}return L}
+function newFeats(q={}){META.feats=META.feats||{};if(q.t){if(q.t.wk){META.wons=META.wons||{};META.wons[q.t.wk]=1}}if(!featsOn())return[];const L=FTK.filter(k=>{if(META.feats[k])return false;try{return!!FEATS[k].c({...q,win:q.win&&!!q.t})}catch(e){return false}});for(const k of L){META.feats[k]=1;META.shards+=FEATS[k].r}return L}
