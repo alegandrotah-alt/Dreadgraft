@@ -20,8 +20,8 @@ const flipEv=e=>{const q={...e};if(e.s!=null)q.s=1-e.s;if(e.from&&e.from.s!=null
 // ---------- as text ----------
 async function postText(P){const t=await pack(JSON.stringify({i:P.i,v:P.v,s:P.s,a:P.a,b:P.b||0,m:P.m}));return`CMP1.${t}.${hash(t).toString(36)}`}
 const okPlayer=q=>!!q&&typeof q.d==='string'&&!!postSide(q),cleanP=q=>({n:String(q.n||'A friend').slice(0,14),d:q.d,l:String(q.l||'me').replace(/[^a-z:]/g,'').slice(0,12),p:String(q.p||'me').replace(/[^a-z]/g,'').slice(0,12),h:(Array.isArray(q.h)?q.h:[]).filter(w=>typeof w==='string'&&/^[a-z]+$/.test(w)).slice(0,3)});
-async function readPost(t){const q=String(t||'').replace(/\s+/g,'').match(/CMP1\.([zj][\w-]+)(?:\.([0-9a-z]+))?/);if(!q)return{bad:'There’s no Claymash message in that.'};if(!q[2]||hash(q[1]).toString(36)!==q[2])return{bad:'That message isn’t complete. A piece of it is missing.'};
-  let P;try{P=JSON.parse(await unpack(q[1]))}catch(e){return{bad:'That message can’t be read.'}}if(P.v!==POST_V)return{bad:P.v>POST_V?'Your friend has a newer Claymash. Update yours, then open it again.':'Your friend has an older Claymash. Ask them to update, then start a new duel.'};
+async function readPost(t){const q=String(t||'').replace(/\s+/g,'').match(/CMP1\.([zj][\w-]+)(?:\.([0-9a-z]+))?/);if(!q)return{bad:'There’s no Dreadgraft message in that.'};if(!q[2]||hash(q[1]).toString(36)!==q[2])return{bad:'That message isn’t complete. A piece of it is missing.'};
+  let P;try{P=JSON.parse(await unpack(q[1]))}catch(e){return{bad:'That message can’t be read.'}}if(P.v!==POST_V)return{bad:P.v>POST_V?'Your friend has a newer Dreadgraft. Update yours, then open it again.':'Your friend has an older Dreadgraft. Ask them to update, then start a new duel.'};
   if(typeof P.i!=='string'||!/^[a-z0-9]{4,12}$/.test(P.i)||!Array.isArray(P.m)||!okPlayer(P.a)||P.b&&!okPlayer(P.b))return{bad:'That message can’t be read.'};
   P.a=cleanP(P.a);P.b=P.b?cleanP(P.b):null;P.s=P.s>>>0;P.m=P.m.slice(0,40).map(r=>[0,1].map(i=>typeof r[i]==='string'&&/^(p[0-9a-z][0-2]|s[0-9a-z])*$/.test(r[i])?r[i]:null));return{P}}
 // does what has come in go on from what is here? 'new' (it does), 'same', 'old' or 'other'

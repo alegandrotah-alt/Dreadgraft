@@ -21,8 +21,8 @@ function mashed(D,S,l,base,top){let add=0;for(const c of[base,top])for(const t o
   if(D.tiles[l]==='sugar')add+=200;add+=(S.md.mash||0)+bo(S,'sugar');
   return{id:base.id,parts:base.parts.concat(top.parts).slice(0,4),cards:base.cards.concat(top.cards),pow:base.pow+top.pow+add,tr:knead(base.tr,top.tr),fam:base.fam,age:base.age,fresh:1,mix:base.mix.concat(mixKey(base.fam,top.fam)),amber:base.amber,big:base.big,st:base.st,wear:base.wear||top.wear,made:1}}
 // why a card can't go there ('' when it can)
-const barred=(D,s,c,l)=>{const R=D.rules;if(R.length){if(l===1&&R.includes('gap'))return'That plate is broken.';if(isTool(c)&&s===0&&R.includes('bare'))return'No tools this time.'}
-  return isTool(c)&&D.side[s].tool[l]?'There’s already a tool on this lane.':''};
+const barred=(D,s,c,l)=>{const R=D.rules;if(R.length){if(l===1&&R.includes('gap'))return'That altar is broken.';if(isTool(c)&&s===0&&R.includes('bare'))return'No relics this time.'}
+  return isTool(c)&&D.side[s].tool[l]?'A relic already waits in this lane.':''};
 const canPlay=(D,s,c,l)=>!barred(D,s,c,l);
 function play(D,s,i,l){const S=D.side[s],c=S.hand[i];if(!c||!canPlay(D,s,c,l))return false;S.hand.splice(i,1);S.played++;
   if(isTool(c)){S.tool[l]=c;return'tool'}
@@ -188,14 +188,14 @@ const snap=c=>c&&({id:c.id,parts:c.parts.slice(),pow:c.pow,tr:c.tr.slice(),fam:c
 const SMALL=500;
 const RULES={
  sprawl:{n:'Overgrown',d:'At the end of every round, the rival’s creatures gain 100.',end:X=>{X.say('rule',{k:'sprawl'});for(let l=0;l<3;l++)X.gain(1,l,100,'rule')}},
- drain:{n:'Pulled plug',d:'At the end of every round, the smallest creature on the table is washed away.',end:X=>{const a=X.least(0),b=X.least(1);if(a<0&&b<0)return;const s=a<0?1:b<0?0:X.A[0].row[a].pow<=X.A[1].row[b].pow?0:1,l=s?b:a;X.say('rule',{k:'drain'});X.splat(s,l,s,'drain')}},
- batter:{n:'Thick batter',d:'The rival’s creatures come as mashes and gain 150 more when mashed again.'},
- oven:{n:'Open oven',d:'After every third round, every creature on the table loses half its power.',end:X=>{if(X.D.round%3)return;X.say('rule',{k:'oven'});for(let l=0;l<3;l++)for(const s of[0,1]){const c=X.A[s].row[l];if(c)X.lose(s,l,down50(c.pow/2),s,'rule')}}},
- storm:{n:'Loose wire',d:'At the end of every round, lightning takes 300 from the biggest creature on the table.',end:X=>{const a=X.most(0),b=X.most(1);if(a<0&&b<0)return;const s=a<0?1:b<0?0:X.A[0].row[a].pow>=X.A[1].row[b].pow?0:1;X.say('rule',{k:'storm'});X.lose(s,s?b:a,300,s,'rule')}},
- keystone:{n:'Thick crust',d:'The rival’s pot only feels hits of 400 or more.'},
- moth:{n:'Moth dust',d:'When one of your creatures is splatted, a ghost of 250 rises on the rival’s side, if there’s room.'},
- wheel:{n:'The wheel turns',d:'After every round, your creatures move one plate to the right.',end:X=>{X.say('rule',{k:'wheel'});X.turn(X.A[0].row);X.say('move',{s:0,row:X.A[0].row.map(c=>c&&c.id)})}},
- hands:{n:'Copying hands',d:'At the end of every round, the rival copies your biggest creature at half its size, if there’s room.',end:X=>{const a=X.most(0);if(a<0)return;const j=X.LN.find(j=>!X.A[1].row[j]);if(j==null)return;const c=X.A[0].row[a],n={id:uid(),parts:c.parts.slice(),cards:[],pow:Math.max(50,down50(c.pow/2)),tr:[],fam:c.fam,age:0,fresh:0,mix:[],amber:0,st:{},sprout:1,copy:1};X.A[1].row[j]=n;X.say('rule',{k:'hands'});X.say('spawn',{s:1,l:j,cr:snap(n)})}},
+ drain:{n:'Undertow',d:'At the end of every round, the smallest creature in the arena is dragged under.',end:X=>{const a=X.least(0),b=X.least(1);if(a<0&&b<0)return;const s=a<0?1:b<0?0:X.A[0].row[a].pow<=X.A[1].row[b].pow?0:1,l=s?b:a;X.say('rule',{k:'drain'});X.splat(s,l,s,'drain')}},
+ batter:{n:'Grown together',d:'The rival’s creatures come as grafts and gain 150 more when grafted again.'},
+ oven:{n:'Furnace doors',d:'After every third round the furnace opens: every creature in the arena loses half its power.',end:X=>{if(X.D.round%3)return;X.say('rule',{k:'oven'});for(let l=0;l<3;l++)for(const s of[0,1]){const c=X.A[s].row[l];if(c)X.lose(s,l,down50(c.pow/2),s,'rule')}}},
+ storm:{n:'Lightning rod',d:'At the end of every round, lightning takes 300 from the biggest creature in the arena.',end:X=>{const a=X.most(0),b=X.most(1);if(a<0&&b<0)return;const s=a<0?1:b<0?0:X.A[0].row[a].pow>=X.A[1].row[b].pow?0:1;X.say('rule',{k:'storm'});X.lose(s,s?b:a,300,s,'rule')}},
+ keystone:{n:'Bulwark plate',d:'The rival’s core only feels hits of 400 or more.'},
+ moth:{n:'Restless dead',d:'When one of your creatures is slain, a ghost of 250 rises on the rival’s side, if there’s room.'},
+ wheel:{n:'The ring turns',d:'After every round, your creatures move one altar to the right.',end:X=>{X.say('rule',{k:'wheel'});X.turn(X.A[0].row);X.say('move',{s:0,row:X.A[0].row.map(c=>c&&c.id)})}},
+ hands:{n:'The Hands copy',d:'At the end of every round, the rival copies your biggest creature at half its size, if there’s room.',end:X=>{const a=X.most(0);if(a<0)return;const j=X.LN.find(j=>!X.A[1].row[j]);if(j==null)return;const c=X.A[0].row[a],n={id:uid(),parts:c.parts.slice(),cards:[],pow:Math.max(50,down50(c.pow/2)),tr:[],fam:c.fam,age:0,fresh:0,mix:[],amber:0,st:{},sprout:1,copy:1};X.A[1].row[j]=n;X.say('rule',{k:'hands'});X.say('spawn',{s:1,l:j,cr:snap(n)})}},
 };
 const cloneCr=c=>c&&({...c,st:{...c.st}});
 const cloneTb=t=>{const o={};for(const k in t)o[k]=t[k]&&typeof t[k]==='object'?Array.isArray(t[k])?t[k].slice():{...t[k]}:t[k];return o};

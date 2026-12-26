@@ -2,24 +2,24 @@
 const NIGHT=10,NIGHT_POT=10000,NIGHT_MEND=2000,NIGHT_REST=4000; // duels until morning; what the pot gets back after a duel, and on the warm shelf
 // glazes: rules that bend in your favour. md is read by the duel
 const GLAZES={
- left:{n:'Left-hand glaze',d:'Creatures in your left lane gain 200 when their cloth comes off.',md:{left:200}},
- all:{n:'Warm glaze',d:'Your creatures gain 75 when their cloth comes off.',md:{all:75}},
- mash:{n:'Marbled glaze',d:'Every mash gains 150 more.',md:{mash:150}},
- draw:{n:'Honey glaze',d:'Your first mash each round draws you one more card next round.',md:{mashDraw:1}},
- mix:{n:'Swirl glaze',d:'What a mix sets off, it sets off twice.',md:{mix:1}},
- tools:{n:'Double glaze',d:'Your tools work twice.',md:{tools:1}},
- hand:{n:'Wide glaze',d:'You draw up to four cards.',md:{hand:1}},
- burn:{n:'Ash glaze',d:'Whatever burns the rival’s pot burns 150 more.',md:{burn:150}},
- guard:{n:'Crackle glaze',d:'Your pot loses 125 less from every hit.',md:{guard:125}},
- once:{n:'Eggshell glaze',d:'The first hit of every duel doesn’t touch your pot.',md:{once:1}},
- mend:{n:'Gold seams',d:'Your pot gets 200 back at the end of every round.',md:{mend:200}},
- grow:{n:'Moss glaze',d:'Your creatures gain 75 at the end of every round.',md:{grow:75}},
- tough:{n:'Hard glaze',d:'Winning dents your creatures only half as much.',md:{tough:1}},
- leech:{n:'Thirsty glaze',d:'Each time you hit the rival’s pot, yours gets up to 150 back.',md:{leech:150}},
- hit:{n:'Heavy glaze',d:'Your hits on the pot do 150 more.',md:{hit:150}},
- echo:{n:'Bell glaze',d:'Tricks in your right lane go off twice when the cloth comes off.',md:{echo:1}},
- small:{n:'Thimble glaze',d:'Creatures of 400 or less arrive with 200 more.',md:{small:200}},
- swap:{n:'Slip glaze',d:'You can swap three cards a round.',md:{swap:2}},
+ left:{n:'Left-hand brand',d:'Creatures in your left lane gain 200 when they wake.',md:{left:200}},
+ all:{n:'Ember brand',d:'Your creatures gain 75 when they wake.',md:{all:75}},
+ mash:{n:'Fused brand',d:'Every graft gains 150 more.',md:{mash:150}},
+ draw:{n:'Spawn brand',d:'Your first graft each round draws you one more card next round.',md:{mashDraw:1}},
+ mix:{n:'Echo brand',d:'What a reaction sets off, it sets off twice.',md:{mix:1}},
+ tools:{n:'Relic brand',d:'Your relics work twice.',md:{tools:1}},
+ hand:{n:'Greed brand',d:'You draw up to four cards.',md:{hand:1}},
+ burn:{n:'Ash brand',d:'Whatever burns the rival’s core burns 150 more.',md:{burn:150}},
+ guard:{n:'Plate brand',d:'Your core loses 125 less from every hit.',md:{guard:125}},
+ once:{n:'Ward brand',d:'The first hit of every duel doesn’t touch your core.',md:{once:1}},
+ mend:{n:'Solder brand',d:'Your core gets 200 back at the end of every round.',md:{mend:200}},
+ grow:{n:'Rot brand',d:'Your creatures gain 75 at the end of every round.',md:{grow:75}},
+ tough:{n:'Iron brand',d:'Winning wounds your creatures only half as much.',md:{tough:1}},
+ leech:{n:'Vampire brand',d:'Each time you hit the rival’s core, yours gets up to 150 back.',md:{leech:150}},
+ hit:{n:'Hammer brand',d:'Your hits on the core do 150 more.',md:{hit:150}},
+ echo:{n:'Bell brand',d:'Skills that go off on waking do so twice in your right lane.',md:{echo:1}},
+ small:{n:'Runt brand',d:'Creatures of 400 or less arrive with 200 more.',md:{small:200}},
+ swap:{n:'Exile brand',d:'You can swap three cards a round.',md:{swap:2}},
 };
 const GLK=Object.keys(GLAZES);
 const nightMd=R=>{const m={};R.glaze.forEach(k=>{for(const q in GLAZES[k].md)m[q]=(m[q]||0)+GLAZES[k].md[q]});return m};
@@ -31,7 +31,7 @@ function nightRival(R,r,hard){const n=R.won,pool=Object.values(RIVALS).filter(q=
   const b=bonusOf(deckOf(q.deck));if(n<4)for(const f in b)b[f]=1;return{id:q.id,hp:Math.round(hp/100)*100,tiles,hard:hard?1:0,lv:Math.min(3,Math.floor(n/3)+(hard?1:0)),bonus:b,md:n<2&&!hard?{hand:-1}:{}}}
 // what stands behind the doors
 function nightDoors(R,r){if(R.won===4||R.won===9)return[{k:'duel',r:nightRival(R,r,0)}];const a={k:'duel',r:nightRival(R,r,0)};let b={k:'duel',r:nightRival(R,r,1)};for(let i=0;i<8&&b.r.id===a.r.id;i++)b.r=nightRival(R,r,1);return[a,b]}
-const ROOMSN={rest:{n:'A warm shelf',d:'Your pot gets 4,000 back.'},kiln:{n:'The night kiln',d:'Fuse two creatures from your deck into one card.'},twin:{n:'Two of a kind',d:'Make a copy of a card in your deck.'},sieve:{n:'The sieve',d:'Take up to two cards out of your deck.'}};
+const ROOMSN={rest:{n:'A quiet altar',d:'Your core gets 4,000 back.'},kiln:{n:'The night crucible',d:'Fuse two creatures from your deck into one card.'},twin:{n:'Clone vat',d:'Make a copy of a card in your deck.'},sieve:{n:'The pyre',d:'Burn up to two cards out of your deck.'}};
 function newNight(seed){return{seed,rs:seed,won:0,pot:NIGHT_POT,max:NIGHT_POT,deck:[],glaze:[],met:[],step:'start',t:Date.now()}}
 const nrnd=R=>()=>{const D={rs:R.rs};const v=rnd(D);R.rs=D.rs;return v};
 // three cards to choose from: two that suit the deck, one from anywhere

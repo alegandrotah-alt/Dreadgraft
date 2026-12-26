@@ -21,7 +21,7 @@ MON.fox={fam:'gloom',view:{yaw:24},build(S,o,M){const L=o.hit?.16:o.ow?-.12:0,b=
   both(s=>{horn(S,[[s*.10,hy+.09,hz-.02],[s*.34,hy+.20,hz-.14],[s*.50,hy+.47,hz-.12],[s*.38,hy+.78,hz+.06],[s*.24,hy+.92,hz+.16]],.085,M.bone,{n:9});horn(S,[[s*.13,hy+.0,hz-.04],[s*.26,hy-.02,hz-.10],[s*.32,hy-.12,hz+.02]],.045,M.bone,{n:4})});
   spines(S,[[0,y+.42,.02+L],[0,y+.18,-.22+L],[0,1.2,-.20],[0,.98,-.24]],7,u=>.20-.10*u,M.bone,{dir:u=>[0,.5-u*.6,-1],w:.22});
   const tl=[[0,1.0,-.20],[.06,.72,-.46],[.26+o.sw*.05,.42,-.66],[.55+o.sw*.10,.34,-.56],[.72+o.sw*.14,.52,-.40]];S.curve(tl,9,.10,.022,M.skin,{k:.05});S.blade(cat(tl,.98),heading(tl,.99),.24,.075,.022,M.bone,{face:[0,0,1]});
-  return{H,sh:y+.2,L,y}}};
+  return{m:{head:S.mark([0,hy+.13,hz-.03]),back:S.mark([0,y+.16,-.26+L],[-38,0,0]),shR:S.mark([.56,y+.26,-.04+L],[-6,0,-34]),shL:S.mark([-.56,y+.26,-.04+L],[-6,0,34]),chest:S.mark([0,y+.02,.30+L],[84,0,0])}}}};
 // 2. the hellhound: all jaw and mane, fire in its throat
 MON.hound={fam:'ember',view:{yaw:38,pitch:8},build(S,o,M){const L=o.hit?.20:o.ow?-.10:0,b=o.br*.015,y=.92+b;
   const back=[[0,y-.02,-.72],[0,y+.05,-.36],[0,y+.10,.05+L*.4],[0,y+.22,.42+L]];S.ell([0,y-.02,-.48],[.23,.25,.30],M.skin,{k:.12});S.ell([0,y-.06,-.10],[.21,.23,.34],M.skin,{k:.12});const C=S.egg([0,y,.28+L*.6],[.30,.35,.36],M.skin,{k:.14});
@@ -41,7 +41,7 @@ MON.hound={fam:'ember',view:{yaw:38,pitch:8},build(S,o,M){const L=o.hit?.20:o.ow
   const R=rng32(5);for(let i=0;i<13;i++){const u=i/12,p=cat([[0,hy+.10,hz-.12],[0,y+.38,.36+L*.8],[0,y+.24,.02],[0,y+.15,-.40]],u),l=(.36-.17*u)*(1+.12*Math.sin(i*2.1+o.f*1.7)),sx=(i%3-1)*.09;S.blade([sx,p[1]-.04,p[2]],[sx*2.4+(R()-.5)*.3,1,-.85-.3*u],l,.052,.016,i%2?M.hot:M.glow,{face:[1,0,.4],bend:(R()-.5)*1.2});spike(S,[-sx*1.1,p[1]-.02,p[2]+.05],[-sx*2,1,-.7],l*.72,.042,M.dark,{bend:[0,0,-.5]})}
   S.lamp([0,y+.52,.34+L],M.gl,1.3,.9);
   const t=[[0,y+.02,-.74],[0,y+.12,-1.02],[.06+o.sw*.10,y+.36,-1.16],[.14+o.sw*.18,y+.56,-1.02]];S.sweep(t,[.085,.024],M.skin,{k:.06});for(let i=0;i<4;i++)S.blade(cat(t,.86+i*.045),[(i-1.5)*.35,1,.2-i*.1],.26-.02*i,.045,.014,i%2?M.hot:M.glow,{face:[1,0,.3],bend:.5});spines(S,back,5,u=>.10,M.bone,{dir:()=>[0,1,-.7]});
-  return{H,back,L}}};
+  return{m:{head:S.mark([0,hy+.13,hz-.05],[-10,0,0]),back:S.mark([0,y+.14,-.14],[-14,0,0],.95),shR:S.mark([.24,y+.20,.30+L*.6],[14,0,-40],.85),shL:S.mark([-.24,y+.20,.30+L*.6],[14,0,40],.85),chest:S.mark([0,y-.02,.56+L*.6],[96,0,0],.8)}}}};
 // 3. the wraith: nothing under the hood but a skull and cold light; its hands are blades
 MON.wisp={fam:'gloom',view:{yaw:22,pitch:6},build(S,o,M){const L=o.hit?.16:o.ow?-.12:0,y=1.42+o.br*.03,w=o.sw*.05;
   // the robe: a tall bell torn into strips at the hem
@@ -59,7 +59,7 @@ MON.wisp={fam:'gloom',view:{yaw:22,pitch:6},build(S,o,M){const L=o.hit?.16:o.ow?
       const P=q1,B=nrm(crs(d,[0,.25,1]));S.blade(add(P,scl(B,-.12)),nrm(add(B,scl(d,.30))),1.02,.125,.020,M.steel,{face:crs(B,d),bend:.52});S.blade(add(P,scl(B,.05)),nrm(add(scl(B,-1),scl(d,.25))),.30,.060,.018,M.steel,{face:crs(B,d)});S.ell(P,[.060,.080,.055],M.iron);S.lamp(add(P,[0,0,.2]),M.gl,.8,.4);S.ell(add(P,[0,0,.05]),.030,M.hot);}});
   // chains and a light where the heart was
   S.ell([0,1.40,.20+L*.6],[.05,.06,.03],M.hot);S.lamp([0,1.40,.34+L*.6],M.gl,1.5,.5);S.ring([0,1.44,.10+L*.6],.20,.014,M.iron,{rot:[62,0,0]});
-  return{H,L}}};
+  return{m:{head:S.mark([0,hy+.26,hz-.08]),back:S.mark([0,1.46,-.20+L*.6],[-42,0,0]),shR:S.mark([.34,1.56,0+L*.7],[0,0,-34],.9),shL:S.mark([-.34,1.56,0+L*.7],[0,0,34],.9),chest:S.mark([0,1.30,.24+L*.5],[88,0,0],.8)}}}};
 // 4. the iron colossus: a gate that walks
 MON.golem={fam:'stone',view:{yaw:26,pitch:6},build(S,o,M){const L=o.hit?.12:o.ow?-.10:0,b=o.br*.012,y=1.34+b;
   both(s=>{const x=s*.27,f=o.hit&&s>0?.16:0;S.cone([x*.9,.86,-.02],[x,.52,.03+f*.6],.165,.135,M.dark);S.block([x,.60,.10+f*.6],[.135,.16,.09],.05,M.skin,{rot:[-6,0,0]});S.cone([x,.50,.02+f*.6],[x,.16,-.01+f],.125,.15,M.dark);S.block([x*1.02,.30,.055+f],[.165,.20,.155],.06,M.skin);S.block([x*1.02,.085,.10+f],[.185,.085,.27],.05,M.skin);S.cut([x,.52,.14+f*.6],[.11,.12,.09],-.02,M.pale,{rot:[70,0,0]});S.seam(()=>S.box([x*1.02,.34,0],[.5,.0,.5],0,M.dark),.012,.012,M.pit)});
@@ -77,7 +77,7 @@ MON.golem={fam:'stone',view:{yaw:26,pitch:6},build(S,o,M){const L=o.hit?.12:o.ow
       S.in([s*.44,y-.30,.70+L],[-4,-16,3],1,()=>{const P=[[-.34,.52],[0,.64],[.34,.52],[.36,-.10],[.24,-.46],[0,-.72],[-.24,-.46],[-.36,-.10]];S.sheet([0,0,0],P,.045,M.skin,{bend:.45});S.sheet([0,0,.03],P,.035,M.dark,{bend:.45,sc:.86});S.sheet([0,0,.05],P,.030,M.plate,{bend:.45,sc:.78});S.blade([0,-.52,.07],[0,1,0],1.02,.05,.03,M.pale,{face:[0,0,1]});S.ell([0,.12,.09],[.10,.10,.05],M.pale);S.gem([0,.12,.11],.045,.02,.07,M.glow,{rot:[90,0,0]});both(q=>S.blade([q*.03,.12,.07],[q,.12,0],.24,.035,.02,M.pale,{face:[0,0,1]}));S.lamp([0,.12,.24],M.gl,.8,.4)})}
     else{// maul
       const d=nrm(o.hit?[-.1,.55,.8]:[.06,1,.10]),q=add(w,scl(d,-.42)),t=add(w,scl(d,.86));S.cone(q,t,.03,.03,M.dark);S.in(t,along(d),1,()=>{S.block([0,0,0],[.22,.13,.13],.04,M.skin);both(k=>{S.block([k*.22,0,0],[.05,.155,.155],.04,M.pale);S.gem([k*.26,0,0],.09,.03,.17,M.skin,{rot:[0,0,-k*90]})});S.seam(()=>S.box([0,0,0],[.012,.5,.5],0,M.dark),.018,.02,M.glow);S.gem([0,.12,0],.05,.03,.16,M.skin)})}});
-  return{H,L}}};
+  return{m:{head:S.mark([0,hy+.25,hz-.02],0,.9),back:S.mark([0,y+.20,-.26+L*.6],[-42,0,0]),shR:S.mark([.62,y+.42,-.02+L*.6],[0,0,-26]),shL:S.mark([-.62,y+.42,-.02+L*.6],[0,0,26]),chest:S.mark([0,y+.02,.28+L*.6],[88,0,0],.9)}}}};
 // 5. the wrath wyrm: a black dragon with a furnace in its belly
 MON.dragon={fam:'ember',view:{yaw:34,pitch:6},build(S,o,M){const L=o.hit?.18:o.ow?-.12:0,b=o.br*.02,y=1.10+b;
   both(s=>{limb(S,[[s*.24,.96,-.18],[s*.38,.62,.06],[s*.36,.30,-.20],[s*.38,.09,-.04]],[.24,.15,.075,.085],M.skin,{bulge:[s*.4,0,.6]});talons(S,[s*.39,0,.02],.17,M.skin,M.bone)});
@@ -97,7 +97,7 @@ MON.dragon={fam:'ember',view:{yaw:34,pitch:6},build(S,o,M){const L=o.hit?.18:o.o
   both(s=>{const w=o.hit?[s*.30,y+.10,.72+L]:[s*.30,y-.02,.52+L+s*o.sw*.02];limb(S,[[s*.28,y+.24,.18+L*.6],[s*.42,y+.02,.26+L],w],[.10,.065,.05],M.skin);claws(S,w,[s*-.1,-.35,1],.062,M.skin,M.bone,{side:[s,0,0],curl:.6,long:1.3})});
   const tl=[[0,.94,-.38],[.02,.70,-.78],[.14+o.sw*.05,.42,-1.10],[.44+o.sw*.10,.30,-1.18],[.74+o.sw*.16,.44,-1.02]];S.sweep(tl,[.19,.03],M.skin,{k:.1});for(const[a,l]of[[-26,.26],[0,.34],[26,.26]])spike(S,cat(tl,.97),mv(eul([0,0,a]),heading(tl,.98)),l,.042,M.bone);
   spines(S,[[0,hy+.06,hz-.18],nk[2],nk[1],[0,y+.42,-.12],[0,1.18,-.42],tl[1],tl[2]],13,u=>.20-.11*Math.abs(u-.45),M.bone,{blade:1,w:.34,dir:(u,p,h)=>[0,h[2]<-.5?1:.55,h[2]<-.5?-.55:-1],face:[1,0,0]});
-  return{H,L}}};
+  return{m:{head:S.mark([0,hy+.12,hz-.04],0,.9),back:S.mark([0,y+.36,-.20+L*.4],[-48,0,0]),shR:S.mark([.30,y+.36,.10+L*.6],[10,0,-46],.9),shL:S.mark([-.30,y+.36,.10+L*.6],[10,0,46],.9),chest:S.mark([0,y+.20,.42+L*.5],[80,0,0],.9)}}}};
 // 6. the conduit: a war machine on four blades, lightning between its scythes
 MON.mantis={fam:'volt',view:{yaw:32,pitch:7},build(S,o,M){const L=o.hit?.20:o.ow?-.14:0,b=o.br*.02,y=1.28+b;
   // abdomen: ringed reactor behind
@@ -113,7 +113,7 @@ MON.mantis={fam:'volt',view:{yaw:32,pitch:7},build(S,o,M){const L=o.hit?.20:o.ow
   S.lamp([0,y+.3,.75+L],M.gl,1,.6);
   // head: a wedge with four lenses
   const hy=y+.50,hz=.20+L,H=S.shell([0,hy,hz],[.16,.10,.15]);S.cone([0,y+.36,.06+L],[0,hy-.02,hz-.04],.05,.045,M.dark);S.block([0,hy+.02,hz],[.16,.055,.10],.05,M.skin,{rot:[10,0,0]});S.block([0,hy-.05,hz+.06],[.075,.07,.06],.035,M.dark,{rot:[18,0,0]});both(s=>{S.ell([s*.115,hy+.02,hz+.075],[.062,.036,.05],o.shut||o.ow?M.dim:M.hot,{rot:[0,s*24,s*20]});S.ell([s*.045,hy-.035,hz+.115],.016,M.glow);S.lamp([s*.14,hy+.02,hz+.18],M.gl,.8,.3);S.blade([s*.05,hy-.10,hz+.09],[-s*.25,-1,.35],.17,.030,.014,M.bone,{face:[0,0,1]});S.sweep([[s*.06,hy+.06,hz-.02],[s*.20,hy+.34,hz-.04],[s*.40,hy+.44,hz+.10+o.sw*.03]],[.014,.005],M.bone);S.blade([s*.15,hy+.05,hz-.06],[s*.8,.5,-.5],.24,.05,.016,M.pale,{face:[0,1,.4]})});
-  return{H,L}}};
+  return{m:{head:S.mark([0,hy+.07,hz-.02],0,.8),back:S.mark([0,1.26,-.40],[-24,0,0],.95),shR:S.mark([.26,y+.36,.0+L],[-10,0,-36],.8),shL:S.mark([-.26,y+.36,.0+L],[-10,0,36],.8),chest:S.mark([0,y+.10,.22+L],[86,0,0],.7)}}}};
 // 7. the leviathan's child: a sea serpent risen out of black water
 MON.snake={fam:'tide',view:{yaw:30,pitch:8},build(S,o,M){const L=o.hit?.26:o.ow?-.14:0,w=o.sw*.05,b=o.br*.02;
   const P=[[.10,.10,-.62],[-.62,.14,-.40],[-.66,.16,.26],[.02,.15,.52],[.66,.18,.20],[.52,.36,-.36],[-.08,.62,-.42],[-.30+w,1.06,-.12],[-.04+w,1.52+b,.02+L*.5],[.04+w,1.74+b,.34+L]];S.sweep(P,u=>.10+.13*Math.sin(Math.min(1,u*1.25)*2.2)*(1-.28*u),M.skin,{k:.05});S.sweep([[.10,.10,-.62],[.40,.10,-.86],[.78,.20,-.84+w]],[.10,.012],M.skin,{k:.05});
@@ -129,7 +129,7 @@ MON.snake={fam:'tide',view:{yaw:30,pitch:8},build(S,o,M){const L=o.hit?.26:o.ow?
   eye(S,H,-42,14,.032,M,o,{tilt:20});eye(S,H,42,14,.032,M,o,{tilt:20});eye(S,H,-58,28,.018,M,o,{tilt:20,e:.4});eye(S,H,58,28,.018,M,o,{tilt:20,e:.4});
   // fins like a crown
   both(s=>{for(let i=0;i<4;i++){const d=nrm([s*(1-.18*i),.05+.36*i,-.55-.1*i]);S.blade([hx+s*.13,hy+.0+.02*i,hz-.10],d,.42-.03*i,.075,.009,M.web,{face:[0,1-.2*i,.8],bend:0});horn(S,[[hx+s*.13,hy+.02*i,hz-.10],add([hx+s*.13,hy+.02*i,hz-.10],scl(d,.25)),add([hx+s*.13,hy+.02*i+.03,hz-.10],scl(d,.50-.03*i))],.020,M.bone)}});
-  return{H,L}}};
+  return{m:{head:S.mark([hx,hy+.13,hz-.06],0,.9),back:S.mark([-.16+w,1.24,-.20],[-52,0,0],.9),shR:S.mark([.10+w,1.44+b,.04+L*.4],[0,20,-62],.85),shL:S.mark([-.26+w,1.40+b,.04+L*.4],[0,-20,62],.85),chest:S.mark([-.10+w,1.36+b,.14+L*.4],[80,0,0],.8)}}}};
 // 8. the stitched brute: too many bodies in one
 MON.ape={fam:'sugar',view:{yaw:28,pitch:6},build(S,o,M){const L=o.hit?.18:o.ow?-.12:0,b=o.br*.022,y=1.28+b;
   both(s=>{const k=[s*.36,.46,.14];limb(S,[[s*.22,.80,-.06],k,[s*.36,.09,.02]],[.23,.17,.12],M.skin,{bulge:[s*.5,0,.6]});S.ell([s*.37,.07,.12],[.15,.08,.23],M.dark,{k:.05});for(let i=0;i<4;i++)horn(S,[[s*(.27+i*.065),.06,.28],[s*(.27+i*.065),.08,.36],[s*(.27+i*.065),.01,.40]],.030,M.bone,{k:.01})});
@@ -145,7 +145,7 @@ MON.ape={fam:'sugar',view:{yaw:28,pitch:6},build(S,o,M){const L=o.hit?.18:o.ow?-
   const hy=y+.50,hz=.28+L,H=S.egg([0,hy,hz],[.155,.16,.17],M.skin,{k:.06});S.ell([0,hy-.075,hz+.075],[.115,.085,.115],M.skin,{k:.04});S.cut([.035,hy+.03,hz-.01],[.155,.165,.185],-.02,M.plate,{rot:[8,0,-38]});for(let i=0;i<4;i++)S.ell([.02+i*.042,hy+.125-i*.045,hz+.115-i*.006],.012,M.steel);const j=o.hit?.045:.018;S.ell([0,hy-.085,hz+.165],[.085,.025+j,.06],M.maw,{op:1,k:.01});for(let i=0;i<6;i++){const u=(i-2.5)/2.5;S.box([u*.062,hy-.055-j*.5,hz+.17-u*u*.04],[.0115,.018,.012],.004,M.tooth);S.box([u*.060,hy-.115-j*.7,hz+.165-u*u*.04],[.0110,.018,.012],.004,M.tooth)}
   eye(S,H,-26,8,.030,M,o,{tilt:14});S.on(H,27,10,()=>{S.cyl([0,0,.01],.045,.03,.01,M.iron,{rot:[90,0,0]});S.ell([0,0,.035],[.026,.026,.012],o.shut||o.ow?M.dim:M.hot);S.lamp([0,0,.08],M.gl,1.2,.25)});
   for(const[x,z,a]of[[-.18,-.20,.2],[.14,-.26,-.1],[.30,-.14,-.5]])S.sweep([[x,y+.48,z+L],[x*1.3,y+.78,z-.16+L],[x*.6+a*.2,y+.66,z+.16+L],[x*.3,hy+.06,hz-.06]],[.024,.020],M.dark,{k:.02});
-  return{H,L}}};
+  return{m:{head:S.mark([0,hy+.14,hz-.04],0,.9),back:S.mark([0,y+.46,-.30+L*.8],[-34,0,0],1.05),shR:S.mark([.52,y+.48,-.06+L],[-4,0,-26],1.05),shL:S.mark([-.52,y+.46,-.06+L],[-4,0,30],1.05),chest:S.mark([0,y+.10,.36+L],[86,0,0])}}}};
 // 9. the mire stag: antlers, moss and an empty skull
 MON.stag={fam:'moss',view:{yaw:40,pitch:6},build(S,o,M){const L=o.hit?.18:o.ow?-.12:0,b=o.br*.015,y=1.20+b;
   both(s=>{const f=o.hit?.20:0;limb(S,[[s*.17,y+.02,.34+L*.5],[s*.20,.76,.30+L*.4],[s*.18,.40,.42+f+L*.3],[s*.18,.07,.40+f+L*.3]],[.135,.080,.045,.050],M.skin,{bulge:[s*.4,0,-1]});S.cone([s*.18,.09,.42+f+L*.3],[s*.18,.0,.47+f+L*.3],.055,.070,M.dark);limb(S,[[s*.15,y-.04,-.52],[s*.20,.80,-.40],[s*.18,.46,-.68],[s*.18,.07,-.58]],[.165,.090,.045,.050],M.skin,{bulge:[s*.3,0,-1]});S.cone([s*.18,.09,-.56],[s*.18,.0,-.51],.055,.070,M.dark)});
@@ -162,4 +162,4 @@ MON.stag={fam:'moss',view:{yaw:40,pitch:6},build(S,o,M){const L=o.hit?.18:o.ow?-
   // toadstools on its back
   for(const[x,z,r]of[[.05,-.40,.085],[-.08,-.22,.065],[.09,-.10,.05],[-.02,.10,.07]]){S.cone([x,y+.18,z],[x*1.4,y+.28+r,z-.02],.020,.016,M.pale);S.cut([x*1.4,y+.27+r,z-.02],[r*1.1,r*.8,r*1.1],0,M.plate);S.ell([x*1.4,y+.268+r,z-.02],[r*.9,.012,r*.9],M.glow)}
   S.sweep([[0,y+.08,-.70],[0,y+.02,-.86],[.03+o.sw*.05,y-.22,-.94]],[.05,.008],M.skin,{k:.04});
-  return{H,L}}};
+  return{m:{head:S.mark([0,hy+.11,hz-.04],0,.85),back:S.mark([0,y+.18,-.20],[-10,0,0],.95),shR:S.mark([.18,y+.22,.32+L*.5],[14,0,-38],.8),shL:S.mark([-.18,y+.22,.32+L*.5],[14,0,38],.8),chest:S.mark([0,y+.02,.52+L*.5],[96,0,0],.7)}}}};

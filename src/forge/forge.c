@@ -220,7 +220,7 @@ static F grain(int kind,F s,F x,F y,F z){ // the height of a surface's own struc
     case 3:{ F w=noise(x*3.1f,y*2.3f,z*3.1f)*.9f; F a=noise(x*s*2.1f+w*3,y*s*.42f+w,z*s*2.1f-w*2),b=noise(x*s*4.6f-w*2,y*s*1.1f+w*2,z*s*4.6f); return (1-2.6f*ab(a))*.75f+(1-2*ab(b))*.28f; } // muscle, along the body
     case 4: return noise(x*s*1.6f,y*s*1.6f,z*s*1.6f)*.5f+noise(x*s*7,y*s*.9f,z*s*7)*.22f+noise(x*s*4,y*s*4+3,z*s*4)*.25f; // beaten metal
     case 5:{ F a=noise(x*s*2.4f,y*s*.55f,z*s*2.4f),b=noise(x*s*6.3f,y*s*1.9f,z*s*6.3f); return (1-2.2f*ab(a))*.55f+b*.4f; } // bone, horn
-    case 6:{ F w=noise(x*2,y*1.1f,z*2)*.8f; F a=noise(x*s*1.5f+w*2,y*s*.22f,z*s*1.5f-w*2); return (1-2.4f*ab(a))*.85f+noise(x*s*9,y*s*9,z*s*9)*.12f; } // cloth in folds
+    case 6:{ F w=noise(x*2,y*1.1f,z*2)*.8f; F a=noise(x*s*1.5f+w*2,y*s*.22f,z*s*1.5f-w*2),b=noise(x*s*3.7f-w*3,y*s*.5f+w,z*s*3.7f+w*3); return (1-2.4f*ab(a))*.85f+(1-2*ab(b))*.30f+noise(x*s*17,y*s*17,z*s*17)*.05f; } // cloth in folds
     case 7:{ F a=noise(x*s*1.4f,y*s*1.4f,z*s*1.4f),b=noise(x*s*4,y*s*4,z*s*4); return ab(a)*-1.3f+.45f+b*.22f; } // chitin
   }
   return 0;
@@ -258,7 +258,7 @@ static int shade(F rx,F ry,F rz,F ox,F oy,F oz,F*res){
   F wx=x+C[27]*0,ro=q[3],me=q[4]; F col[3]={q[0],q[1],q[2]},gl[3]={q[6]*q[5],q[7]*q[5],q[8]*q[5]};
   // a second body growing into the first: patches with a burning seam
   if(q[19]>0){ F s=q[20],f=noise(x*q[21]+s,y*q[21],z*q[21])+.5f*noise(x*q[21]*2.3f,y*q[21]*2.3f+s,z*q[21]*2.3f)+.18f*noise(x*q[21]*6,y*q[21]*6,z*q[21]*6+s); F th=1-2*q[19]; th*=.62f; F w=ss(th-.03f,th+.03f,f);
-    for(int j=0;j<3;j++)col[j]+=(q[16+j]-col[j])*w; F sm=ss(.075f,0,ab(f-th)); for(int j=0;j<3;j++)gl[j]+=q[6+j]*sm*1.3f; }
+    for(int j=0;j<3;j++)col[j]+=(q[16+j]-col[j])*w; F sm=ss(.040f,0,ab(f-th)); for(int j=0;j<3;j++)gl[j]+=q[6+j]*sm*1.15f; }
   { F st=noise(x*1.7f+11,y*1.7f,z*1.7f+5)*.6f+noise(x*4.3f,y*4.3f+9,z*4.3f)*.4f; F k=1+st*.34f; for(int j=0;j<3;j++) col[j]*=k; ro=cl(ro+st*.14f,.06f,1); }
   int kind=NI(q[9]); F hgt=0;
   if(kind>0&&q[10]>0){ F s=q[11],k=q[10]*.13f*C[28]/(1+.45f*s),g=.0032f; hgt=grain(kind,s,x,y,z); F gx=grain(kind,s,x+g,y,z)-hgt,gy=grain(kind,s,x,y+g,z)-hgt,gz=grain(kind,s,x,y,z+g)-hgt; F dn=gx*n[0]+gy*n[1]+gz*n[2]; k/=g;

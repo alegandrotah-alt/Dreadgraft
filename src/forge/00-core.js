@@ -96,8 +96,10 @@ class Studio{
     x.prep(n,w,h,lp.length)}
   fit(figs,v,o={}){const c={...VIEW,...v},n=60,H=o.wide||2.3;let x0=9,x1=-9,y0=9,y1=-9;
     for(const S of figs){const p=this.shoot(S,{...c,half:H,shade:1,lump:0,bump:0,bloom:0,aa:9,ty:.95},n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(p[(y*n+x)*4+3]>60){const X=((x+.5)/n*2-1)*H,Y=(1-(y+.5)/n*2)*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}}
-    if(x1<x0)return c;const m=H/n*1.6+(o.pad||.05),cx=(x0+x1)/2,cy=(y0+y1)/2,half=Math.max((x1-x0)/2,(y1-y0)/2)+m,Y=c.yaw*D2R,P=c.pitch*D2R,rt=[Math.cos(Y),0,-Math.sin(Y)],up=[-Math.sin(Y)*Math.sin(P),Math.cos(P),-Math.cos(Y)*Math.sin(P)];
+    if(x1<x0)return c;if(o.from!=null)y0=o.from-.95; // a bust: cut off below that height
+    const m=H/n*1.6+(o.pad||.05);let cx=(x0+x1)/2,cy=(y0+y1)/2,half=Math.max((x1-x0)/2,(y1-y0)/2)+m;if(o.from!=null){half=Math.max((x1-x0)/2+m,(y1-y0+m)/2);if(o.max)half=Math.min(half,Math.max(o.max,(y1-y0+m)/2));cy=y0+half}
+    const Y=c.yaw*D2R,P=c.pitch*D2R,rt=[Math.cos(Y),0,-Math.sin(Y)],up=[-Math.sin(Y)*Math.sin(P),Math.cos(P),-Math.cos(Y)*Math.sin(P)];
     const t=[0,1,2].map(i=>rt[i]*cx+up[i]*cy+[0,.95,0][i]);
-    return{...c,tx:t[0],ty:t[1],tz:t[2],half,gx:.5-cx/(2*half),gy:.5+(.95*Math.cos(P)+cy)/(2*half),u:1/(2*half)}}
+    return{...c,tx:t[0],ty:t[1],tz:t[2],half,gx:.5-cx/(2*half),gy:o.from!=null?1:.5+(.95*Math.cos(P)+cy)/(2*half),u:1/(2*half)}}
   shoot(S,v,w,h,boil=0,all=0){this.load(S,v,w,h,boil);this.x.rows(0,h);const o=this.x.finish(0,h,all);return new Uint8ClampedArray(this.x.memory.buffer.slice(o,o+w*h*4))}
 }

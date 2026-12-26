@@ -1,15 +1,15 @@
-// ---------- visitors: every night three strangers knock on the window ----------
+// ---------- hunters: every night three of them come for your core ----------
 // Who they are, what they play and what they want from the duel all comes out of the date, so everybody meets the same three on the same day.
-// What grows with the player is only how big their pot is and how well they play. Each brings a creature the studio doesn't have.
-const VNAMES='Otto Mina Bo Greta Fritz Ada Gus Ines Olaf Juno Kees Lola Milo Nell Oona Piet Rosa Sven Tilly Ugo Vera Wim Yara Zeno Bea Dina Emil Fay Hugo Ivy Jules Koos Lou Mabel Nico Olga Rudi Saar Theo Una Viggo Wanda'.split(' ');
+// What grows with the player is only how big their core is and how well they play. Each brings a creature nobody else has.
+const VNAMES='Azrak Bael Corvus Dagna Eska Fenrik Gorm Hexa Isolde Jorek Kael Lyra Mordra Nyx Oberon Pyrrha Quill Ragna Sable Thorne Ulric Vex Wrena Xeno Yrsa Zoltan Ashka Brannoc Cinder Draven Elspeth Garron Hollow Ivar Jarl Karn Lucan Marrow Nero Orla Rusk Sorrow'.split(' ');
 const VSAY={
- hi:['I saw your light from the tram stop. Are you open?','Nobody told me the door was round the back.','I only came in to warm my feet. But go on, deal.','They talk about you at the brickworks. Well, somebody did.','I walked here in the rain. I’m a little soft.','One game, and then I have to catch my tram.','I’m from the pottery across the street. We don’t talk about it.','Is it true that pots break here?','Don’t mind me. I’m just looking. And winning.','My aunt was a teapot. I know a thing or two.','You’re smaller than they said.','What a lovely window. I’ll take the pot next to it.'],
- rule:['At my place we play it like this.','I brought my own rule. I hope that’s all right.','You do know the other way to play this, don’t you?','Everybody plays it like this where I’m from.','I bet you’ve never tried it like this.','My window, my rules. Oh, it’s your window? Still.'],
- win:['I’ll tell them at the tram stop.','Lovely evening. I’ll let myself out.','That went better than with the teapots.','Don’t get up. I know where the window is.','I knew this was a good window.','You nearly had me. Nearly.'],
- lose:['Fine, take it. It was heavy anyway.','Well. The view was nice.','You didn’t have to break it that hard.','I’m not crying, it’s the rain.','Keep the light on. I’ll be back.','They were right about you.']};
+ hi:['There’s a price on your core. I’m here to collect.','You’re smaller than they said.','I followed your light across the wastes.','Nothing personal. The pay is good.','I’ve hunted better things than you. Bigger, too.','They say you can’t be killed. They always say that.','One duel. Then I sleep in your bed.','I don’t need your name. I only need your core.','You should have put the light out.','Three of us tonight. I wanted to be first.','I’ve been watching you since dusk.','Don’t get up. It’s quicker that way.'],
+ rule:['Where I come from, we duel like this.','I brought my own rule. You’ll hate it.','Let’s see how you do without your tricks.','Everybody I’ve killed learned this rule first.','You’ve never fought like this before.','My blade, my rules.'],
+ win:['Easy money.','I’ll let myself out.','They’ll be disappointed. I told them you’d fight.','Stay down. It suits you.','Another light goes out.','You nearly had me. Nearly.'],
+ lose:['Take it. I won’t need it where I’m going.','The price… just went up.','You fight like something with nothing to lose.','Not… how this was supposed to go.','Keep the light on. Others will come.','They were right about you.']};
 const VWEAR='scarf bow tash cape phones specs patch monocle goggles'.split(' ');
 // three times of night: the later, the stranger. The first has a special plate, the other two each a rule of their own; the last is made of three
-const VTIME=['After supper','Around midnight','Before dawn'],VPAY=[25,40,60];
+const VTIME=['At dusk','At midnight','Before dawn'],VPAY=[25,40,60];
 const VRULES=[[],'small upside echo swap two open heavy wipe dip'.split(' '),'giant gap yeast kettle extra lumps leak dry thin apart bare'.split(' ')],VPLATES='puddle patch hot ice sugar dark upside echo'.split(' ');
 // how strong they are: by the number of rooms finished (1-8) and the time of night
 const VPOT=[5500,6500,7500,8500,9000,9500,10000,10500],VME=[9000,9500,10000,10000,10000,10000,10000,10000];

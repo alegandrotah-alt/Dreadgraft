@@ -1,0 +1,210 @@
+# The twelve arenas: a floor (arena.c), and the dead sun over whatever stands behind it.
+#   python3 tools/arenas.py [name ...] [--only p,l,v] [--to folder] [--q 82]
+# p: upright duel (edge of the floor at .148), l: phone held sideways (.12), v: wide picture for menus and the story (.56)
+import sys,os,math,subprocess,numpy as np,cv2
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');BIN='/tmp/arena'
+SIZES={'p':(800,1732,.148,.46),'l':(1500,694,.12,.62),'v':(1200,800,.56,.62)}
+def lin(h):
+    c=np.array([int(h[i:i+2],16) for i in(1,3,5)],np.float32)/255;return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4).astype(np.float32)
+def noise(w,h,fx,fy,oct,seed):
+    r=np.random.default_rng(seed);a=np.zeros((h,w),np.float32);k=1.;t=0
+    for i in range(oct):
+        gx,gy=max(2,int(fx*2**i)+3),max(2,int(fy*2**i)+3);g=r.random((gy,gx),np.float32);a+=k*cv2.resize(g,(int(w*gx/(gx-2))+1,int(h*gy/(gy-2))+1),interpolation=cv2.INTER_CUBIC)[:h,:w];t+=k;k*=.52
+    a/=t;return np.clip((a-.5)*2.1+.5,0,1)
+ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+class Ink:  # black shapes, drawn at double size
+    def __init__(s,w,h):s.w,s.h=w,h;s.a=np.zeros((h*2,w*2),np.uint8);s.l=np.zeros((h*2,w*2,3),np.uint8)
+    def P(s,p):return np.round(np.array(p,np.float32)*2*16).astype(np.int32)
+    def poly(s,p,v=255):cv2.fillPoly(s.a,[s.P(p)],v,cv2.LINE_AA,4)
+    def circ(s,x,y,r,v=255):cv2.circle(s.a,tuple(int(q) for q in s.P((x,y))),int(max(1,r*32)),v,-1,cv2.LINE_AA,4)
+    def line(s,p,q,a,b=None,v=255):
+        b=a if b is None else b;p=np.array(p,float);q=np.array(q,float);d=q-p;n=np.array([-d[1],d[0]])/(np.hypot(*d)+1e-6);s.poly([p+n*a/2,q+n*b/2,q-n*b/2,p-n*a/2],v)
+    def path(s,pts,a,b,v=255):
+        n=len(pts)
+        for i in range(n-1):
+            u,w=i/(n-1),(i+1)/(n-1);A,B=a+(b-a)*u,a+(b-a)*w;s.line(pts[i],pts[i+1],A,B,v);s.circ(*pts[i+1],B/2,v)
+    def lamp(s,x,y,w,h,c):cv2.rectangle(s.l,tuple(int(q) for q in s.P((x-w/2,y-h/2))),tuple(int(q) for q in s.P((x+w/2,y+h/2))),c,-1,cv2.LINE_AA,4)
+    def glow(s,x,y,r,c):cv2.circle(s.l,tuple(int(q) for q in s.P((x,y))),int(max(8,r*32)),c,-1,cv2.LINE_AA,4)
+    def strip(s,p,a,b,c):
+        p0=s.a;s.a=np.zeros_like(p0);s.path(p,a,b);m=s.a[...,None].astype(np.float32)/255;s.l=(s.l*(1-m)+np.array(c,np.float32)*m).astype(np.uint8);s.a=p0
+def curve(pts,n=24):
+    P=np.array(pts,float);out=[]
+    for i in range(n+1):
+        t=i/n*(len(P)-1);j=min(int(t),len(P)-2);f=t-j;a,b,c,d=P[max(0,j-1)],P[j],P[j+1],P[min(len(P)-1,j+2)];out.append(.5*((2*b)+(-a+c)*f+(2*a-5*b+4*c-d)*f*f+(-a+3*b-3*c+d)*f**3))
+    return out
+# ---- what can stand on the horizon. x, y: the foot; everything in shares of the height of the sky (H)
+def ridge(I,y,amp,seed,f=5,jag=0):
+    n=noise(I.w,4,f,1,5,seed)[1];x=np.arange(0,I.w+4,4);h=y-amp*n[np.minimum(x,I.w-1)]
+    if jag:h=h-jag*np.abs(np.random.default_rng(seed).random(len(x))-.5)
+    I.poly([(0,I.h+5)]+list(zip(x,h))+[(I.w+5,I.h+5)])
+def tree(I,x,y,h,R,a=-1.571,w=None,d=0):
+    w=w or h*.10;q=(x+math.cos(a)*h*.36,y+math.sin(a)*h*.36);m=((x+q[0])/2+R.uniform(-1,1)*h*.03,(y+q[1])/2);I.path(curve([(x,y),m,q],5),w,w*.66)
+    if d<6 and h>5:
+        for i in range(2+(R.random()<.45)):tree(I,*q,h*R.uniform(.60,.80),R,a+R.uniform(-.75,.75)+(.12 if a>-1.57 else -.12)*(d<2),w*.62,d+1)
+def spike(I,x,y,w,h):I.poly([(x-w/2,y),(x,y-h),(x+w/2,y)])
+def gothic(I,x,y,w,h,R,lit=None):
+    I.poly([(x-w/2,y),(x-w/2,y-h*.62),(x+w/2,y-h*.62),(x+w/2,y)]);spike(I,x,y-h*.61,w*1.08,h*.40)
+    for s in(-1,1):I.poly([(x+s*w*.5,y),(x+s*w*.80,y),(x+s*w*.66,y-h*.30),(x+s*w*.5,y-h*.46)]);I.line((x+s*w*.5,y-h*.55),(x+s*w*.5,y-h*.62),w*.16);spike(I,x+s*w*.5,y-h*.62,w*.17,h*.20);spike(I,x+s*w*.73,y-h*.28,w*.12,h*.15)
+    I.line((x,y-h*.98),(x,y-h*1.10),w*.05,w*.02);I.line((x-w*.08,y-h*1.05),(x+w*.08,y-h*1.05),w*.03)
+    if lit:
+        for i in range(2):
+            for j in range(3):
+                if R.random()<.7:I.lamp(x+(i-.5)*w*.36,y-h*(.16+j*.15),w*.07,h*.07,lit)
+def hive(I,x,y,w,h,R,lit=None):
+    I.path(curve([(x,y),(x+w*R.uniform(-.3,.3),y-h*.45),(x+w*R.uniform(-.2,.2),y-h)],14),w,w*.08)
+    for i in range(6):
+        u=R.uniform(.1,.8);s=R.choice([-1,1]);yy=y-h*u;xx=x+s*w*.34*(1-u);I.path(curve([(xx,yy),(xx+s*w*.42,yy-h*.03),(xx+s*w*.62,yy-h*R.uniform(.14,.26))],8),w*.17*(1.1-u),1)
+        if lit and R.random()<.8:I.glow(x+R.uniform(-.2,.2)*w*(1-u),yy,w*.045,lit)
+def ribs(I,x,y,w,h,n=5,t=None):
+    for i in range(n):
+        u=(i-(n-1)/2)/max(1,(n-1)/2);hh=h*(1-.35*u*u);xx=x+u*w*.8
+        for s in(-1,1):I.path(curve([(xx+s*w*.34,y),(xx+s*w*.42,y-hh*.55),(xx+s*w*.10,y-hh*.96),(xx-s*w*.02,y-hh*1.0)],14),(t or w*.055),2)
+def stack(I,x,y,w,h,R,lit=None):
+    I.poly([(x-w*.5,y),(x-w*.32,y-h),(x+w*.32,y-h),(x+w*.5,y)]);I.poly([(x-w*.42,y-h),(x-w*.42,y-h*1.05),(x+w*.42,y-h*1.05),(x+w*.42,y-h)])
+    for j in range(3):I.line((x-w*(.5-.05*j),y-h*(.25+.22*j)),(x+w*(.5-.05*j),y-h*(.25+.22*j)),h*.018)
+    if lit:I.lamp(x,y-h*1.055,w*.55,h*.02,lit)
+def block(I,x,y,w,h,R,lit=None,dens=.35,top=1):
+    I.poly([(x-w/2,y),(x-w/2,y-h),(x+w/2,y-h),(x+w/2,y)])
+    if top:
+        k=R.integers(0,4)
+        if k==0:I.line((x+w*.2,y-h),(x+w*.2,y-h*1.25),w*.05,1)
+        elif k==1:I.poly([(x-w*.5,y-h+1),(x-w*.2,y-h*1.10),(x+w*.5,y-h+1)])
+        elif k==2:I.poly([(x-w*.28,y-h+1),(x-w*.28,y-h*1.08),(x+w*.28,y-h*1.08),(x+w*.28,y-h+1)]);I.line((x,y-h*1.08),(x,y-h*1.3),w*.04,1)
+        else:
+            for s in(-1,1):I.line((x+s*w*.42,y-h),(x+s*w*.42,y-h*1.08),w*.09)
+    if lit is not None:
+        m=max(2,int(w/7));n=max(2,int(h/9))
+        for i in range(m):
+            for j in range(n):
+                if R.random()<dens:I.lamp(x-w/2+w*(i+.5)/m,y-h+h*(j+.6)/n,w/m*.42,h/n*.36,lit if R.random()<.85 else(90,110,255))
+def pylon(I,x,y,w,h,t):
+    for s in(-1,1):I.line((x+s*w*.5,y),(x+s*w*.07,y-h),t,t*.6)
+    for i in range(7):
+        a,b=i/7,(i+1)/7;wa,wb=w*(.5-.43*a),w*(.5-.43*b);I.line((x-wa,y-h*a),(x+wb,y-h*b),t*.45);I.line((x+wa,y-h*a),(x-wb,y-h*b),t*.45);I.line((x-wb,y-h*b),(x+wb,y-h*b),t*.45)
+    for q in(.74,.88):I.line((x-w*.52,y-h*q),(x+w*.52,y-h*q),t*.8);[I.line((x+s*w*.5,y-h*q),(x+s*w*.5,y-h*(q-.05)),t*.6) for s in(-1,1)]
+def cables(I,a,b,sag,t):
+    for k in range(2):I.path(curve([(a[0],a[1]+k*sag*.3),((a[0]+b[0])/2,(a[1]+b[1])/2+sag*(1+k*.2)),(b[0],b[1]+k*sag*.3)],20),t,t)
+def rock(I,x,y,w,h,R):
+    n=11;top=[(x-w/2+w*i/n,y-h*.10*R.random()) for i in range(n+1)];bot=[(x+w/2-w*i/n,y+h*(.15+.85*(1-abs(2*i/n-1))**1.4)*R.uniform(.75,1.1)) for i in range(n+1)];I.poly(top+bot)
+def arch(I,x,y,w,h,t):
+    for s in(-1,1):I.poly([(x+s*w*.5,y),(x+s*(w*.5-t),y),(x+s*(w*.5-t),y-h*.5),(x+s*w*.5,y-h*.5)])
+    p=[];q=[]
+    for i in range(21):
+        u=i/20*2-1;yy=1-abs(u)**1.8;p.append((x+u*w*.5,y-h*.5-h*.5*yy));q.append((x+u*(w*.5-t),y-h*.5-(h*.5-t)*yy))
+    I.poly(p+q[::-1])
+def ladle(I,x,y,w,h,lit):  # slag pouring out of a crucible on chains
+    I.poly([(x-w*.5,y-h*.62),(x+w*.5,y-h*.62),(x+w*.36,y-h*.30),(x+w*.16,y-h*.22),(x-w*.16,y-h*.22),(x-w*.36,y-h*.30)]);I.poly([(x-w*.58,y-h*.67),(x+w*.58,y-h*.67),(x+w*.58,y-h*.60),(x-w*.58,y-h*.60)])
+    for s in(-1,1):I.line((x+s*w*.5,y-h*.66),(x+s*w*.30,-5),w*.05);I.circ(x+s*w*.5,y-h*.64,w*.08)
+    I.lamp(x,y-h*.675,w*.98,h*.022,lit);I.strip(curve([(x,y-h*.24),(x+w*.02,y-h*.10),(x,y+h*.1)],8),w*.075,w*.12,lit)
+def furnace(I,x,y,w,h,lit):
+    I.poly([(x-w*.5,y),(x-w*.5,y-h*.7),(x-w*.30,y-h),(x+w*.30,y-h),(x+w*.5,y-h*.7),(x+w*.5,y)])
+    for i in range(-3,4):I.lamp(x+i*w*.095,y-h*.22*(1+.25*(1-abs(i)/3)),w*.055,h*.40*(1+.25*(1-abs(i)/3)),lit)
+    for s in(-1,1):I.line((x+s*w*.38,y-h*.8),(x+s*w*.38,y-h*1.35),w*.10)
+MON={}
+def figure(I,key,x,y,h,flip=0):  # a monster as big as a hill
+    f=f'/tmp/sil_{key}.png'
+    if key not in MON:
+        if not os.path.exists(f):return
+        a=cv2.imread(f,cv2.IMREAD_UNCHANGED)[...,3];ys,xs=np.where(a>120);MON[key]=a[ys.min():ys.max()+1,xs.min():xs.max()+1]
+    m=MON[key];hh=int(h*2);ww=max(1,int(m.shape[1]*hh/m.shape[0]));m=cv2.resize(m,(ww,hh),interpolation=cv2.INTER_AREA);m=m[:,::-1] if flip else m;m=np.where(m>200,255,m//3).astype(np.uint8)
+    X=int(x*2-ww/2);Y=int(y*2-hh);x0,y0=max(0,X),max(0,Y);x1,y1=min(I.a.shape[1],X+ww),min(I.a.shape[0],Y+hh)
+    if x1>x0 and y1>y0:I.a[y0:y1,x0:x1]=np.maximum(I.a[y0:y1,x0:x1],m[y0-Y:y1-Y,x0-X:x1-X])
+# ---- the arenas: colours (top, horizon, corona, dark) and three layers, far to near
+def S_sill(L,w,H,R):
+    f,m,n=L;ridge(f,H*.86,H*.22,3,7);[tree(f,R.uniform(0,w),H*.9,H*R.uniform(.5,.85),R) for _ in range(int(w/H*3))];figure(f,'golem',w*.20,H*.95,H*.72);[tree(m,x*w,H*1.0,H*R.uniform(.8,1.15),R) for x in(.07,.27,.74,.93)];[tree(n,x*w,H*1.06,H*1.5,R) for x in(-.02,1.02)];ridge(n,H*1.03,H*.12,8,11,6)
+def S_sink(L,w,H,R):
+    f,m,n=L;[gothic(f,x*w,H*1.0,H*R.uniform(.16,.24),H*R.uniform(.55,.85),R,(255,210,120)) for x in(.06,.17,.33,.67,.82,.95)];[arch(m,x*w,H*1.02,H*.46,H*R.uniform(.62,.86),H*.055) for x in(.10,.265,.735,.90)];[m.line((x*w,H),(x*w+R.uniform(-6,6),H*.35),H*.05) for x in(.015,.185,.35,.65,.815,.985)];figure(m,'wisp',w*.35,H*1.0,H*.55);figure(m,'wisp',w*.65,H*1.0,H*.55,1);[gothic(n,x*w,H*1.05,H*.34,H*1.15,R) for x in(-.01,1.01)]
+def S_pantry(L,w,H,R):
+    f,m,n=L;[hive(f,R.uniform(0,w),H*1.0,H*R.uniform(.18,.34),H*R.uniform(.5,.95),R,(60,40,255)) for _ in range(int(w/H*3))];ribs(m,w*.20,H*1.02,H*.62,H*.80);ribs(m,w*.80,H*1.02,H*.62,H*.80);[hive(m,x*w,H*1.0,H*.24,H*.8,R,(80,60,255)) for x in(.04,.36,.64,.96)];[hive(n,x*w,H*1.1,H*.42,H*1.4,R) for x in(-.01,1.01)];ridge(n,H*1.05,H*.13,12,9)
+def S_kiln(L,w,H,R):
+    f,m,n=L;[stack(f,R.uniform(0,w),H*1.0,H*R.uniform(.12,.2),H*R.uniform(.5,.9),R,(40,120,255)) for _ in range(int(w/H*3.5))];[stack(m,x*w,H*1.0,H*.26,H*R.uniform(.7,.95),R,(30,140,255)) for x in(.06,.30,.71,.93)];[ladle(m,x*w,H*1.0,H*.42,H*.92,(40,160,255)) for x in(.185,.815)];[furnace(m,x*w,H*1.03,H*.42,H*.44,(20,110,255)) for x in(.36,.64)];[n.line((x*w,-5),(x*w+R.uniform(-4,4),H*R.uniform(.25,.5)),2.4) for x in np.linspace(.03,.97,9)];ridge(n,H*1.02,H*.08,4,12,8)
+def S_fuse(L,w,H,R):
+    f,m,n=L;[block(f,R.uniform(0,w),H*1.0,H*R.uniform(.10,.2),H*R.uniform(.3,.7),R,(70,200,255),.25) for _ in range(int(w/H*5))];xs=[-.05,.13,.33,.67,.87,1.05];[pylon(m,x*w,H*1.02,H*.36,H*R.uniform(.82,.98),H*.030) for x in xs];[cables(m,(xs[i]*w,H*.24),(xs[i+1]*w,H*.24),H*.16,1.6) for i in range(5)];[m.strip(z,2.6,1.2,(190,235,255)) for z in bolts(w,H,R)];ridge(n,H*1.03,H*.07,6,14,5)
+def bolts(w,H,R):
+    o=[]
+    for x in(.13,.87):
+        p=[(x*w,H*.06)];
+        for i in range(9):p.append((p[-1][0]+R.uniform(-1,1)*H*.07+(.5-x)*H*.05,p[-1][1]+H*.055))
+        o.append(p)
+    return o
+def S_cellar(L,w,H,R):
+    f,m,n=L
+    for x in(.0,.13,.27,.73,.87,1.0):f.poly([(x*w-H*.09,H),(x*w-H*.09,0),(x*w+H*.09,0),(x*w+H*.09,H)])
+    for x in(.16,.84):
+        m.circ(x*w,H*.60,H*.40);[m.poly([(x*w+math.cos(a)*H*.38-math.sin(a)*H*.06,H*.60+math.sin(a)*H*.38+math.cos(a)*H*.06),(x*w+math.cos(a)*H*.50-math.sin(a)*H*.04,H*.60+math.sin(a)*H*.50+math.cos(a)*H*.04),(x*w+math.cos(a)*H*.50+math.sin(a)*H*.04,H*.60+math.sin(a)*H*.50-math.cos(a)*H*.04),(x*w+math.cos(a)*H*.38+math.sin(a)*H*.06,H*.60+math.sin(a)*H*.38-math.cos(a)*H*.06)]) for a in np.arange(12)*math.pi/6]
+        for r,k in((.30,2.2),(.13,2.6)):cv2.circle(m.l,(int(x*w*2),int(H*1.2)),int(H*2*r),(255,225,190),int(k),cv2.LINE_AA)
+        m.glow(x*w,H*.60,H*.035,(255,235,205))
+    figure(m,'golem',w*.34,H*1.04,H*.72);figure(m,'golem',w*.66,H*1.04,H*.72,1);[n.poly([(x*w-H*.13,H*1.1),(x*w-H*.10,-5),(x*w+H*.10,-5),(x*w+H*.13,H*1.1)]) for x in(.0,1.0)]
+def S_attic(L,w,H,R):
+    f,m,n=L;[rock(f,R.uniform(0,w),H*R.uniform(.2,.75),H*R.uniform(.2,.4),H*R.uniform(.15,.3),R) for _ in range(int(w/H*3))];
+    for x,y,k in((.14,.66,1),(.33,.44,.6),(.70,.50,.7),(.88,.70,1.05)):rock(m,x*w,H*y,H*.62*k,H*.50*k,R);gothic(m,x*w,H*(y+.03),H*.15*k,H*.52*k,R,(255,130,190));spike(m,x*w+H*.18*k,H*(y+.03),H*.06*k,H*.24*k);spike(m,x*w-H*.17*k,H*(y+.03),H*.05*k,H*.18*k)
+    ridge(n,H*1.03,H*.10,5,16,14)
+def S_wheel(L,w,H,R):
+    f,m,n=L;[gothic(f,x*w,H*1.0,H*.22,H*(.95-.5*abs(x-.5)),R,(60,110,255)) for x in np.linspace(.02,.98,9)]
+    for x in(.10,.265,.735,.90):m.poly([(x*w-H*.075,H*1.05),(x*w-H*.06,-5),(x*w+H*.06,-5),(x*w+H*.075,H*1.05)]);m.poly([(x*w-H*.11,H*1.05),(x*w-H*.11,H*.92),(x*w+H*.11,H*.92),(x*w+H*.11,H*1.05)])
+    for x in(.182,.818):m.poly([(x*w-H*.11,-5),(x*w+H*.11,-5),(x*w+H*.11,H*.55),(x*w,H*.72),(x*w-H*.11,H*.55)]);m.glow(x*w,H*.36,H*.032,(40,60,255));m.strip([(x*w-H*.06,H*.24),(x*w,H*.16),(x*w+H*.06,H*.24),(x*w,H*.52),(x*w-H*.06,H*.24)],2,2,(60,150,255))
+    figure(m,'fox',w*.345,H*1.04,H*.80);figure(m,'fox',w*.655,H*1.04,H*.80,1)
+def S_yard(L,w,H,R):
+    f,m,n=L;[block(f,x*w,H*1.0,H*R.uniform(.07,.17),H*R.uniform(.25,.8)*(1-.5*abs(x-.62)),R,(120,190,255),.22) for x in np.linspace(.30,.95,int(w/H*7))];ridge(f,H*.96,H*.20,9,4);figure(m,'golem',w*.13,H*1.12,H*.95);ribs(m,w*.83,H*1.02,H*.75,H*.62,6);ridge(m,H*1.02,H*.16,2,5);[n.line((x*w,H*1.05),(x*w+R.uniform(-.2,.2)*H,H*R.uniform(.35,.65)),H*.035,2) for x in(.02,.05,.93,.965)];ridge(n,H*1.04,H*.10,14,8,5)
+def S_tram(L,w,H,R):
+    f,m,n=L;[block(f,x*w,H*1.0,H*R.uniform(.12,.26),H*R.uniform(.35,.95),R,(200,255,140),.20) for x in np.linspace(.0,1.0,int(w/H*6))];
+    for x in(.10,.37,.63,.90):m.line((x*w,H*1.05),(x*w,H*.18),H*.05);m.line((x*w-H*.30,H*.19),(x*w+H*.30,H*.19),H*.045);m.glow(x*w-H*.24,H*.24,H*.028,(190,255,120));m.glow(x*w+H*.24,H*.24,H*.028,(110,60,255))
+    arch(m,w*.235,H*1.04,H*.70,H*.74,H*.06);arch(m,w*.765,H*1.04,H*.70,H*.74,H*.06);m.poly([(-5,H*.12),(w+5,H*.12),(w+5,H*.165),(-5,H*.165)]);[cables(m,(x*w,H*.19),((x+.27)*w,H*.19),H*.10,1.5) for x in(.10,.37,.63)]
+def S_market(L,w,H,R):
+    f,m,n=L;[block(f,x*w,H*1.0,H*R.uniform(.14,.26),H*R.uniform(.35,.85),R,(110,170,255),.26) for x in np.linspace(.0,1.0,int(w/H*5))];ribs(m,w*.5,H*1.0,w*.46,H*.96,7,H*.055)
+    for i in range(10):
+        x=(i+.5)/10*w;y=H*(.30+.16*math.sin(i*2.3));m.line((x,H*.12),(x,y),1.4);[m.circ(x,y+H*.045,H*.040),m.glow(x,y+H*.047,H*.022,[(40,150,255),(190,60,255),(60,90,255),(50,200,255)][i%4])]
+    m.path(curve([(0,H*.05),(w*.25,H*.17),(w*.5,H*.07),(w*.75,H*.18),(w,H*.05)],30),1.8,1.8)
+    for x in(.06,.20,.80,.94):n.poly([(x*w-H*.24,H*1.05),(x*w-H*.24,H*.62),(x*w-H*.30,H*.62),(x*w,H*.42),(x*w+H*.30,H*.62),(x*w+H*.24,H*.62),(x*w+H*.24,H*1.05)]);[n.lamp(x*w+(q-1.5)*H*.075,H*.78,H*.045,H*.12,(50,140,255)) for q in range(4)]
+def S_works(L,w,H,R):
+    f,m,n=L;[f.poly([(x*w-H*.05*k,H*1.02),(x*w-H*.05*k,H*(1-.75*k)),(x*w+H*.05*k,H*(1-.85*k)),(x*w+H*.05*k,H*1.02)]) for x,k in((.05,.9),(.14,1.1),(.27,.7),(.38,.95),(.62,.95),(.72,.75),(.85,1.1),(.95,.85))]
+    for x in(.18,.82):
+        m.circ(x*w,H*1.02,H*.44);m.poly([(x*w-H*.015,H*.6),(x*w,H*.08),(x*w+H*.015,H*.6)]);[m.lamp(x*w+(i-2)*H*.13,H*.90,H*.05,H*.09,(255,190,110)) for i in range(5)]
+    figure(m,'mantis',w*.355,H*1.03,H*.62);figure(m,'mantis',w*.645,H*1.03,H*.62,1);[n.poly([(x*w-H*.09,H*1.05),(x*w-H*.09,-5),(x*w+H*.09,-5),(x*w+H*.09,H*1.05)]) for x in(-.005,1.005)]
+SKY={ # top, horizon, corona, silhouettes near, haze, strength of the corona
+ 'sill':('#0a120a','#4d7a1c','#e8ff8a','#050805','#5c8a24',1.0),'sink':('#06121c','#15708f','#c4f6ff','#03090e','#1f86a8',1.0),'pantry':('#16040a','#8a1428','#ffb49a','#0a0205','#a01c34',1.0),'kiln':('#140808','#b8400e','#ffc070','#0a0403','#c04c14',1.1),
+ 'fuse':('#0a0e1a','#7a6a30','#fff2b8','#05060b','#8a7a40',1.0),'cellar':('#0b0e13','#5b7088','#eaf4ff','#06080b','#6a8098',.9),'attic':('#0a0618','#5a2ea8','#ecd4ff','#05030d','#6a3cc0',1.1),'wheel':('#120406','#a8200e','#ffb878','#080203','#b83018',1.3),
+ 'yard':('#17131a','#b07844','#ffdca4','#0c0908','#b88858',1.0),'tram':('#061214','#1f7a70','#d6fff2','#030a0a','#2f8a80',.9),'market':('#12081c','#8a3470','#ffc8a8','#080410','#a04884',.9),'works':('#6a86a8','#d4e4f6','#ffffff','#5a6c86','#dceaf8',1.0)}
+def sky(name,w,H,cx=.5,cy=.50,rr=.30,seed=5):
+    top,hor,cor,near,haze,pw=SKY[name];T,O,K,N,Z=map(lin,(top,hor,cor,near,haze));y,x=np.mgrid[0:H,0:w].astype(np.float32);v=y/H;bright=name=='works'
+    X,Y,r=cx*w,cy*H,rr*H;d=np.hypot(x-X,y-Y)/r;ang=np.arctan2(y-Y,x-X)
+    im=T*.7+(O-T*.7)*(ss(-.05,1.05,v)**2.1)[...,None]*(.62 if not bright else .85)
+    c=noise(w,H,w/H*2.0,4.5,6,seed);c2=noise(w,H,w/H*4.2,11,5,seed+7);cl=ss(.42,.80,c*.7+c2*.36);near_=np.exp(-np.maximum(d-1,0)*.62)
+    im=im*(1-cl[...,None]*.45)+(K*(.05+.75*near_[...,None])*pw+O*.35)*(cl*(.35+.65*ss(.25,.85,c2)))[...,None]*.62
+    # the corona: a hard ring, long thin rays, a wide glow
+    ra=np.interp(ang,np.linspace(-math.pi,math.pi,721),noise(721,4,34,1,4,seed+3)[1]).astype(np.float32);rb=np.interp(ang,np.linspace(-math.pi,math.pi,721),noise(721,4,90,1,3,seed+4)[1]).astype(np.float32)
+    g=np.exp(-np.maximum(d-1,0)*(2.2-1.3*ra))*(.45+.9*ra*ra+.35*rb)*.95+np.exp(-np.maximum(d-1,0)*17)*2.6+.10/(np.maximum(d,1)**1.5);im+=K*(g*pw*(d>.98))[...,None]
+    disc=ss(1.012,.985,d);im=im*(1-disc[...,None])+(lin('#040306') if not bright else lin('#10141c'))*disc[...,None]
+    fl=np.exp(-((np.hypot(x-(X+r*.72),y-(Y-r*.70)))/(r*.10))**2)*2.6+np.exp(-((np.hypot(x-(X+r*.72),y-(Y-r*.70)))/(r*.42))**2)*.5;im+=K*(fl*pw*(1-disc*.93))[...,None]
+    R=np.random.default_rng(seed+1);L=[Ink(w,H) for _ in range(3)];globals()['S_'+name](L,w,H,R);em=np.zeros((H,w,3),np.float32)
+    for k,I in enumerate(L):
+        a=cv2.resize(I.a,(w,H),interpolation=cv2.INTER_AREA).astype(np.float32)/255;q=(.30,.68,1.)[k];hz=(ss(.15,1.0,v)*(1-q)*.95+.55*(1-q))[...,None]
+        # round where the light comes from: a thin edge and a soft one behind it
+        dx,dy=X-x,Y-y;l=np.hypot(dx,dy)+1e-3;rim=0
+        for sg,am in((max(.7,H*.0016),1.5),(H*.009,.46),(H*.030,.20)):
+            m=cv2.GaussianBlur(a,(0,0),sg);gx=cv2.Sobel(m,cv2.CV_32F,1,0);gy=cv2.Sobel(m,cv2.CV_32F,0,1);rim=rim+np.clip(-(gx*dx+gy*dy)/l*sg*.62,0,1)*am
+        tx=.35+1.1*noise(w,H,w/H*9,14,5,seed+40+k)**1.5;rim=rim*tx*a*np.exp(-np.maximum(d-1,0)*.42)*(.55,.75,.8)[k]
+        col=N*(1-hz)*(.6+.9*tx[...,None])+(O*.42+Z*.16)*hz*(.62 if not bright else 1.15)*(.75+.35*tx[...,None]);im=im*(1-a[...,None])+(col+K*(rim*pw)[...,None])*a[...,None]
+        lm=cv2.resize(I.l,(w,H),interpolation=cv2.INTER_AREA).astype(np.float32)[...,::-1]/255;em+=(lm**2.2)*(1.1+.8*k)*(.45+.55*q)
+        f=noise(w,H,w/H*1.6,3,5,seed+20+k);mist=ss(.30,1.02,v)*(.30+.62*f)*(.62,.52,.42)[k];im=im*(1-mist[...,None])+(Z*.26+O*.14+K*(.22*np.exp(-np.abs(x-X)/(r*2.4)))[...,None])*(1 if not bright else 1.6)*mist[...,None]
+    return im,em
+def film(x):x=x*.95;x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);return np.clip(x,0,1)**(1/2.2)
+def bloom(e,w):
+    s=cv2.resize(np.minimum(e,4),(max(2,e.shape[1]//2),max(2,e.shape[0]//2)),interpolation=cv2.INTER_AREA);g=cv2.GaussianBlur(s,(0,0),w*.0045)*.55+cv2.GaussianBlur(s,(0,0),w*.020)*.8;return cv2.resize(g,(e.shape[1],e.shape[0]))
+DIM={'cellar':.62,'fuse':.78,'works':.60,'yard':.72,'market':.66,'sink':.80,'pantry':.80,'tram':.80,'kiln':.86}
+def arena(name,kind):
+    w,h,edge,zoom=SIZES[kind];H=int(round(h*edge));fh=h-H;subprocess.run([BIN,name,str(w),str(fh),str(zoom),'11','/tmp/floor.raw'],check=True,stderr=subprocess.DEVNULL)
+    a=np.fromfile('/tmp/floor.raw',np.float32).reshape(fh,w,6);y=np.linspace(0,1,fh,dtype=np.float32)[:,None,None];k=DIM.get(name,.9);c=a[...,:3]*k;e=a[...,3:]*(.8 if kind!='v' else 1)
+    if kind=='p':q=1-.55*ss(.52,.80,y);c=c*q;e=e*q
+    elif kind=='l':
+        x=np.linspace(0,1,w,dtype=np.float32)[None,:,None];q=(1-.50*ss(.62,.78,x))*(1-.35*ss(.20,.04,x));c=c*q;e=e*q
+    s,se=sky(name,w,H,*{'p':(.5,.56,.42),'l':(.5,.60,.52),'v':(.5,.44,.25)}[kind])
+    im=np.vstack([s,c]);em=np.vstack([se,e])
+    # haze where the floor ends
+    yy=np.arange(h,dtype=np.float32)[:,None];b=np.exp(-((yy-H)/(h*(.020 if kind!='v' else .035)))**2)*(.55+.4*noise(w,h,9,20,4,77));Z=lin(SKY[name][4])*.28+lin(SKY[name][1])*.14;im=im*(1-b[...,None]*.8)+Z*(b*.8)[...,None]
+    x=film(im+em*1.5+bloom(em,w));x+=(np.random.default_rng(1).random((h,w,1),np.float32)-.5)/255*1.5;return (np.clip(x,0,1)[...,::-1]*255+.5).astype(np.uint8)
+if __name__=='__main__':
+    A=sys.argv[1:];opt=lambda k,d:A[A.index(k)+1] if k in A else d;kinds=opt('--only','p,l,v').split(',');to=opt('--to',os.path.join(ROOT,'www/gfx'));q=int(opt('--q','80'));names=[a for a in A if a in SKY] or list(SKY)
+    subprocess.run(f'gcc -O3 -march=native -ffast-math -o {BIN} {os.path.join(ROOT,"tools/arena.c")} -lm -lpthread',shell=True,check=True);os.makedirs(to,exist_ok=True)
+    for n in names:
+        for k in kinds:im=arena(n,k);f=os.path.join(to,f'b_{n}_{k}.webp');cv2.imwrite(f,im,[cv2.IMWRITE_WEBP_QUALITY,q]);print(n,k,os.path.getsize(f)//1024,'KB',flush=True)

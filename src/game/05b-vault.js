@@ -15,17 +15,17 @@ async function openVault(){const K=keepPlugin();if(!K)return;VAULT.p=K;try{const
   try{K.put({key:'build',value:String(BUILD_NO||0)});K.addListener('shared',q=>{if(typeof handed==='function')handed(q&&q.text)})}catch(e){}}
 // called with every save; written at most every five seconds, and at once when the game goes to the background
 function toVault(s,now){const K=VAULT.p;if(!K)return;VAULT.s=s;const go=()=>{clearTimeout(VAULT.due);VAULT.due=0;VAULT.t=Date.now();try{Promise.resolve(K.put({key:'game',value:VAULT.s})).catch(()=>{})}catch(e){}toDocs(now)};if(now||Date.now()-VAULT.t>5000)go();else if(!VAULT.due)VAULT.due=setTimeout(go,5000)}
-async function toDocs(now){const n=progress(META);if(n<20||n===VAULT.dp||!now&&Date.now()-VAULT.doc<3e5)return;const was=VAULT.dp;VAULT.dp=n;VAULT.doc=Date.now();try{const r=await VAULT.p.copy({name:`Claymash progress ${META.born.toString(36).slice(-4)}.txt`,text:await saveText()});VAULT.file=!!(r&&r.ok)}catch(e){VAULT.dp=was;VAULT.file=false}}
+async function toDocs(now){const n=progress(META);if(n<20||n===VAULT.dp||!now&&Date.now()-VAULT.doc<3e5)return;const was=VAULT.dp;VAULT.dp=n;VAULT.doc=Date.now();try{const r=await VAULT.p.copy({name:`Dreadgraft progress ${META.born.toString(36).slice(-4)}.txt`,text:await saveText()});VAULT.file=!!(r&&r.ok)}catch(e){VAULT.dp=was;VAULT.file=false}}
 // ---------- a game as text ----------
 const b64u=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},ub64=s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 const flow=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer());
 async function pack(t){const u=new TextEncoder().encode(t);if(typeof CompressionStream!=='undefined')try{return'z'+b64u(await flow(u,new CompressionStream('deflate')))}catch(e){}return'j'+b64u(u)}
 async function unpack(s){const u=ub64(s.slice(1));return new TextDecoder().decode(s[0]==='z'?await flow(u,new DecompressionStream('deflate')):u)}
-const SAVE_HEAD='This is your progress in Claymash. To go on with it: open Claymash, go to Settings, then Keep my progress, then Load a copy, and choose this file.';
+const SAVE_HEAD='This is your progress in Dreadgraft. To go on with it: open Dreadgraft, go to Settings, then Keep my progress, then Load a copy, and choose this file.';
 async function saveText(){const p=await pack(JSON.stringify(META));return`${SAVE_HEAD}\n\n${gameLine(META)}, ${new Date().toISOString().slice(0,10)}\n\nCMSAVE1.${p}.${hash(p).toString(36)}\n`}
 // gives back the game in a text, or says what is wrong with it
 async function readSave(t){t=String(t||'');const q=t.replace(/\s+/g,'').match(/CMSAVE1\.([zj][\w-]+)(?:\.([0-9a-z]+))?/);if(q){if(!q[2]||hash(q[1]).toString(36)!==q[2])return{bad:'That copy isn’t complete. A piece of it is missing.'};try{const m=JSON.parse(await unpack(q[1]));if(m.own&&m.decks)return{m}}catch(e){}return{bad:'That copy can’t be read.'}}
-  try{const m=JSON.parse(t);if(m&&m.own&&m.decks)return{m}}catch(e){}return{bad:'There’s no Claymash game in that.'}}
+  try{const m=JSON.parse(t);if(m&&m.own&&m.decks)return{m}}catch(e){}return{bad:'There’s no Dreadgraft game in that.'}}
 function takeSave(m){store.set('claymash-old',JSON.stringify(META));const t=Date.now();META=cleanMeta(m);META.t=t;STAGE.key='';RES=null;save(1);if(G)quitDuel();closeSheet(1);screen('home');toast('There it is. Your game goes on.')}
 // ---------- a newer app ----------
 const REL=`https://github.com/${REPO}/`;
