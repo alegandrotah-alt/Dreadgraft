@@ -7,8 +7,8 @@ const VAULT={p:null,t:0,due:0,doc:0,dp:-1,nw:null};
 const keepPlugin=()=>{const C=DOM&&window.Capacitor;return C&&C.Plugins&&C.Plugins.Keep||null};
 // how far a game has come: used only to choose between two copies
 const progress=m=>Object.keys(m.beat||{}).length*20+(m.kiln||[]).length*3+(m.stats?m.stats.duels:0)+Object.keys(m.mixes||{}).length+Object.keys(m.puz||{}).length+(m.vn||0)*4+Object.keys(m.feats||{}).length*2+(m.dr?sum(Object.values(m.dr).map(q=>(q&1)+(q>>1&1)+(q>>2&1))):sum(Object.values(m.fl||{})))*4;
-// is copy m the one to go on with, rather than mine? The same game: the later one, unless it lost something. Another game: only when mine hasn't begun
-const outranks=(m,mine)=>!!m&&!!m.own&&!!m.decks&&(m.born===mine.born?(m.t||0)>(mine.t||0)+1500&&progress(m)>=progress(mine):progress(mine)===0&&!mine.wiped&&progress(m)>0);
+// is copy m the one to go on with, rather than mine? The same game: the later one, unless it lost something. Another game: only when mine hasn't begun (and between two that haven't, the older)
+const outranks=(m,mine)=>!!m&&!!m.own&&!!m.decks&&(m.born===mine.born?(m.t||0)>(mine.t||0)+1500&&progress(m)>=progress(mine):progress(mine)===0&&!mine.wiped&&(progress(m)>0||(m.born||0)<(mine.born||0)));
 const gameLine=q=>{const n=Object.keys(q.beat||{}).length,k=(q.kiln||[]).length;return`${n} rival${n===1?'':'s'} beaten, ${k} creature${k===1?'':'s'} fired`};
 const soon=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 async function openVault(){const K=keepPlugin();if(!K)return;VAULT.p=K;try{const r=await soon(K.get({key:'game'}),2500),m=r&&r.value?JSON.parse(r.value):null;if(outranks(m,META)){META=cleanMeta(m);VAULT.back=1;save(1)}else save(1)}catch(e){oops(e)}
