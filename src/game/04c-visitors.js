@@ -20,7 +20,7 @@ const visOn=()=>!!(META&&META.beat.plunk),stageNo=()=>clamp(ROOMS.filter(R=>META
 const VMEMO={};
 function visitors(day){if(VMEMO[day])return VMEMO[day];const wk=Math.floor(day/7),d=(day%7+7)%7,W=rng32(hash('week'+wk));
   // over a week each of the seven comes three times, and never twice in one night
-  const seven=shuffle(CV.slice(),W),step=1+Math.floor(W()*6),names=shuffle(VNAMES.slice(),W),rl=VRULES.map(L=>shuffle(L.slice(),W)),pl=shuffle(VPLATES.slice(),W),pots=shuffle(Object.keys(RIVALS).filter(id=>id!=='hands'),W),say={};for(const k in VSAY)say[k]=shuffle(VSAY[k].slice(),W);
+  const seven=shuffle(CV.slice(),W),step=1+Math.floor(W()*6),names=shuffle(VNAMES.slice(),W),rl=VRULES.map(L=>shuffle(L.slice(),W)),pl=shuffle(VPLATES.slice(),W),pots=shuffle(Object.keys(RIVALS).filter(id=>id!=='hands'&&!(RIVALS[id].room>=8)),W),say={};for(const k in VSAY)say[k]=shuffle(VSAY[k].slice(),W);
   return VMEMO[day]=[0,1,2].map(i=>{const n=d*3+i,R=rng32(hash('visit'+day+'|'+i)),g=seven[n*step%7],f=CR[g].f;
     const others=shuffle(CB.filter(k=>CR[k].f!==f&&CR[k].t!=='none'),R),a=others[0],b=others.find(k=>CR[k].f!==CR[a].f),look=i===2?[g,a,b]:[g,a];
     const wears=VWEAR.filter(w=>g!=='fox'||!/specs|patch|monocle|goggles/.test(w)),rule=i?rl[i][d]:null,plate=i?null:pl[d];
@@ -30,4 +30,4 @@ function visitDeck(look,R){const[g,a]=look,of=f=>shuffle(CB.filter(k=>CR[k].f===
   return[fired(look,partsPow(look)),card(g),card(g),card(A[0]),card(A[0]),card(A[1]),card(A[1]),card(A[2]),card(a),card(B[0]),card(B[0]),card(B[1])].concat(shuffle(TK.slice(),R).slice(0,3).map(card))}
 // the duel with one of them, for a player who has finished `st` rooms
 function visitDuel(v,o){const st=o.st??stageNo(),s=st-1,k=v.rule,bo=st<2?{}:st<4?{[CR[v.g].f]:1}:undefined;
-  return bend({rival:null,who:{parts:v.look,wear:v.wear},potOf:v.pot,name:v.full,mode:'visit',vis:{i:v.i,day:v.day,g:v.g,look:v.look,wear:v.wear,n:v.n,win:v.win,lose:v.lose},dare:k,a:{deck:o.deck,pot:VME[s],md:{}},b:{deck:v.deck.slice(),pot:Math.round(VPOT[s]*[.9,1,1.1][v.i]*(VTUNE[k]||1)/500)*500,md:{},bonus:bo},tiles:v.tiles.slice(),rules:k?[k]:[],lv:clamp(VLV[s][v.i]+(k&&RULES[k].lv||0)-(VTUNE[k]<.85?1:0),0,3),look:v.place,hi:v.hi},{look:v.look})}
+  return bend({rival:null,who:{parts:v.look,wear:v.wear},potOf:v.pot,name:v.full,mode:'visit',vis:{i:v.i,day:v.day,g:v.g,look:v.look,wear:v.wear,n:v.n,win:v.win,lose:v.lose},dare:k,a:{deck:o.deck,pot:VME[s],md:{},w:o.w},b:{deck:v.deck.slice(),pot:Math.round(VPOT[s]*[.9,1,1.1][v.i]*(VTUNE[k]||1)/500)*500,md:{},bonus:bo,w:v.i===2&&wonOn()?WK.find(q=>WONDERS[q].f===CR[v.g].f):undefined},tiles:v.tiles.slice(),rules:k?[k]:[],lv:clamp(VLV[s][v.i]+(k&&RULES[k].lv||0)-(VTUNE[k]<.85?1:0),0,3),look:v.place,hi:v.hi},{look:v.look})}

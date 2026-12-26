@@ -44,7 +44,9 @@ jobs:
         run: node tools/build.js
 
       - name: Rules check (every trick, tool, mix, bonus, plate, glaze, wonder and boss rule does what it says)
-        run: node tools/rules-check.js
+        run: |
+          node tools/rules-check.js
+          node tools/fuzz.js 4000
       - name: Balance (a decent player through the first three rooms, and ten long nights)
         run: |
           node tools/story.js --runs 6 --upto 12
@@ -60,6 +62,7 @@ jobs:
           node tools/browser-check.js
           node tools/tour.js 390 844 check-output/upright rest
           node tools/tour.js 667 375 check-output/sideways rest
+          node tools/tour.js 390 844 check-output/town town 100
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -3,9 +3,9 @@
 const g=require('./engine.js')('15');const arg=(n,d)=>{const i=process.argv.indexOf('--'+n);return i<0?d:process.argv[i+1]};const DAYS=+arg('days',10),N=+arg('n',1),FROM=+arg('from',20800),[pt,of]=arg('part','0/1').split('/').map(Number);require('./player.js')(g);
 if(process.argv.includes('--show')){console.log(g(`Array.from({length:${DAYS}},(_,d)=>visitors(${FROM}+d).map(v=>[v.full,'('+mashName(v.look)+', '+v.wear[0]+')',v.rule||v.tiles.map(t=>t||'-').join('/'),v.pot].join(' ')).join(' | ')).join('\\n')`));process.exit()}
 const r=JSON.parse(g(`(()=>{const R=rng32(41);Math.random=R;const out=[];for(let st=1;st<=8;st++)out.push([0,1,2].map(()=>[0,0,0,0,0]));const by={};
- for(let u=0;u<4;u++){META=freshMeta();ROOMS.forEach((Rm,st)=>{for(const id of Rm.r){META.beat[id]=1;META.shards+=60;grow(RIVALS[id],R)}if(u%${of}!==${pt})return;const own=deckCards(curDeck());
-   for(let d=0;d<${DAYS};d++)for(const v of visitors(${FROM}+u*${DAYS}+d))for(let fit=0;fit<(v.i?2:1);fit++)for(let n=0;n<${N};n++){let dk=own;if(fit){const q={n:'x',c:[]};autoFill(q,v.rule);dk=deckCards(q)}
-     const o=visitDuel(v,{st:st+1,deck:dk.map(c=>({...c}))});o.seed=u*7919+d*131+v.i*17+n+st*1009;const D=newDuel(o);
+ for(let u=0;u<4;u++){META=freshMeta();ROOMS.slice(0,TOWN0).forEach((Rm,st)=>{for(const id of Rm.r){META.beat[id]=1;META.shards+=60;grow(RIVALS[id],R)}if(u%${of}!==${pt})return;const own=deckCards(curDeck()),wo=deckW(curDeck());
+   for(let d=0;d<${DAYS};d++)for(const v of visitors(${FROM}+u*${DAYS}+d))for(let fit=0;fit<(v.i?2:1);fit++)for(let n=0;n<${N};n++){let dk=own,wd=wo;if(fit){const q={n:'x',c:[]};autoFill(q,v.rule);dk=deckCards(q);wd=deckW(q)}
+     const o=visitDuel(v,{st:st+1,deck:dk.map(c=>({...c})),w:wd});o.seed=u*7919+d*131+v.i*17+n+st*1009;const D=newDuel(o);
      while(D.over==null&&D.round<25){if(o.peek){aiTurn(D,0,{lv:2,sees:0,max:120});aiTurn(D,1,{lv:o.lv,sees:2,max:140})}else{aiTurn(D,1,{lv:o.lv,max:140});aiTurn(D,0,{lv:2,sees:1,max:120})}slam(D,null);if(D.over==null)startRound(D)}
      const q=out[st][v.i],w=D.over===0?1:0;if(fit){q[2]+=w;q[3]++}else{q[0]+=w;q[1]++}q[4]+=D.round;if(v.rule){const b=by[v.rule]=by[v.rule]||[0,0,0,0];b[fit*2]+=w;b[fit*2+1]++}}})}
  return JSON.stringify({out,by})})()`));

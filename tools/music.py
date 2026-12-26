@@ -1,4 +1,4 @@
-# Composes and renders the music of Claymash: python3 tools/music.py [menu duel0 duel1 boss]
+# Composes and renders the music of Claymash: python3 tools/music.py [menu duel0 duel1 boss town]
 # Every instrument is worked out here (struck bars, plucked strings, blown pipes, clay pots); nothing is sampled. Writes www/music/*.mp3 and loops.json
 import numpy as np, json, subprocess, sys, os, re, zlib
 from scipy.signal import lfilter, butter, sosfilt
@@ -239,7 +239,35 @@ def boss():
             for m in voice(c0,53,3):s.hit('reed',b*4,m,3.9,.9,g=1.5)
     s.line('clar',0,ma,.85,-1,1.1);s.line('clar',8,ma,.85);s.line('marimba',8,ma,.8);s.line('whistle',16,mb,.9);s.line('clar',16,mb,.75,-1);s.line('clar',24,ma,.85);s.line('marimba',24,ma,.8,1,.8);s.line('tuba',28,'C3:1 r:1 G2:1 r:1 | F2:1 r:1 Ab2:1 r:1 | Db3:1 r:1 F2:1 r:1 | G2:1 B2:1 D3:1 G2:1',.7)
     return s.render('boss',.85,1.0,-17.5)
+def town():
+    # out in the street: a fast little swing for clarinet, strings on every beat and a walking bass
+    A=bars('Am6 Am6 Dm6 Dm6 E7 E7 Am6 E7');B=bars('Dm6 G7 Cmaj7 Fmaj7 Bm7b5 E7 Am6 A7');E=bars('Am6 Am6 Dm6 Dm6 Bm7b5 E7 Am6 Am6');ch=A+A+B+E;s=Song(154,32,.17,.004)
+    ma='r:.5 E5:.5 D#5:.5 E5:.5 C5:1 A4:1 | r:.5 E5:.5 F#5:.5 E5:.5 C5:2 | r:.5 D5:.5 C#5:.5 D5:.5 F5:1 A5:1 | B5:.5 A5:.5 F5:1 D5:2 | r:.5 B4:.5 C5:.5 B4:.5 G#4:1 B4:1 | D5:.5 E5:.5 D5:.5 B4:.5 G#4:2 | A4:.5 C5:.5 E5:.5 A5:.5 G#5:.5 A5:.5 E5:1 | D5:.5 C5:.5 B4:1 E5:1 r:1'
+    mb='F5:2 A5:1 F5:1 | D5:1.5 F5:.5 B5:2 | G5:1 E5:1 C5:2 | A5:1.5 G5:.5 E5:2 | D5:1 F5:1 A5:1 F5:1 | G#5:1.5 F5:.5 E5:1 D5:1 | C5:1 E5:1 A5:2 | C#5:1 E5:1 G5:2'
+    me='r:.5 E5:.5 D#5:.5 E5:.5 C5:1 A4:1 | r:.5 E5:.5 F#5:.5 E5:.5 C5:2 | r:.5 D5:.5 C#5:.5 D5:.5 F5:1 A5:1 | B5:.5 A5:.5 F5:1 D5:2 | F5:.5 E5:.5 D5:.5 F5:.5 A5:1 F5:1 | E5:.5 D5:.5 B4:.5 G#4:.5 B4:1 D5:1 | C5:.5 B4:.5 A4:1 E5:.5 D#5:.5 E5:1 | A5:1 r:1 A4:1 r:1'
+    check('town A',ma,A);check('town B',mb,B);check('town E',me,E)
+    for b in range(32):
+        sec=b//8;c0=at(ch,b,0);nx=at(ch,b+1,0);r=root(c0,33);q=chord(c0)[1];n=root(nx,33);walk=[r,r+q[1],r+q[2],(n-1 if n>r else n+1)]
+        if b%2:walk=[r+q[2]-(12 if r>38 else 0),r+q[1],r,(n+1 if n<r else n-1)]
+        for i,m in enumerate(walk):s.hit('bass',b*4+i,m,.92,.85 if i%2==0 else .72);s.hit('pizz',b*4+i,m,.6,.4,0,.7)
+        for i in range(4):
+            v=voice(c0,57 if b%2==0 else 60,4)
+            for j,m in enumerate(v):s.hit('uke',b*4+i+j*.014,m,.34 if i%2 else .55,(.80 if i%2 else .52)*(1-.05*j),.30,g=1.0 if sec!=2 else .82)
+        if b%2:
+            for j,m in enumerate(voice(c0,60,4)[::-1]):s.hit('uke',b*4+3.5+j*.014,m,.3,.42,.30,g=.8)
+        s.hit('brush',b*4+1,0,1,.8);s.hit('brush',b*4+3,0,1,.85);s.hit('kick',b*4,0,1,.42);s.hit('kick',b*4+2,0,1,.34)
+        for t,v in((0,.5),(1,.62),(1.5,.40),(2,.5),(3,.62),(3.5,.42)):s.hit('shaker',b*4+t,0,1,v)
+        if sec in(1,3):s.hit('snap',b*4+1,0,1,.6);s.hit('snap',b*4+3,0,1,.7)
+        if sec==2:
+            for m in voice(c0,55,3):s.hit('reed',b*4+.5,m,1.1,.8);s.hit('reed',b*4+2.5,m,1.1,.7)
+        if b%4==3:s.hit('wood',b*4+2.5,'E5',1,.45);s.hit('wood',b*4+3,'A5',1,.5);s.hit('wood',b*4+3.5,'E5',1,.4)
+        if b%8==7:
+            for i,m in enumerate(('A3','F3','D3','A2')):s.hit('pot',b*4+2+i*.5,m,1,.5+.07*i)
+        if b%8==0 and b:s.hit('cym',b*4,0,1,.6)
+    s.line('clar',0,ma,.9);s.line('clar',8,ma,.85);s.line('marimba',8,ma,.6,0,.8);s.line('whistle',16,mb,.8);s.line('clar',16,mb,.7,-1,.8);s.line('clar',24,me,.95);s.line('glock',24,me,.32,1);s.line('marimba',24,me,.6,0,.75)
+    s.line('tuba',24,'A2:1 r:1 E2:1 r:1 | A2:1 r:1 C3:1 r:1 | D3:1 r:1 A2:1 r:1 | D3:1 r:1 F2:1 r:1 | B2:1 r:1 F2:1 r:1 | E2:1 r:1 G#2:1 r:1 | A2:1 r:1 E2:1 r:1 | A2:1 r:1 A2:1 r:1',.6)
+    return s.render('town',.85,.8)
 if __name__=='__main__':
-    want=sys.argv[1:] or['menu','duel0','duel1','boss'];p=os.path.join(ROOT,'loops.json');o=json.load(open(p)) if os.path.exists(p) else{}
+    want=sys.argv[1:] or['menu','duel0','duel1','boss','town'];p=os.path.join(ROOT,'loops.json');o=json.load(open(p)) if os.path.exists(p) else{}
     for w in want:o[w]=globals()[w]()
     json.dump(o,open(p,'w'))

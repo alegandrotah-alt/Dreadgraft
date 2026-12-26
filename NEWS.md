@@ -1,2 +1,5 @@
-- Claymash is an Android app now. Android itself keeps a second copy of your game, so an update never costs you your progress.
-- Keep my progress, under Settings: save a copy of your game, or go on with one you saved on another phone or in a browser.
+- Into town: the window opens after the Hands. Sixteen new rivals at four tables with a will of their own, fourteen new creatures and a second ending.
+- Wonders: every deck can work on one, right beside your pot. Bosses hand them over.
+- The giant of the week: what you break of its pot stays broken.
+- Duel by post: play a friend, each on your own phone, through any app that can send text.
+- 45 feats on the shelf, and a new tune for the street.

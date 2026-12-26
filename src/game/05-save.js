@@ -1,10 +1,10 @@
 // ---------- what is remembered ----------
-const SAVE_V=1;let META=null;
+const SAVE_V=1,NEWS_V=1;let META=null;
 const SET={sfx:.8,mus:.6,hap:1,speed:1,calm:0,low:0,fps:0};
 const store={get(k){try{return DOM?localStorage.getItem(k):null}catch(e){return null}},set(k,v){try{if(DOM)localStorage.setItem(k,v)}catch(e){}},del(k){try{if(DOM)localStorage.removeItem(k)}catch(e){}}};
-function freshMeta(){const own={};many(START).forEach(k=>own[k]=(own[k]||0)+1);return{v:SAVE_V,own,kiln:[],decks:[{n:'First lumps',c:many(START)}],cur:0,beat:{},shards:0,mixes:{},pot:'me',wear:[],me:{wear:[]},dr:{},kid:1,run:null,duel:null,stats:{duels:0,wins:0,mashes:0,slams:0,best:0},runs:[],best:0,puz:{},tips:{},seenNew:[],born:Date.now(),ghosts:[],vis:null,vn:0}}
+function freshMeta(){const own={};many(START).forEach(k=>own[k]=(own[k]||0)+1);return{v:SAVE_V,own,kiln:[],decks:[{n:'First lumps',c:many(START)}],cur:0,beat:{},shards:0,mixes:{},pot:'me',wear:[],me:{wear:[]},dr:{},kid:1,run:null,duel:null,stats:{duels:0,wins:0,mashes:0,slams:0,best:0},runs:[],best:0,puz:{},tips:{},seenNew:[],born:Date.now(),ghosts:[],vis:null,vn:0,won:0,feats:{},post:[],giant:null,news:NEWS_V}}
 // a save made whole: what it lacks is filled in, cards the game doesn't know are dropped
-function cleanMeta(m){const M=Object.assign(freshMeta(),m||{});for(const k of Object.keys(M.own))if(!CR[k]&&!TOOLS[k])delete M.own[k];M.kiln=M.kiln.filter(k=>k.m&&k.m.every(p=>CR[p]));if(M.fl){for(const id in M.fl)if(RIVALS[id]&&!M.dr[id])M.dr[id]=[0,1,3,7][Math.min(3,M.fl[id]|0)];delete M.fl}M.decks.forEach(d=>d.c=d.c.filter(k=>k[0]==='#'?M.kiln.some(q=>'#'+q.id===k):CR[k]||TOOLS[k]));return M}
+function cleanMeta(m){const M=Object.assign(freshMeta(),m||{});if(m&&m.own&&m.news==null)M.news=0;for(const k of Object.keys(M.own))if(!CR[k]&&!TOOLS[k])delete M.own[k];M.kiln=M.kiln.filter(k=>k.m&&k.m.every(p=>CR[p]));if(M.fl){for(const id in M.fl)if(RIVALS[id]&&!M.dr[id])M.dr[id]=[0,1,3,7][Math.min(3,M.fl[id]|0)];delete M.fl}M.decks.forEach(d=>d.c=d.c.filter(k=>k[0]==='#'?M.kiln.some(q=>'#'+q.id===k):CR[k]||TOOLS[k]));M.decks.forEach(d=>{if(d.w&&!WONDERS[d.w])delete d.w});return M}
 function loadMeta(){let m=null;for(const k of['claymash','claymash-b']){try{const s=store.get(k);if(s){m=JSON.parse(s);if(m&&m.v&&m.own&&m.decks)break;m=null}}catch(e){m=null}}META=cleanMeta(m);
   try{Object.assign(SET,JSON.parse(store.get('claymash-set')||'{}'))}catch(e){}}
 let saveT=0,saveN=0;function save(now){if(!META||!DOM)return;const go=()=>{saveT=0;META.t=Date.now();const s=JSON.stringify(META);if(typeof CLOUD!=='undefined')CLOUD.dirty=1;store.set(saveN++%2?'claymash-b':'claymash',s);store.set('claymash',s);toVault(s,now)};if(now){clearTimeout(saveT);go()}else if(!saveT)saveT=setTimeout(go,300)}
@@ -20,3 +20,8 @@ function gainCard(k){if((META.own[k]||0)>=COPIES){META.shards+=20;return false}i
 const roomOpen=i=>i===0||!!META.beat[last(ROOMS[i-1].r)];
 const rivalOpen=id=>{const r=RIVALS[id];return roomOpen(r.room)&&(r.no===0||!!META.beat[ROOMS[r.room].r[r.no-1]])};
 const nextRival=()=>{for(const R of ROOMS)for(const id of R.r)if(!META.beat[id])return id;return null};
+// ---------- wonders you own: each belongs to a rival you've beaten ----------
+const holderOf=k=>Object.values(RIVALS).find(r=>r.gw===k),ownW=k=>{if(!wonOn())return false;const r=holderOf(k);return !!(r&&META.beat[r.id])};
+const deckW=d=>d&&d.w&&ownW(d.w)?d.w:undefined;
+// the one that suits a deck best
+function bestW(d,L=WK.filter(ownW)){if(!L.length)return undefined;const C=deckCards(d),n=clayCount(C),t=C.filter(isTool).length,ft=C.filter(c=>c.m).length,tr=k=>C.filter(c=>!isTool(c)&&tricksOf(c).some(q=>q[0]===k)).length,v=k=>{const f=WONDERS[k].f;return f?n[f]+(n[f]>=8?2:0):{chest:t*2.1,paints:FK.filter(f=>n[f]).length*1.5,book:FK.filter(f=>n[f]>1).length*1.7,statue:4+ft*1.2+tr('swirl')+tr('layers'),arch:5.5+tr('flood')+tr('lamb'),candle:4+tr('fury')*1.5+tr('spite'),crown:5}[k]||4};return L.slice().sort((a,b)=>v(b)-v(a))[0]}

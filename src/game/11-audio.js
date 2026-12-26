@@ -41,6 +41,11 @@ const SND={
  lose:()=>smp(1.5,a=>{[[0,392],[.18,349],[.36,311],[.60,262],[.60,196]].forEach(([t,f])=>bar(a,t,f,.8,.6))}),
  coin:()=>smp(.32,a=>{tone(a,0,.10,1320,1310,.6,{at:6,dec:3});tone(a,.07,.24,1980,1970,.6,{at:6,dec:3})}),
  knock:()=>smp(.44,a=>{for(const t of[0,.18]){tone(a,t,.12,240,165,1,{exp:1,at:6,dec:4});tone(a,t,.05,1180,1110,.35,{at:3,dec:5});hiss(a,t,.012,3000,1400,.6,.4,{at:2})}}),
+ wonder:()=>smp(2.1,a=>{[[0,392],[.10,523],[.20,659],[.32,784],[.46,1047],[.46,1319],[.46,784]].forEach(([t,f])=>bar(a,t,f,1.2,.5));tone(a,0,.5,110,220,.5,{exp:1,at:4000,dec:1});hiss(a,.40,.9,3200,6200,.8,.16,{at:3000,dec:1.4});for(let i=0;i<12;i++)bar(a,.55+Math.abs(nz())*.8,1568+Math.abs(nz())*1600,.18,.10)}),
+ bell:()=>smp(.9,a=>{for(const t of[0,.21]){tone(a,t,.62,1318,1312,.7,{at:4,dec:4});tone(a,t,.40,2640*1.02,2670,.34,{at:3,dec:4});tone(a,t,.16,5210,5180,.18,{at:2,dec:4})}}),
+ tram:()=>smp(1.5,a=>{for(const t of[0,.17]){tone(a,t,.5,1318,1312,.45,{at:4,dec:4});tone(a,t,.3,2690,2670,.22,{at:3,dec:4})}hiss(a,.05,1.35,160,520,.5,1,{at:12000,dec:1,lp:1});tone(a,.05,1.3,62,54,.7,{at:9000,dec:1});for(let i=0;i<9;i++){hiss(a,.18+i*.115,.03,1700,700,.6,.55,{at:4});tone(a,.18+i*.115,.05,210,150,.5,{exp:1,at:4})}}),
+ lamp:()=>smp(.7,a=>{hiss(a,0,.25,900,2600,.7,.4,{at:1500});[784,1175].forEach((f,i)=>bar(a,.10+i*.09,f,.5,.5))}),
+ spin:()=>smp(.95,a=>{let t=0;for(let i=0;i<13;i++){tone(a,t,.035,1500-i*30,1100,.7,{at:3,dec:4});hiss(a,t,.012,3600,2000,.7,.4,{at:2});t+=.028+i*.0062}bar(a,.72,1047,.22,.6)}),
  fire:()=>smp(1.3,a=>{hiss(a,0,1.25,300,1600,.5,.8,{at:9000,dec:1});tone(a,0,1.0,60,150,.5,{at:9000,dec:1});for(let i=0;i<26;i++)hiss(a,.2+Math.abs(nz())*.9,.012,3800,2400,.7,.6,{at:2})}),
 };
 function audioOn(){if(!DOM)return;if(!AU.ctx){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=AU.ctx=new C();AU.master=c.createGain();AU.comp=c.createDynamicsCompressor();AU.comp.threshold.value=-12;AU.comp.ratio.value=5;AU.master.connect(AU.comp);AU.comp.connect(c.destination);AU.sfx=c.createGain();AU.sfx.connect(AU.master);AU.mus=c.createGain();AU.mus.connect(AU.master);volumes();

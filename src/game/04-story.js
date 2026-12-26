@@ -42,7 +42,7 @@ R_('dust',{n:'The Dust Queen',look:['wisp'],wear:['crown'],pot:{k:'urn',a:'#a489
 // 8. the wheel (everything)
 R_('twins',{n:'Hob and Nob',look:['pig','bat'],wear:['tophat'],pot:{k:'cube',a:'#ff7fb4',b:'#ee5a2a',pat:'star',d:'#ffffff'},hp:10500,me:10000,lv:2,md:{swap:1},deck:'pig+bat bat+pig koala+cat hound ape newt blob rooster*2 imp*2 turtle pony timer match',hi:'We used to be two! We argue less now. We do not.',win:'Us! Me! Us!',lose:'Your fault! Mine? Yours!'});
 R_('wright',{n:'The Wheelwright',look:['lion','beetle'],wear:['goggles'],pot:{k:'pitcher',a:'#e9b93c',b:'#7a1f35',pat:'ring',d:'#fff4d8',handle:1},hp:13500,me:10000,lv:3,rules:['wheel'],boss:1,deck:'lion+beetle rhino+gecko boar+bee golem elephant bee*2 gecko*2 goat hare table timer dryer lion',hi:'It hasn’t stopped turning since the potter left.',win:'Round and round.',lose:'It’s… slowing down.'});
-R_('hands',{n:'The Hands',thing:'hands',pot:{k:'urn',a:'#e8935a',b:'#7a1f35',pat:'star',d:'#ffc93c',handle:1},hp:9500,me:10000,lv:3,rules:['hands'],boss:1,final:1,deck:'snail+rhino bat+imp frog+snake crow+squid gecko pig bear newt whale penguin spider hare wire sponge glove',hi:'…',win:'The Hands press you flat, gently, and start again.',lose:'The Hands open. They let go.'});
+R_('hands',{n:'The Hands',thing:'hands',pot:{k:'urn',a:'#e8935a',b:'#7a1f35',pat:'star',d:'#ffc93c',handle:1},hp:8000,me:10000,lv:3,rules:['hands'],boss:1,final:1,deck:'snail+rhino bat+imp frog+snake crow+squid gecko pig bear newt whale penguin spider hare wire sponge glove',hi:'…',win:'The Hands press you flat, gently, and start again.',lose:'The Hands open. They let go.'});
 const ROOMS=[
  {k:'sill',n:'The windowsill',f:'moss',r:['pip','mossbeard','twig','bramble'],d:'You wake up as a lump of clay. The potter has gone home. On the windowsill, something says hello.'},
  {k:'sink',n:'The sink',f:'tide',r:['plunk','dribble','clamille','gulp'],d:'Drip. Drip. The brushes were left to soak, and so was the crew.'},
@@ -60,5 +60,5 @@ const HEAT=[{hp:8000,x:1,lv:0},{hp:9000,x:1.05,lv:1},{hp:9500,x:1.05,lv:1}];
 function hotter(id,f,k){const r=RIVALS[id],q=HEAT[f-1];return{hp:Math.max(q.hp,Math.round(r.hp*q.x/500)*500),me:10000,lv:clamp(Math.max(1,r.lv)+q.lv+(k&&RULES[k].lv||0),1,3),bonus:r.bonus||bonusOf(deckOf(r.deck)),rules:(r.rules||[]).concat(k?[k]:[]),md:{...(r.md||{}),hand:Math.max(0,(r.md&&r.md.hand)||0)}}}
 const flames=()=>sum(Object.values((META&&META.dr)||{}).map(m=>(m&1)+(m>>1&1)+(m>>2&1))),flamesOn=()=>!!META.beat.bramble;
 // what a pile of flames is good for
-const MILES=[[8,'one more fired creature in your deck'],[20,'every long night starts with a glaze of your choice'],[40,'the kiln takes four creatures at once'],[93,'your lump can turn to gold']];
+const MILES=[[8,'one more fired creature in your deck'],[20,'every long night starts with a glaze of your choice'],[40,'the kiln takes four creatures at once'],[93,'your lump can turn to gold'],[141,'your lump can wear two hats at once']];
 const START='bear*2 snail*2 mole hound*2 bat*2 rooster frog*2 penguin thumb match';
