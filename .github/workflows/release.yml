@@ -29,7 +29,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          LAST=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null | tr -dc '0-9' || true)
+          LAST=""
+          if TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null); then LAST=$(echo "$TAG" | tr -dc '0-9'); fi
           NO=$GITHUB_RUN_NUMBER
           if [ -n "$LAST" ] && [ "$NO" -le "$LAST" ]; then NO=$((LAST+1)); fi
           echo "no=$NO" >> "$GITHUB_OUTPUT"
@@ -124,8 +125,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p old
-          URL=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[] | select(.name | endswith(".apk")) | .url' 2>/dev/null | head -1 || true)
-          if [ -n "$URL" ]; then gh api -H "Accept: application/octet-stream" "$URL" > old/old.apk; ls -la old; else echo "Nothing released yet."; fi
+          if ! gh api "repos/$GITHUB_REPOSITORY/releases/latest" > old/latest.json 2>/dev/null; then echo "Nothing released yet."; exit 0; fi
+          URL=$(jq -r '[.assets[] | select(.name | endswith(".apk")) | .url][0] // ""' old/latest.json)
+          if [ -n "$URL" ]; then gh api -H "Accept: application/octet-stream" "$URL" > old/old.apk; ls -la old; fi
 
       - name: The new app must go over the old one (same key, higher number)
         run: bash tools/ci_same_app.sh Claymash-$BUILD_NUMBER.apk old/old.apk
