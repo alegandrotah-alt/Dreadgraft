@@ -1,6 +1,6 @@
 # The twelve arenas: a floor (arena.c), and the dead sun over whatever stands behind it.
 #   python3 tools/arenas.py [name ...] [--only p,l,v] [--to folder] [--q 82]
-# p: upright duel (edge of the floor at .148), l: phone held sideways (.12), v: wide picture for menus and the story (.56)
+# p: upright duel (edge of the floor at .148), l: phone held sideways (.12), v: wide picture for menus and the story (.56), and with v a small strip s for the road
 import sys,os,math,subprocess,numpy as np,cv2
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');BIN='/tmp/arena'
 SIZES={'p':(800,1732,.148,.46),'l':(1500,694,.12,.62),'v':(1200,800,.56,.62)}
@@ -206,5 +206,8 @@ def arena(name,kind):
 if __name__=='__main__':
     A=sys.argv[1:];opt=lambda k,d:A[A.index(k)+1] if k in A else d;kinds=opt('--only','p,l,v').split(',');to=opt('--to',os.path.join(ROOT,'www/gfx'));q=int(opt('--q','80'));names=[a for a in A if a in SKY] or list(SKY)
     subprocess.run(f'gcc -O3 -march=native -ffast-math -o {BIN} {os.path.join(ROOT,"tools/arena.c")} -lm -lpthread',shell=True,check=True);os.makedirs(to,exist_ok=True)
+    if not all(os.path.exists(f'/tmp/sil_{k}.png') for k in('golem','wisp','fox','mantis')):subprocess.run(['node',os.path.join(ROOT,'tools/silhouettes.js')],check=True)
     for n in names:
-        for k in kinds:im=arena(n,k);f=os.path.join(to,f'b_{n}_{k}.webp');cv2.imwrite(f,im,[cv2.IMWRITE_WEBP_QUALITY,q]);print(n,k,os.path.getsize(f)//1024,'KB',flush=True)
+        for k in kinds:
+            im=arena(n,k);f=os.path.join(to,f'b_{n}_{k}.webp');cv2.imwrite(f,im,[cv2.IMWRITE_WEBP_QUALITY,q]);print(n,k,os.path.getsize(f)//1024,'KB',flush=True)
+            if k=='v':cv2.imwrite(os.path.join(to,f'b_{n}_s.webp'),cv2.resize(im[90:570],(720,288),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,q])  # the strip above a room on the road

@@ -38,9 +38,9 @@ MON.hound={fam:'ember',view:{yaw:38,pitch:8},build(S,o,M){const L=o.hit?.20:o.ow
   eye(S,H,-30,16,.040,M,o,{tilt:26});eye(S,H,30,16,.040,M,o,{tilt:26});
   both(s=>{horn(S,[[s*.11,hy+.09,hz-.04],[s*.20,hy+.24,hz-.20],[s*.20,hy+.34,hz-.44],[s*.15,hy+.52,hz-.58]],.060,M.bone);horn(S,[[s*.14,hy+.01,hz-.06],[s*.27,hy+.06,hz-.18],[s*.30,hy+.10,hz-.36]],.045,M.bone)});
   // the mane burns
-  const R=rng32(5);for(let i=0;i<13;i++){const u=i/12,p=cat([[0,hy+.10,hz-.12],[0,y+.38,.36+L*.8],[0,y+.24,.02],[0,y+.15,-.40]],u),l=(.36-.17*u)*(1+.12*Math.sin(i*2.1+o.f*1.7)),sx=(i%3-1)*.09;S.blade([sx,p[1]-.04,p[2]],[sx*2.4+(R()-.5)*.3,1,-.85-.3*u],l,.052,.016,i%2?M.hot:M.glow,{face:[1,0,.4],bend:(R()-.5)*1.2});spike(S,[-sx*1.1,p[1]-.02,p[2]+.05],[-sx*2,1,-.7],l*.72,.042,M.dark,{bend:[0,0,-.5]})}
+  const R=rng32(5);for(let i=0;i<13;i++){const u=i/12,p=cat([[0,hy+.10,hz-.12],[0,y+.38,.36+L*.8],[0,y+.24,.02],[0,y+.15,-.40]],u),l=(.36-.17*u)*(1+.12*Math.sin(i*2.1+o.f*1.7)),sx=(i%3-1)*.09;S.blade([sx,p[1]-.04,p[2]],[sx*2.4+(R()-.5)*.3,1,-.85-.3*u],l,.052,.016,i%2?M.fl2:M.fl,{face:[1,0,.4],bend:(R()-.5)*1.2});spike(S,[-sx*1.1,p[1]-.02,p[2]+.05],[-sx*2,1,-.7],l*.72,.042,M.dark,{bend:[0,0,-.5]})}
   S.lamp([0,y+.52,.34+L],M.gl,1.3,.9);
-  const t=[[0,y+.02,-.74],[0,y+.12,-1.02],[.06+o.sw*.10,y+.36,-1.16],[.14+o.sw*.18,y+.56,-1.02]];S.sweep(t,[.085,.024],M.skin,{k:.06});for(let i=0;i<4;i++)S.blade(cat(t,.86+i*.045),[(i-1.5)*.35,1,.2-i*.1],.26-.02*i,.045,.014,i%2?M.hot:M.glow,{face:[1,0,.3],bend:.5});spines(S,back,5,u=>.10,M.bone,{dir:()=>[0,1,-.7]});
+  const t=[[0,y+.02,-.74],[0,y+.12,-1.02],[.06+o.sw*.10,y+.36,-1.16],[.14+o.sw*.18,y+.56,-1.02]];S.sweep(t,[.085,.024],M.skin,{k:.06});flame(S,cat(t,.96),.34,.07,M,o,{n:4,face:[.8,0,.6],e:1.4});spines(S,back,5,u=>.10,M.bone,{dir:()=>[0,1,-.7]});
   return{m:{head:S.mark([0,hy+.13,hz-.05],[-10,0,0]),back:S.mark([0,y+.14,-.14],[-14,0,0],.95),shR:S.mark([.24,y+.20,.30+L*.6],[14,0,-40],.85),shL:S.mark([-.24,y+.20,.30+L*.6],[14,0,40],.85),chest:S.mark([0,y-.02,.56+L*.6],[96,0,0],.8)}}}};
 // 3. the wraith: nothing under the hood but a skull and cold light; its hands are blades
 MON.wisp={fam:'gloom',view:{yaw:22,pitch:6},build(S,o,M){const L=o.hit?.16:o.ow?-.12:0,y=1.42+o.br*.03,w=o.sw*.05;
@@ -77,7 +77,7 @@ MON.golem={fam:'stone',view:{yaw:26,pitch:6},build(S,o,M){const L=o.hit?.12:o.ow
       S.in([s*.44,y-.30,.70+L],[-4,-16,3],1,()=>{const P=[[-.34,.52],[0,.64],[.34,.52],[.36,-.10],[.24,-.46],[0,-.72],[-.24,-.46],[-.36,-.10]];S.sheet([0,0,0],P,.045,M.skin,{bend:.45});S.sheet([0,0,.03],P,.035,M.dark,{bend:.45,sc:.86});S.sheet([0,0,.05],P,.030,M.plate,{bend:.45,sc:.78});S.blade([0,-.52,.07],[0,1,0],1.02,.05,.03,M.pale,{face:[0,0,1]});S.ell([0,.12,.09],[.10,.10,.05],M.pale);S.gem([0,.12,.11],.045,.02,.07,M.glow,{rot:[90,0,0]});both(q=>S.blade([q*.03,.12,.07],[q,.12,0],.24,.035,.02,M.pale,{face:[0,0,1]}));S.lamp([0,.12,.24],M.gl,.8,.4)})}
     else{// maul
       const d=nrm(o.hit?[-.1,.55,.8]:[.06,1,.10]),q=add(w,scl(d,-.42)),t=add(w,scl(d,.86));S.cone(q,t,.03,.03,M.dark);S.in(t,along(d),1,()=>{S.block([0,0,0],[.22,.13,.13],.04,M.skin);both(k=>{S.block([k*.22,0,0],[.05,.155,.155],.04,M.pale);S.gem([k*.26,0,0],.09,.03,.17,M.skin,{rot:[0,0,-k*90]})});S.seam(()=>S.box([0,0,0],[.012,.5,.5],0,M.dark),.018,.02,M.glow);S.gem([0,.12,0],.05,.03,.16,M.skin)})}});
-  return{m:{head:S.mark([0,hy+.25,hz-.02],0,.9),back:S.mark([0,y+.20,-.26+L*.6],[-42,0,0]),shR:S.mark([.62,y+.42,-.02+L*.6],[0,0,-26]),shL:S.mark([-.62,y+.42,-.02+L*.6],[0,0,26]),chest:S.mark([0,y+.02,.28+L*.6],[88,0,0],.9)}}}};
+  return{m:{head:S.mark([0,hy+.25,hz-.02],0,.9),back:S.mark([0,y+.40,-.24+L*.6],[-34,0,0],1.1),shR:S.mark([.62,y+.42,-.02+L*.6],[0,0,-26]),shL:S.mark([-.62,y+.42,-.02+L*.6],[0,0,26]),chest:S.mark([0,y+.02,.28+L*.6],[88,0,0],.9)}}}};
 // 5. the wrath wyrm: a black dragon with a furnace in its belly
 MON.dragon={fam:'ember',view:{yaw:34,pitch:6},build(S,o,M){const L=o.hit?.18:o.ow?-.12:0,b=o.br*.02,y=1.10+b;
   both(s=>{limb(S,[[s*.24,.96,-.18],[s*.38,.62,.06],[s*.36,.30,-.20],[s*.38,.09,-.04]],[.24,.15,.075,.085],M.skin,{bulge:[s*.4,0,.6]});talons(S,[s*.39,0,.02],.17,M.skin,M.bone)});

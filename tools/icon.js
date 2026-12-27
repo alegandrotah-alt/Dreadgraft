@@ -1,31 +1,33 @@
-// The app icon and the start picture: node tools/icon.js  ->  art/icon.png, art/icon_foreground.png, art/splash.png, www/icons/*
-const K=require('./clay.js'),st=K.studio(1024*1024),fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),root=path.join(__dirname,'..');
-const sp=(an,kit,fam)=>({an,kit,fam});const f=K.figure([sp('blob','plain','clay'),sp('bat','soot','ember'),sp('frog','drip','tide')],'i0'),N=1000,v=st.fit([f.S],K.ANIMAL.blob.view),px=st.shoot(f.S,{...v,shade:22},N,N,0,1);const sh=K.sheet(N,N);sh.put(px,N,N,0,0);sh.save('/tmp/icon_fig.png');
-fs.mkdirSync(path.join(root,'www/icons'),{recursive:true});fs.mkdirSync(path.join(root,'art'),{recursive:true});
+// The app icon and the start picture: node tools/icon.js  ->  art/icon.png, icon_foreground.png, splash.png, www/icons/*
+// A horned skull (THING.emblem) in front of the dead sun.
+const K=require('./forge.js'),fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),root=path.join(__dirname,'..');
+const N=1000,st=K.studio(N*N+64),f=K.thing('emblem'),v=st.fit([f.S],f.view,{pad:.04}),sh=K.sheet(N,N);sh.put(st.shoot(f.S,v,N,N,0,1),N,N,0,0);sh.save('/tmp/icon_fig.png');
+for(const d of['www/icons','art'])fs.mkdirSync(path.join(root,d),{recursive:true});
 execFileSync('python3',['-c',`
-from PIL import Image,ImageDraw,ImageFilter
-import math
+import numpy as np,cv2,os
+from PIL import Image
 R=${JSON.stringify(root)};F=Image.open('/tmp/icon_fig.png').convert('RGBA');F=F.crop(F.getbbox())
-def bg(w,h,cx,cy):
-    im=Image.new('RGB',(w,h));p=im.load();a=(150,96,232);b=(58,32,128)
-    s=Image.new('L',(256,256));q=s.load()
-    for y in range(256):
-        for x in range(256):q[x,y]=int(min(1,math.hypot(x/256-cx,y/256-cy)*1.25)*255)
-    s=s.resize((w,h),Image.BICUBIC);im=Image.composite(Image.new('RGB',(w,h),b),Image.new('RGB',(w,h),a),s)
-    r=Image.new('L',(w,h),0);d=ImageDraw.Draw(r);X,Y=w*cx,h*cy;L=max(w,h)*1.6
-    for i in range(14):
-        t=i/14*math.tau+.1;u=math.tau/28*.92;d.polygon([(X,Y),(X+math.cos(t)*L,Y+math.sin(t)*L),(X+math.cos(t+u)*L,Y+math.sin(t+u)*L)],fill=34)
-    return Image.composite(Image.new('RGB',(w,h),(255,255,255)),im,r)
-def put(im,fig,cx,by,width):
-    k=width/fig.width;g=fig.resize((int(width),int(fig.height*k)),Image.LANCZOS);x=int(cx-g.width/2);y=int(by-g.height)
-    if im.mode=='RGB':
-        s=Image.new('L',im.size,0);ImageDraw.Draw(s).ellipse([cx-width*.40,by-width*.13,cx+width*.42,by+width*.05],fill=120);s=s.filter(ImageFilter.GaussianBlur(width*.03));im.paste((30,8,60),(0,0),s)
-    im.paste(g,(x,y),g) if im.mode=='RGB' else im.alpha_composite(g,(x,y))
-S=1024;i=bg(S,S,.5,.52);put(i,F,512,905,930);i.save(R+'/art/icon.png')
-m=bg(S,S,.5,.52);put(m,F,512,800,700);m.resize((512,512),Image.LANCZOS).save(R+'/www/icons/maskable-512.png')
-# rounded for browsers
-mask=Image.new('L',(S,S),0);ImageDraw.Draw(mask).rounded_rectangle([0,0,S-1,S-1],220,fill=255);r=i.convert('RGBA');r.putalpha(mask)
+def noise(w,h,f,seed):
+    r=np.random.default_rng(seed);a=np.zeros((h,w),np.float32);k=1.;t=0
+    for i in range(5):
+        g=r.random((max(2,int(f*h/w*2**i))+3,max(2,int(f*2**i))+3),np.float32);a+=k*cv2.resize(g,(w,h),interpolation=cv2.INTER_CUBIC);t+=k;k*=.55
+    return a/t
+def sky(w,h,cx,cy,r): # the dead sun: a black disc, a burning rim, smoke
+    y,x=np.mgrid[0:h,0:w].astype(np.float32);X=(x-w*cx);Y=(y-h*cy);d=np.hypot(X,Y)/r;a=np.arctan2(Y,X);n=noise(w,h,5,3);ray=.72+.28*np.sin(a*9+1.3)+.22*np.sin(a*23+.4)
+    c=np.exp(-np.maximum(d-1,0)*2.3)*ray*.95+np.exp(-np.maximum(d-1,0)*13)*1.5;c=np.where(d<1,0,c);rim=np.exp(-((d-1.0)/.018)**2)*2.2
+    base=np.stack([np.full_like(d,.020),np.full_like(d,.010),np.full_like(d,.022)],-1)+np.stack([.13*n,.018*n,.022*n],-1)*(np.exp(-d*.7)[...,None]*1.6)
+    im=base+c[...,None]*np.array([1.0,.17,.030],np.float32)*(.45+.95*n)[...,None]+rim[...,None]*np.array([1.0,.55,.22],np.float32);im=np.where((d<1)[...,None],np.array([.006,.003,.007],np.float32),im)
+    im=im*(2.51*im+.03)/(im*(2.43*im+.59)+.14);im=np.clip(im,0,1)**(1/2.2);return Image.fromarray((im*255+.5).astype(np.uint8))
+def put(im,cx,by,width):
+    k=width/F.width;g=F.resize((int(width),int(F.height*k)),Image.LANCZOS);p=(int(cx-g.width/2),int(by-g.height))
+    if im.mode=='RGB':im.paste(g,p,g)
+    else:im.alpha_composite(g,p)
+S=1024;b=sky(S,S,.5,.46,330);i=b.copy();put(i,512,960,940);i.save(R+'/art/icon.png')
+m=sky(S,S,.5,.47,250);put(m,512,800,690);m.resize((512,512),Image.LANCZOS).save(R+'/www/icons/maskable-512.png')
+mask=np.zeros((S,S),np.uint8);cv2.rectangle(mask,(220,0),(S-221,S-1),255,-1);cv2.rectangle(mask,(0,220),(S-1,S-221),255,-1)
+for q in((220,220),(S-221,220),(220,S-221),(S-221,S-221)):cv2.circle(mask,q,220,255,-1,cv2.LINE_AA)
+r=i.convert('RGBA');r.putalpha(Image.fromarray(mask))
 for n in(192,512):r.resize((n,n),Image.LANCZOS).save(R+f'/www/icons/icon-{n}.png')
-fg=Image.new('RGBA',(S,S),(0,0,0,0));put(fg,F,512,770,640);fg.save(R+'/art/icon_foreground.png');bg(S,S,.5,.52).save(R+'/art/icon_background.png')
-s=bg(1600,1600,.5,.55);put(s,F,800,1230,760);l=Image.open(R+'/www/gfx/logo.webp').convert('RGBA');k=900/l.width;l=l.resize((900,int(l.height*k)),Image.LANCZOS);s.paste(l,(350,250),l);s.save(R+'/art/splash.png')
+fg=sky(S,S,.5,.485,205);put(fg,512,762,560);fg.save(R+'/art/icon_foreground.png')  # Android's adaptive icon: the whole picture, everything that counts inside the inner circle
+s=sky(1600,1600,.5,.56,300);put(s,800,1250,820);l=Image.open(R+'/www/gfx/logo.webp').convert('RGBA');k=980/l.width;l=l.resize((980,int(l.height*k)),Image.LANCZOS);s.paste(l,(310,190),l);s.save(R+'/art/splash.png')
 `]);console.log('icons done');

@@ -2,6 +2,8 @@
 // o = pose: f frame, sw sway -1..1, br breath 0..1, hit (lunging), ow (hurt), shut (eyes dim)
 function pose(name){const P={i0:{f:0,sw:0,br:0},i1:{f:1,sw:1,br:.6},i2:{f:2,sw:0,br:1},i3:{f:3,sw:-1,br:.4},hit:{f:4,sw:.3,br:1,hit:1},ow:{f:5,sw:-.6,br:0,ow:1},shut:{f:6,sw:0,br:.2,shut:1}};return{hit:0,ow:0,shut:0,...P[name]}}
 const both=fn=>{fn(-1);fn(1)};
+// a tongue of fire: red outside, yellow at the heart. It flickers with the frame. n tongues, d where it blows
+const flame=(S,p,h,w,M,o,e={})=>{const n=e.n||5,sd=e.sd||0,f=o.f||0,d=e.d||[0,1,0];for(let i=0;i<n;i++){const u=n>1?(i/(n-1)-.5)*2:0,l=h*(1-.42*Math.abs(u))*(1+.10*Math.sin(i*2.3+f*1.9+sd)),q=add(p,[u*w*.8,0,-.01*Math.abs(u)]),dr=[d[0]+u*(e.sp??.34),d[1],d[2]],b=u*1.1/Math.max(.5,h*2)+.3*Math.sin(i*1.7+f+sd);S.blade(q,dr,l,w*.62,.02,M.fl,{face:e.face||[0,0,1],bend:b});S.blade(add(q,scl(e.face||[0,0,1],.022)),dr,l*.60,w*.36,.016,M.fl2,{face:e.face||[0,0,1],bend:b})}if(e.lamp!==0)S.lamp(add(p,[d[0]*h*.45,h*.45*d[1],.1]),M.gl,e.e||2,h*1.6)};
 // the seven bloodlines: what they are made of and what burns inside
 const FAM={
  moss:{n:'blight',g:'#8dff2a',g2:'#e2ff8a',skin:['#34301f',{r:.78,bump:[1,1.0,4.6],dirt:.5}],dark:['#191a12',{r:.7,bump:[1,.8,6]}],pale:['#a79f7a',{r:.62,bump:[5,.7,6],dirt:.6}],bone:['#c3b78f',{r:.55,bump:[5,.7,7],dirt:.65}],plate:['#4a4a2c',{r:.6,bump:[7,.8,5],worn:.3,dirt:.4}],web:['#5a6a24',{r:.5,back:.9,bump:[5,.5,6]}]},
@@ -15,7 +17,7 @@ const FAM={
 function hides(S,fam,ov={},graft){const F={...FAM[fam],...ov},gl=ov.g||F.g,g2=ov.g2||F.g2,G=graft?{c:FAM[graft.f].skin[0],n:graft.n,seed:graft.seed,f:1.25}:null,gg=graft?FAM[graft.f].g:gl;
   const mk=(k,gr)=>{const[c,o]=F[k],q={...o};if(q.crack||gr)q.g=gr?gg:gl;if(gr&&G)q.graft=G;return S.mat(c,q)};
   return{fam,gl,gl2:g2,skin:mk('skin',1),dark:mk('dark'),pale:mk('pale',1),bone:mk('bone'),plate:mk('plate'),web:mk('web'),
-   glow:S.mat(gl,{r:.4,e:1.5,g:gl}),hot:S.mat(g2,{r:.4,e:2.2,g:g2}),dim:S.mat(gl,{r:.4,e:.55,g:gl}),pit:S.mat('#050406',{r:.6}),maw:S.mat('#2a0709',{r:.2,soft:.6}),tooth:S.mat('#d9ceb2',{r:.32,bump:[5,.4,9],dirt:.35}),
+   glow:S.mat(gl,{r:.4,e:1.5,g:gl}),hot:S.mat(g2,{r:.4,e:2.2,g:g2}),dim:S.mat(gl,{r:.4,e:.55,g:gl}),fl:S.mat(gl,{r:.7,e:.40,g:gl}),fl2:S.mat(g2,{r:.7,e:.60,g:g2}),pit:S.mat('#050406',{r:.6}),maw:S.mat('#2a0709',{r:.2,soft:.6}),tooth:S.mat('#d9ceb2',{r:.32,bump:[5,.4,9],dirt:.35}),
    steel:S.mat('#8f97a5',{r:.24,m:1,worn:.9,bump:[4,.3,7],dirt:.45}),iron:S.mat('#2c3038',{r:.36,m:1,worn:.9,bump:[4,.45,6],dirt:.5}),gold:S.mat('#b0812f',{r:.27,m:1,worn:.7,dirt:.6}),cloth:S.mat('#17121e',{r:.9,bump:[6,1.1,4.2]}),red:S.mat('#4e0d12',{r:.85,bump:[6,1.1,4.2]}),leather:S.mat('#2b1c15',{r:.6,bump:[7,.6,7],dirt:.4})}}
 // an eye: a slit or ember sunk in a socket, with its light on the face around it
 function eye(S,E,y,p,r,M,o,e={}){S.on(E,y,p,()=>{const sg=Math.sign(y)||1,t=e.tilt??18,dim=o.shut||o.ow;S.ell([0,0,0],[r*1.7,r*1.05,r*1.1],M.pit,{op:1,k:r*.5,rot:[0,0,-t*sg]});

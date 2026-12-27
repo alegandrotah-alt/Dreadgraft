@@ -1,0 +1,2 @@
+// Figures that stand far off in the arenas, as black shapes: node tools/silhouettes.js -> /tmp/sil_<key>.png (tools/arenas.py runs it when they are missing)
+const K=require('./forge.js'),N=512,st=K.studio(N*N+64);for(const k of['golem','wisp','fox','mantis']){const f=K.figure([{k}],'i0'),v=st.fit([f.S],f.view,{pad:.10}),s=K.sheet(N,N);s.put(st.shoot(f.S,v,N,N),N,N,0,0);s.save('/tmp/sil_'+k+'.png')}

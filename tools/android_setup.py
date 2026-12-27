@@ -8,7 +8,7 @@ AND = os.path.join(ROOT, 'android', 'app')
 RES = os.path.join(AND, 'src', 'main', 'res')
 ART = os.path.join(ROOT, 'art')
 PKG = 'com.claymash.game'
-BG = '#6C43C9'
+BG = '#0B060A'
 
 icon = Image.open(os.path.join(ART, 'icon.png')).convert('RGBA')
 fg = Image.open(os.path.join(ART, 'icon_foreground.png')).convert('RGBA')

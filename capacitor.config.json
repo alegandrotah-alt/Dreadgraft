@@ -1,14 +1,14 @@
 {
   "appId": "com.claymash.game",
-  "appName": "Claymash",
+  "appName": "Dreadgraft",
   "webDir": "www",
-  "backgroundColor": "#2b1d5c",
+  "backgroundColor": "#0b0910",
   "server": {
     "androidScheme": "https",
     "hostname": "localhost"
   },
   "android": {
-    "backgroundColor": "#2b1d5c",
+    "backgroundColor": "#0b0910",
     "allowMixedContent": false,
     "captureInput": true,
     "webContentsDebuggingEnabled": false
