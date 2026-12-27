@@ -81,8 +81,7 @@ function buildBG(){const L=LOOK[V.look]||LOOK.sill,b=mkCanvas(W*DPR,H*DPR),c=b.g
   else{const x=Q.hand.x-Q.strip.w*.5;g=c.createLinearGradient(x-Q.cw*.35,0,x+Q.cw*.3,0);g.addColorStop(0,'rgba(6,4,10,0)');g.addColorStop(1,'rgba(6,4,10,.72)');c.fillStyle=g;c.fillRect(x-Q.cw*.35,0,W,H);g=c.createLinearGradient(0,0,Q.cxs[0]-Q.cw*.4,0);g.addColorStop(0,'rgba(6,4,10,.70)');g.addColorStop(1,'rgba(6,4,10,0)');c.fillStyle=g;c.fillRect(0,0,Q.cxs[0],H)}
   // the lanes: a groove between the two altars, red on their side and cold on yours
   const y1=Q.row[1]+Q.S*.42,y0=Q.row[0]-Q.S*.52,m=(y0+y1)/2;g=c.createLinearGradient(0,y1,0,y0);g.addColorStop(0,'rgba(0,0,0,.0)');g.addColorStop(.5,'rgba(0,0,0,.34)');g.addColorStop(1,'rgba(0,0,0,0)');
-  if(y0-y1>14)for(let l=0;l<3;l++){const x=Q.cxs[l],w=Q.S*.36;c.fillStyle='rgba(4,3,8,.34)';c.beginPath();c.moveTo(x-w*.86,y1);c.lineTo(x+w*.86,y1);c.lineTo(x+w*1.05,y0);c.lineTo(x-w*1.05,y0);c.fill();for(const[a,z,col]of[[y1,m-Q.S*.20,THEIRS],[m+Q.S*.20,y0,MINE]])for(const d of[-1,1])seam(c,()=>{c.beginPath();c.moveTo(x+d*w*mix(.86,1.05,(a-y1)/(y0-y1)),a);c.lineTo(x+d*w*mix(.86,1.05,(z-y1)/(y0-y1)),z)},col,1.0,.42);
-    seam(c,()=>{const r=Q.S*.13;c.beginPath();c.moveTo(x,m-r);c.lineTo(x+r*1.5,m);c.lineTo(x,m+r);c.lineTo(x-r*1.5,m);c.closePath()},L.a,.9,.5)}
+  if(y0-y1>14)for(let l=0;l<3;l++){const x=Q.cxs[l],w=Q.S*.36;c.fillStyle='rgba(4,3,8,.34)';c.beginPath();c.moveTo(x-w*.86,y1);c.lineTo(x+w*.86,y1);c.lineTo(x+w*1.05,y0);c.lineTo(x-w*1.05,y0);c.fill();for(const[a,z,col]of[[y1,m-Q.S*.20,THEIRS],[m+Q.S*.20,y0,MINE]])for(const d of[-1,1])seam(c,()=>{c.beginPath();c.moveTo(x+d*w*mix(.86,1.05,(a-y1)/(y0-y1)),a);c.lineTo(x+d*w*mix(.86,1.05,(z-y1)/(y0-y1)),z)},col,1.0,.42)}
   if(V.scene==='duel'&&G)glow(c,Q.rival.x,Q.rival.y-Q.rival.S*.8,Q.rival.S*1.7,THEIRS,.20);
   const big=V.bg=mkCanvas((W+BGM*2)*DPR,(H+BGM*2)*DPR);big.getContext('2d').drawImage(b,0,0,big.width,big.height)}
 // copies a piece of the background to the same place on the screen
@@ -119,7 +118,8 @@ function drawFigure(c,f){const S=Q.S*f.k*sizeFor(f.sp),bob=RM()?0:Math.sin(NOW/5
   let fr=f.fr;if(!fr){const t=(NOW/190+f.id*3)|0,m=t%24;fr=m===17?'shut':RM()?'i0':['i0','i0','i1','i1','i0','i0','i3','i3'][t%8]}
   drawFig(c,f.sprite,fr,f.x+f.ox,y,S,{flip:f.s===1,sx:f.sx*(1-bob*.7),sy:f.sy*(1+bob),rot:f.rot,a:f.a,flash:f.flash});
   if(f.pin){c.save();c.globalAlpha=f.a;c.lineCap='round';for(let i=0;i<3;i++){const g=NOW/500+i*2.09,px=f.x+Math.cos(g)*S*.6,py=y-S*1.9+Math.sin(g)*S*.16,q=S*.12;for(const[w,k]of[[S*.11,INK],[S*.055,'#c79bff']]){c.strokeStyle=k;c.lineWidth=w;c.beginPath();c.moveTo(px-q,py-q);c.lineTo(px+q,py+q);c.moveTo(px+q,py-q);c.lineTo(px-q,py+q);c.stroke()}}c.restore()}}
-function figPill(c,f){if(f.a<.5||(f.cloth&&!f.under)||f.nopill)return;const h=Q.pill,n=Math.round(f.sp);(V.notes=V.notes||[]).push({x:f.x,y:f.y+Q.S*.36,w:h*2.5,h});pill(c,f.x+f.ox*.6,f.y+Q.S*.36,h,Math.max(0,n),f.cols,{k:f.pk||1,col:f.numCol})}
+function figPill(c,f){if(f.a<.5||(f.cloth&&!f.under)||f.nopill)return;const h=Q.pill,n=Math.round(f.sp);(V.notes=V.notes||[]).push({x:f.x,y:f.y+Q.S*.36,w:h*2.5,h});pill(c,f.x+f.ox*.6,f.y+Q.S*.36,h,Math.max(0,n),f.cols,{k:f.pk||1,col:f.numCol});
+  if(f.cr&&!f.cr.copy&&f.cr.parts.some(p=>CA.includes(p))){const r=h*.46,w=Math.max(h*1.75,numWidth(String(Math.max(0,n)),h*.62)+h*.80);putKept(c,atSize('apexpin',r*3,r*3,q=>seal(q,'apex',r*1.5,r*1.5,r)),f.x+f.ox*.6-w/2-r*1.75,f.y+Q.S*.36-r*1.5)}}
 // ---------- cards ----------
 const CARDC=new Map();
 const TSHORT={thumb:'+300',pin:'All to 300',wire:'Half gone',sponge:'−450',pick:'−150, no skills',cutter:'Half-size copy',dryer:'+150, untouchable',table:'All move right',magnet:'Two trade places',glove:'Blocks all hits',match:'Core −300',can:'All +100, twice',mirror:'+150, copies skills',bag:'+2 cards next',glue:'Core +600',timer:'Lane fights twice',box:'One comes back',cracker:'Both slain'};
@@ -130,9 +130,9 @@ const trickSum=tr=>{const o=[];for(const[k,n]of tr){const q=o.find(q=>q[0]===k&&
 const RELC='#9fb8d6';
 function cardArt(cd,w,lite){if(lite&&cd.c&&!isTool(cd))cd={...cd,lite:1};const k=(cd.m?'m'+cd.m.join('+')+cd.p+(cd.name||'')+(cd.wear||''):cd.c)+'|'+Math.round(w*DPR);const k2=k+(cd.lite?'L':'');let q=CARDC.get(k2);const tool=isTool(cd),f=!tool&&!cd.lite&&fig(cd.m||[cd.c],{wear:cd.wear}),ok=!!(tool?img('tools').ok:cd.lite?img('thumbs').ok:figReady(f)&&(f.strip||f.any||FUSE.ok===false))&&img('badges').ok;if(q&&q.ok===ok&&(q.any===(f&&!!f.any)))return q.c;
   const h=w*1.36,pad=w*.16,cc=mkCanvas((w+pad*2)*DPR,(h+pad*2)*DPR),c=cc.getContext('2d');c.scale(DPR,DPR);c.translate(pad,pad);c.imageSmoothingQuality='high';
-  const fams=tool?[]:[...new Set((cd.m||[cd.c]).map(p=>CR[p].f))],cols=tool?[RELC]:fams.map(f=>FAMS[f].col),col=cols[0],n=cols.length,tiny=w<80,by=tiny?h:h*.705,cut=w*.085,m=w*.030,gold=!!cd.m;
-  c.fillStyle='rgba(0,0,0,.55)';cutR(c,1.5,4,w,h,cut);c.fill();
-  let g=c.createLinearGradient(0,0,w*.6,h);g.addColorStop(0,gold?'#c79a4a':'#626877');g.addColorStop(.32,gold?'#6b4a1c':'#2a2d36');g.addColorStop(.7,gold?'#3a260e':'#17181e');g.addColorStop(1,gold?'#a87c34':'#4a4f5c');c.fillStyle=g;cutR(c,0,0,w,h,cut);c.fill();c.lineWidth=1;c.strokeStyle='rgba(255,255,255,.22)';c.stroke();
+  const fams=tool?[]:[...new Set((cd.m||[cd.c]).map(p=>CR[p].f))],cols=tool?[RELC]:fams.map(f=>FAMS[f].col),col=cols[0],n=cols.length,tiny=w<80,by=tiny?h:h*.705,cut=w*.085,m=w*.030,kd=cardKinds(cd),M=KINDS[kd[0]||'beast'].m;
+  c.fillStyle='rgba(0,0,0,.55)';cutR(c,1.5,4,w,h,cut);c.fill();if(kd.includes('apex'))horns(c,w,KINDS.apex.m);
+  let g=c.createLinearGradient(0,0,w*.6,h);[0,.32,.7,1].forEach((q,i)=>g.addColorStop(q,M[i]));c.fillStyle=g;cutR(c,0,0,w,h,cut);c.fill();c.lineWidth=1;c.strokeStyle='rgba(255,255,255,.22)';c.stroke();
   c.save();cutR(c,m,m,w-m*2,h-m*2,cut*.86);c.clip();c.fillStyle='#07060b';c.fillRect(0,0,w,h);const sx=w*.5,sy=tiny?h*.44:h*.335,sr=w*(tiny?.33:.30);
   // the light behind it: one half for each bloodline
   c.globalCompositeOperation='lighter';cols.forEach((k,i)=>{const x=sx+(n>1?(i-(n-1)/2)*w*.34:0);g=c.createRadialGradient(x,sy,w*.04,x,sy,w*.86);g.addColorStop(0,blend(k,'#000000',tool?.66:.48));g.addColorStop(.45,blend(k,'#000000',tool?.84:.80));g.addColorStop(1,'#000000');c.fillStyle=g;c.fillRect(0,0,w,h);c.drawImage(glowPic(k),x-sr*1.9,sy-sr*1.9,sr*3.8,sr*3.8)});c.globalCompositeOperation='source-over';
@@ -146,8 +146,10 @@ function cardArt(cd,w,lite){if(lite&&cd.c&&!isTool(cd))cd={...cd,lite:1};const k
   if(!tiny){const name=cardName(cd),t=tool?TSHORT[cd.c]:cd.m?trickShort(tricksOf(cd)).slice(0,2).join(', ')||'No skill':trickText(CR[cd.c].t,CR[cd.c].n);
   say(c,name,w*.5,by+h*.088,fit(c,name,w*.88,w*.138,700),TX,{w:700});say(c,t,w*.5,by+h*.205,fit(c,t,w*.88,w*.112,600),blend(col,'#ffffff',.42),{w:600})}
   if(!tool){const p=cd.m?cd.p:CR[cd.c].p,ph=tiny?w*.30:w*.205;const tw=Math.max(ph*1.75,numWidth(p,ph*.62)+ph*.80);pill(c,tw/2-w*.045,ph*.40,ph,p,cols);if(!tiny)fams.forEach((f,i)=>drawBadge(c,f,w*.895-i*w*.17,w*.115,w*.205))}
-  // forged: a spark in the corner
-  if(gold){const x=w*.885,y=tiny?h*.90:by-w*.02,r=w*(tiny?.13:.085);glow(c,x,y,r*2.2,'#ffb43a',.8);c.fillStyle='#ffe2a0';c.beginPath();for(let i=0;i<8;i++){const a=i*.7854-1.571,q=i%2?r*.30:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath();c.fill()}
+  // the sign of its kind: an apex left, a forged one right, a relic where a creature has its power
+  if(kd.includes('apex')){const r=w*(tiny?.135:.092),x=tiny?w*.125:w*.105,y=tiny?h*.90:by-w*.112;glow(c,x,y,r*2.1,KINDS.apex.col,.55);seal(c,'apex',x,y,r)}
+  if(kd[0]==='forged'){const r=w*(tiny?.135:.092),x=tiny?w*.875:w*.895,y=tiny?h*.90:by-w*.112;glow(c,x,y,r*2.1,KINDS.forged.col,.55);seal(c,'forged',x,y,r)}
+  if(tool)seal(c,'relic',w*(tiny?.14:.115),w*(tiny?.14:.115),w*(tiny?.155:.115));
   q={c:cc,ok,any:f&&!!f.any,pad};CARDC.set(k2,q);if(CARDC.size>90)CARDC.delete(CARDC.keys().next().value);return cc}
 function drawCard(c,cd,x,y,w,o={}){const a=cardArt(cd,Q.hand.w),pad=w*.16,h=w*1.36;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);if(o.k)c.scale(o.k*(o.sx||1),o.k);if(o.a!=null)c.globalAlpha=o.a;c.drawImage(a,-w/2-pad,-h/2-pad,w+pad*2,h+pad*2);c.restore()}
 function drawBack(c,x,y,w,n){for(let i=Math.min(3,n);i>0;i--){const o=(i-1)*2.4,h=w*1.32;c.save();c.translate(x-o*.4,y-o);c.rotate(.02*i);c.fillStyle='rgba(0,0,0,.5)';cutR(c,-w/2+1,-h/2+3,w,h,w*.10);c.fill();const g=c.createLinearGradient(-w/2,-h/2,w/2,h/2);g.addColorStop(0,'#5a5f6c');g.addColorStop(.4,'#23252d');g.addColorStop(1,'#3e424e');c.fillStyle=g;cutR(c,-w/2,-h/2,w,h,w*.10);c.fill();c.fillStyle='#120a10';cutR(c,-w/2+w*.05,-h/2+w*.05,w*.90,h-w*.10,w*.08);c.fill();if(i===1){glow(c,0,-w*.02,w*.52,'#ff3a24',.5);drawThing(c,'lump',0,w*.40,w*.34)}c.lineWidth=1.2;c.strokeStyle='rgba(255,90,60,.7)';cutR(c,-w/2+w*.05,-h/2+w*.05,w*.90,h-w*.10,w*.08);c.stroke();c.restore()}}

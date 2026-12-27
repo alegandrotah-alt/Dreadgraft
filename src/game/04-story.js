@@ -60,5 +60,5 @@ const HEAT=[{hp:8000,x:1,lv:0},{hp:9000,x:1.05,lv:1},{hp:9500,x:1.05,lv:1}];
 function hotter(id,f,k){const r=RIVALS[id],q=HEAT[f-1];return{hp:Math.max(q.hp,Math.round(r.hp*q.x/500)*500),me:10000,lv:clamp(Math.max(1,r.lv)+q.lv+(k&&RULES[k].lv||0),1,3),bonus:r.bonus||bonusOf(deckOf(r.deck)),rules:(r.rules||[]).concat(k?[k]:[]),md:{...(r.md||{}),hand:Math.max(0,(r.md&&r.md.hand)||0)}}}
 const flames=()=>sum(Object.values((META&&META.dr)||{}).map(m=>(m&1)+(m>>1&1)+(m>>2&1))),flamesOn=()=>!!META.beat.bramble;
 // what a pile of flames is good for
-const MILES=[[8,'one more forged creature in your deck'],[20,'every long night starts with a brand of your choice'],[40,'the crucible takes four creatures at once'],[93,'your binder can burn gold'],[141,'your binder can wear two trophies at once']];
+const MILES=[[8,'one more forged creature in your deck','forged'],[20,'every long night starts with a brand of your choice'],[40,'the crucible takes four creatures at once'],[93,'your binder can burn gold'],[141,'your binder can wear two trophies at once']];
 const START='bear*2 snail*2 mole hound*2 bat*2 rooster frog*2 penguin thumb match';
