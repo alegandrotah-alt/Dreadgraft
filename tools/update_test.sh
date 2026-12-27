@@ -24,5 +24,6 @@ $ADB shell am force-stop $PKG; $ADB shell rm -rf $DATA/app_webview; start; sleep
 c=$(born); pic 3-page-emptied; echo "after the page lost everything: game $c"
 [ "$a" = "$c" ] || die "Android's copy didn't bring the game back."
 echo "Progress survives the update, and an emptied page too."
-# the owner of the phone may have set large letters: a picture to look at, nothing that could stop a release
-$ADB shell settings put system font_scale 1.3; $ADB shell am force-stop $PKG; start; sleep 14; pic 4-large-letters; $ADB shell settings put system font_scale 1.0
+# the owner of the phone may have set large letters: a picture to look at, nothing that could stop a release.
+# The phone's own home screen starts anew with them and came to lie in front of the game once (build 10): wait for it first. tools/letters_test.sh looks closer
+$ADB shell am force-stop $PKG; $ADB shell settings put system font_scale 1.3; sleep 10; start; sleep 16; pic 4-large-letters; $ADB shell settings put system font_scale 1.0
