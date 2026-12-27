@@ -70,6 +70,6 @@ function drawTool(c,k,x,y,h,o={}){const i=TK.indexOf(k),im=img('tools');if(!im.o
 function drawBadge(c,f,x,y,h){const i=FK.indexOf(f),im=img('badges');if(im.ok&&i>=0)c.drawImage(im.im,i*128,0,128,128,x-h/2,y-h/2,h,h)}
 function drawThumb(c,k,x,y,h){const i=(GFX.thumbs||[]).indexOf(k),im=img('thumbs');if(im.ok&&i>=0)c.drawImage(im.im,(i%10)*200,Math.floor(i/10)*200,200,200,x-h/2,y-h/2,h,h)}
 // lighter and darker versions of a colour
-const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toHex=a=>'#'+a.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
+const hexRGB=h=>h.length<6?[1,2,3].map(i=>parseInt(h[i]+h[i],16)):[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toHex=a=>'#'+a.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
 const blend=(a,b,t)=>{const A=hexRGB(a),B=hexRGB(b);return toHex(A.map((v,i)=>mix(v,B[i],t)))};
 const partCol=k=>{const f=CR[k]?CR[k].f:'stone';return FAMS[f].col};
