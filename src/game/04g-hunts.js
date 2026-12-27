@@ -23,9 +23,9 @@ const HK={
  stalk:{n:'The stalker',g:()=>'Break its core.',d:h=>`It strikes in the lane where you’re weakest, with ${th0(h.p)}. Hits only count there. Each time you slay it, it comes back ${h.g} stronger.`,f:'hunts your weakest lane',tip:'It’s your weakest lane that counts. Three middling creatures beat one giant and two small ones.',
   up(X,h){const D=X.D,l=huntLane(D,'stalk');if(X.A[1].row[l])X.splat(1,l,1,'rule');if(D.over!=null)return;X.T.only=[l];hput(D,X.say,l,h.b||[h.m],h.p+(h.g||0)*(X.T.beat||0),{tr:h.t?tricksOf(card(h.m)):[],x:{body:1}})},
   slain(X,l,c){if(c.body)X.T.beat=(X.T.beat||0)+1},end(X){back(X)}},
- brute:{n:'The brute',g:()=>'Break its core.',d:h=>`It charges the lane where you’re strongest. Its power is ${Math.round(h.q*100)}% of what’s left of its core, so every hit makes it weaker.`,f:'charges your strongest lane',tip:'It always runs at your biggest. Give it something you can spare, and hit it from the two other lanes.',
+ brute:{n:'The brute',g:()=>'Break its core.',d:h=>`It charges the lane where you’re strongest. Its power is ${Math.round(h.q*100)}% of what’s left of its core, so every hit makes it weaker. Half of what it slays mends it again.`,f:'charges your strongest lane',tip:'It always runs at your biggest. Give it something you can spare, and hit it from the two other lanes.',
   up(X,h){const D=X.D,l=huntLane(D,'brute');if(X.A[1].row[l])X.splat(1,l,1,'rule');if(D.over!=null)return;hput(D,X.say,l,h.b||[h.m],brutePow(D,h),{tr:h.t?tricksOf(card(h.m)):[],x:{body:1}})},
-  end(X){back(X)}},
+  ate(X,l,c){const b=X.A[1].row[l];if(b&&b.body)X.heal(1,down50(c.pow/2))},end(X){back(X)}},
  prey:{n:'The quarry',g:h=>`Break its core within ${h.r} rounds.`,d:h=>`It’s in one lane and you see where it runs next. Hits only count where it is, and there they count double. Something guards the lane it runs to.`,f:'runs from lane to lane',tip:'Look where it runs next and clear that lane now. A creature that waits there already hits it twice as hard.',
   start(D,say,h){const T=D.tb;T.at=T.nx!=null?T.nx:otherLane(D,[]);T.nx=otherLane(D,[T.at]);T.only=[T.at];T.weak=T.at;if(!D.side[1].row[T.nx])hput(D,say,T.nx,[h.m],h.p+(h.g||0)*(D.round-1))},
   end(X,h){if(h.r&&X.D.over==null&&X.D.round>=h.r){X.D.over=2;X.say('over',{win:2,fled:1})}}},
@@ -46,10 +46,10 @@ const HK={
 function hatchAll(X){for(let l=0;l<3;l++){const c=X.A[1].row[l];if(!c||!c.egg||--c.egg)continue;c.parts=[c.hm];c.pow=down50(c.pow*2)+300;c.fresh=0;c.st={};c.tr=tricksOf(card(c.hm)).filter(t=>!['late','slip','burnout','hatch'].includes(t[0]));X.say('hatch',{l,cr:snap(c)})}}
 // its body steps back into the dark when the slam is over
 function back(X){for(let l=0;l<3;l++){const c=X.A[1].row[l];if(c&&c.body){X.A[1].row[l]=null;X.say('leave',{s:1,l,id:c.id,q:1})}}X.T.only=null}
-for(const k in HK){const B=HK[k];RULES['h_'+k]={n:B.n,town:1,hunt:k,d:'',start:(D,ev)=>B.start&&B.start(D,evSay(ev),D.tb.h),up:X=>B.up&&B.up(X,X.T.h),end:X=>B.end&&B.end(X,X.T.h),slain:(X,s,l,c)=>s===1&&B.slain&&B.slain(X,l,c,X.T.h)}}
+for(const k in HK){const B=HK[k];RULES['h_'+k]={n:B.n,town:1,hunt:k,d:'',start:(D,ev)=>B.start&&B.start(D,evSay(ev),D.tb.h),up:X=>B.up&&B.up(X,X.T.h),end:X=>B.end&&B.end(X,X.T.h),slain:(X,s,l,c)=>{const f=s===1?B.slain:B.ate;if(f)f(X,l,c,X.T.h)}}}
 // what lives in a lair has three ways to fight, one for each third of its core
 RULES.lair={n:'Three faces',town:1,hunt:'lair',d:'',start:(D,ev)=>{const T=D.tb,f=Math.min(T.h.ph.length-1,D.side[1].cr||0),say=evSay(ev);if(T.face!==f){const was=T.face;T.face=f;for(const k of['only','weak','at','nx','mouth','laid','fist','img'])T[k]=null;if(was!=null&&say)say('face',{n:f,k:T.h.ph[f].k})}const h=hq(D);if(HK[h.k].start)HK[h.k].start(D,say,h)},
- up:X=>{const h=hq(X.D),B=HK[h.k];if(B.up)B.up(X,h);if(h.k!=='nest')HK.nest.up(X)},end:X=>{const h=hq(X.D),B=HK[h.k];if(B.end)B.end(X,h);if(h.k!=='nest'&&X.D.over==null)hatchAll(X)},slain:(X,s,l,c)=>{const h=hq(X.D);if(s===1&&HK[h.k].slain)HK[h.k].slain(X,l,c,h)}};
+ up:X=>{const h=hq(X.D),B=HK[h.k];if(B.up)B.up(X,h);if(h.k!=='nest')HK.nest.up(X)},end:X=>{const h=hq(X.D),B=HK[h.k];if(B.end)B.end(X,h);if(h.k!=='nest'&&X.D.over==null)hatchAll(X)},slain:(X,s,l,c)=>{const h=hq(X.D),f=s===1?HK[h.k].slain:HK[h.k].ate;if(f)f(X,l,c,h)}};
 // the words of a rule: a hunt's own depend on its numbers
 const huntGoal=h=>h.ph?'Break its core.':HK[h.k].g(h),ruleN=(k,T)=>RULES[k].hunt&&T&&T.h?huntGoal(T.h):RULES[k].n,ruleD=(k,T)=>RULES[k].hunt&&T&&T.h?huntText(T.h):RULES[k].d;
 const huntText=h=>h.ph?`At first it ${HK[h.ph[0].k].f}. When its core cracks it ${HK[h.ph[1].k].f}. At the end it ${HK[h.ph[2].k].f}.`:HK[h.k].d(h);
@@ -105,29 +105,31 @@ const WILD={
   ['prey','shark','The Leak','Something got into the coolant. It’s still in there.','It found another pipe.','They’ll have to change the water.'],
   ['mirror','dragon','Quality Control','It compares you with the one before.','You didn’t meet the standard.','There’s no standard for this.']],
   v:['The Rejected One',['mantis','grub'],'Reason for rejection: it asked for one.'],l:['proto',['nest','mirror','skin'],'Number One','It’s the original. They’re all copies of it.','It takes notes.','It looks at its hands. “I thought there’d be more,” it says.']}};
-// The numbers of a hunt follow from how far up the road it lies (t: 0 the Rotwood, 11 the White Works); a: 1 for its alpha. Measured with tools/hunts.js:
-// a careless bot (--lv 1) that sees everything keeps about 85% of its core in the first region and half of it in the last one, against an alpha 45 to 15%
+// The numbers of a hunt follow from how far up the road it lies (t: 0 the Rotwood, 11 the White Works); a: 1 for its alpha. Fitted with tools/hunts.js so that thinking counts:
+// somebody who puts one card on every altar without looking (--lv 0) wins two of three, a careless bot that looks (--lv 1) nineteen of twenty, with a third of its core left.
+// The Rotwood is gentler: everybody meets their first hunts there with a beginner's deck
 const HNUM={
- swarm:(t,a)=>({n:8+Math.floor(t/3)+3*a,p:a?1250+70*t:700+70*t,g:50}),
- nest:(t,a)=>({n:6+Math.floor(t/4)+2*a,p:600+50*t+150*a,g:50,c:a?2200+150*t:1200+150*t}),
- stalk:(t,a)=>({hp:(5000+250*t)*(1+.2*a),p:a?1500+110*t:800+115*t,g:100}),
- brute:(t,a)=>({hp:(8000+500*t)*(1+.2*a),q:a?.36:.28}),
- prey:(t,a)=>({hp:(11000+900*t)*(1+.15*a),r:6-a,p:a?1600+100*t:800+125*t,g:50}),
- stand:(t,a)=>({n:6+a,p:a?1150+65*t:750+65*t,g:100}),
- mirror:(t,a)=>({hp:(8000+350*t)*(1+.2*a),z:a?.4:Math.round(15+2*t)/100}),
- maw:(t,a)=>({n:(5500+250*t)*(1+.2*a),p:a?850+60*t:550+55*t,g:50,b:1200+300*a}),
- skin:(t,a)=>({hp:(9000+700*t)*(1+.2*a),p:a?1300+80*t:1000+120*t,z:a?250+15*t:0})};
+ swarm:(t,a)=>({n:8+Math.floor(t/3)+3*a,p:(t?1600+40*t:1100)*(a?t?1.15:1.4:1),g:50}),
+ nest:(t,a)=>({n:6+Math.floor(t/4)+2*a,p:(t?1500:900)*(a?t?1.1:1.6:1),g:50,c:(t?3100+70*t:1700)*(a?t?1.1:1.6:1)}),
+ stalk:(t,a)=>({hp:(5000+250*t)*(1+.2*a),p:(t?1550+10*t:1150)*(1+.4*a),g:100}),
+ brute:(t,a)=>({hp:(8000+500*t)*(1+.2*a),q:.455-.0135*t+.03*a}),
+ prey:(t,a)=>({hp:(21000+500*t)*(1+.25*a),r:6,p:(1150+110*t)*(1+.05*a),g:50}),
+ stand:(t,a)=>({n:6+a,p:(1450+30*t)*(1+.08*a),g:150}),
+ mirror:(t,a)=>({hp:(8000+350*t)*(1+.2*a),z:.58-.018*t+.03*a}),
+ maw:(t,a)=>({n:(5500+250*t)*(1+.2*a),p:(1080+25*t)*(1+.2*a),g:50,b:2000*(1+.2*a)}),
+ skin:(t,a)=>({hp:(9000+700*t)*(1+.2*a),p:(1200-20*t)*(a&&t<4?1.5:1),z:0})};
 const r50=n=>Math.round(n/50)*50,HME=6000,LME=8000,WK_=Object.keys(WAY);
-function H_(k,m,t,a=0,o={}){const q=HNUM[k](t,a),h={k,m};for(const i in q)h[i]=q[i]<40?q[i]:r50(q[i]);return Object.assign(h,o)}
+function H_(k,m,t,a=0,o={}){const q=HNUM[k](t,a),h={k,m};for(const i in q)h[i]=q[i]<1?Math.round(q[i]*100)/100:q[i]<40?q[i]:r50(q[i]);return Object.assign(h,o)}
 // everything about one place: hunt(place,index) with alpha 0 or 1
 const wayT=k=>WK_.indexOf(k);
 function huntOf(k,i,a){const w=WILD[k].h[i];return{id:k+'.h'+i,k,i,kind:w[0],m:w[1],n:w[2],hi:w[3],win:w[4],lose:w[5],h:H_(w[0],w[1],wayT(k),a?1:0,w[6]),a:a?1:0}}
 const HU={swarm:600,nest:700,stand:1000,maw:1};
 // the options of the duel. o: deck, w and how thick your core is
 function huntDuel(q,o){const h={...q.h},B=HK[q.kind],u=HU[q.kind],hp=u?h.n*u:h.hp;if(u&&u>1)h.u=u;return{rival:null,who:{parts:[q.m]},potOf:'w_'+CR[q.m].f,name:q.n,mode:'hunt',open:1,wid:q.id,wa:q.a,unit:u||0,last:h.r||0,a:{deck:o.deck,pot:o.me||HME,md:{},w:o.w},b:{deck:[],pot:hp,md:{hand:-9,none:u?1:0}},tiles:[null,null,null],rules:['h_'+q.kind],tb:{h},lv:0,look:q.k,hi:q.hi,big:q.kind==='brute'||q.kind==='maw'?1:0,gcol:FAMS[CR[q.m].f].col}}
-// a lair: the apex itself and, at first, whatever it can call. hard: what tools/hunts.js --lairs asked for, so a careless bot loses one in ten and the first ones aren't a walk either
+// a lair: the apex itself and, at first, whatever it can call. LHARD: how much stronger than that each one is. Three kinds in a row are worth more or less than the three alone, so every lair was measured by itself (tools/hunts.js --lairs)
 const LAIR=(t,k,i)=>({swarm:{p:1000+80*t,g:50},nest:{n:4,p:700+60*t,g:50,c:1600+140*t},stalk:{p:1200+120*t,g:100},brute:{q:.30+.03*i},prey:{p:1000+120*t,g:50},mirror:{z:.3},maw:{p:800+60*t,g:50,b:1400},skin:{p:1300+100*t,z:250}})[k];
-function lairOf(k){const w=WILD[k].l,t=wayT(k),hard=1.36-.016*t,kids=WILD[k].h.map(q=>q[1]);return{id:k+'.l',k,m:w[0],n:w[2],hi:w[3],win:w[4],lose:w[5],hp:r50((14000+1000*t)*(1+(hard-1)*.5)),h:{ph:w[1].map((f,i)=>{const h={k:f,m:['swarm','nest','maw','prey','skin'].includes(f)?kids[i%3]:w[0],...LAIR(t,f,i)};for(const q of['p','c'])if(h[q])h[q]=r50(h[q]*hard);if(h.q)h.q=Math.round(h.q*hard*100)/100;if(f==='stalk'||f==='brute')h.b=[w[0]];return h})}}}
+const LHARD=[1.7,1.4,1.5,1.45,1.9,1.28,1.2,1.2,1.3,1.05,1.25,1.28];
+function lairOf(k){const w=WILD[k].l,t=wayT(k),hard=LHARD[t],kids=WILD[k].h.map(q=>q[1]);return{id:k+'.l',k,m:w[0],n:w[2],hi:w[3],win:w[4],lose:w[5],hp:r50((14000+1000*t)*(1+(hard-1)*.5)),h:{ph:w[1].map((f,i)=>{const h={k:f,m:['swarm','nest','maw','prey','skin'].includes(f)?kids[i%3]:w[0],...LAIR(t,f,i)};for(const q of['p','c'])if(h[q])h[q]=r50(h[q]*hard);if(h.q)h.q=Math.round(h.q*hard*100)/100;if(f==='stalk'||f==='brute')h.b=[w[0]];return h})}}}
 function lairDuel(q,o){return{rival:null,who:{parts:[q.m]},potOf:'w_'+CR[q.m].f,name:q.n,mode:'lair',open:1,wid:q.id,big:1,boss:1,a:{deck:o.deck,pot:o.me||LME,md:{},w:o.w},b:{deck:[],pot:q.hp,md:{hand:-9}},tiles:[null,null,null],rules:['lair'],tb:{h:q.h},lv:0,look:q.k,hi:q.hi,gcol:FAMS[CR[q.m].f].col}}
 // a horror somebody forged long ago, better than you could: it lies in the vault, and you see it through the bars
 const vaultOf=k=>{const w=WILD[k].v,m=w[1];return{id:k+'.v',k,n:w[0],line:w[2],c:{m:m.slice(),p:Math.round(partsPow(m)*.85/50)*50,name:w[0]}}};
@@ -137,7 +139,7 @@ const wayBits=id=>(META.way&&META.way[id])||0,wayDid=id=>!!(wayBits(id)&1),claws
 const huntsOn=()=>!!META.beat.mossbeard,LAIRCLAWS=3,wayFrom=(k,id)=>wayRoads(k).find(e=>e.b===id).a;
 const roomI=k=>ROOMS.findIndex(R=>R.k===k);
 // what stands in the way of a place, or '' when you can go there
-function wayShut(k,id){const R=ROOMS[roomI(k)],f=wayFrom(k,id);if(!huntsOn())return'Beat '+RIVALS.mossbeard.n+' first.';if(!roomOpen(roomI(k)))return'The gate to '+R.n+' is shut.';if(f[0]==='r'&&!META.beat[R.r[+f[1]]])return'Beat '+RIVALS[R.r[+f[1]]].n+' first.';if(f[0]==='h'&&!wayDid(k+'.'+f))return'Finish '+WILD[k].h[+f[1]][2]+' first.';if(id==='l'&&claws(k)<LAIRCLAWS)return`It takes ${LAIRCLAWS} claws from ${R.n}. You have ${claws(k)}.`;return''}
+function wayShut(k,id){const R=ROOMS[roomI(k)],f=wayFrom(k,id);if(!huntsOn())return'Beat '+RIVALS.mossbeard.n+' first.';if(!roomOpen(roomI(k)))return'The gate to '+R.n.replace(/^The /,'the ')+' is shut.';if(f[0]==='r'&&!META.beat[R.r[+f[1]]])return'Beat '+RIVALS[R.r[+f[1]]].n.replace(/^The /,'the ')+' first.';if(f[0]==='h'&&!wayDid(k+'.'+f))return'Finish '+WILD[k].h[+f[1]][2].replace(/^The /,'the ')+' first.';if(id==='l'&&claws(k)<LAIRCLAWS)return`It takes ${LAIRCLAWS} claws from ${R.n.replace(/^The /,'the ')}. You have ${claws(k)}.`;return''}
 // what claws open, one after the other
 const CMILES=[[12,'six relics fit into a deck'],[30,'a deck bears two apexes'],[50,'forging costs half as much'],[72,'your binder can burn white']];
 const wayLeft=k=>5-[0,1,2].filter(i=>wayDid(k+'.h'+i)).length-(wayDid(k+'.v')?1:0)-(wayDid(k+'.l')?1:0);

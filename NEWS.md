@@ -1,5 +1,5 @@
-- Claymash is now called Dreadgraft: monsters, bone and machines under a black sun instead of clay. Rules, cards and your progress stay the same.
-- All 63 creatures, 47 rivals and 12 arenas are new, and so are the relics, engines and cores, with new names and a new story.
-- New lettering, buttons, effects, sounds and music.
-- A new graft starts moving a little sooner.
-- Cards you keep move out of the way during a slam, so every number stays readable.
+- The road is a land now: twelve painted regions that you walk through, with new music along the way.
+- Hunts: 36 beasts beside the road, nine ways to fight that no duel has. What you beat serves you, and then its alpha comes.
+- Lairs: twelve apexes, one in every region. The strongest creatures there are, and a deck bears only one.
+- Vaults: twelve locks that open to a single slam, with an old horror behind each.
+- Claws from your hunts open more: a sixth relic, a second apex, a cheaper crucible.
