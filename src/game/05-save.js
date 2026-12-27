@@ -1,22 +1,27 @@
 // ---------- what is remembered ----------
-const SAVE_V=1,NEWS_V=2;let META=null;
+const SAVE_V=1,NEWS_V=3;let META=null;
 const SET={sfx:.8,mus:.6,hap:1,speed:1,calm:0,low:0,fps:0};
 const store={get(k){try{return DOM?localStorage.getItem(k):null}catch(e){return null}},set(k,v){try{if(DOM)localStorage.setItem(k,v)}catch(e){}},del(k){try{if(DOM)localStorage.removeItem(k)}catch(e){}}};
-function freshMeta(){const own={};many(START).forEach(k=>own[k]=(own[k]||0)+1);return{v:SAVE_V,own,kiln:[],decks:[{n:'First horrors',c:many(START)}],cur:0,beat:{},shards:0,mixes:{},pot:'me',wear:[],me:{wear:[]},dr:{},kid:1,run:null,duel:null,stats:{duels:0,wins:0,mashes:0,slams:0,best:0},runs:[],best:0,puz:{},tips:{},seenNew:[],born:Date.now(),ghosts:[],vis:null,vn:0,won:0,feats:{},post:[],giant:null,news:NEWS_V}}
+function freshMeta(){const own={};many(START).forEach(k=>own[k]=(own[k]||0)+1);return{v:SAVE_V,own,kiln:[],decks:[{n:'First horrors',c:many(START)}],cur:0,beat:{},shards:0,mixes:{},pot:'me',wear:[],me:{wear:[]},dr:{},kid:1,run:null,duel:null,stats:{duels:0,wins:0,mashes:0,slams:0,best:0},runs:[],best:0,puz:{},tips:{},seenNew:[],born:Date.now(),ghosts:[],vis:null,vn:0,won:0,feats:{},post:[],giant:null,way:{},at:null,res:null,news:NEWS_V}}
+// the result that was on the screen when the app went away: only when everything in it still exists
+const resOk=q=>{const L=(a,f)=>!a||Array.isArray(a)&&a.every(f),c=k=>!!(CR[k]||TOOLS[k]);return!!q&&typeof q==='object'&&!!q.mode&&(!q.id||!!RIVALS[q.id])&&L(q.pick3,c)&&(!q.gift||c(q.gift))&&(!q.mash||!!q.mash.m&&L(q.mash.m,k=>!!CR[k]))&&L(q.wg,k=>!!WONDERS[k])&&L(q.fts,k=>!!FEATS[k])&&(!q.who||!!q.who.parts&&L(q.who.parts,k=>/^me(:|$)/.test(k)||!!CR[k]))};
 // a save made whole: what it lacks is filled in, cards the game doesn't know are dropped
-function cleanMeta(m){const M=Object.assign(freshMeta(),m||{});if(m&&m.own&&m.news==null)M.news=0;for(const k of Object.keys(M.own))if(!CR[k]&&!TOOLS[k])delete M.own[k];M.kiln=M.kiln.filter(k=>k.m&&k.m.every(p=>CR[p]));if(M.fl){for(const id in M.fl)if(RIVALS[id]&&!M.dr[id])M.dr[id]=[0,1,3,7][Math.min(3,M.fl[id]|0)];delete M.fl}M.decks.forEach(d=>d.c=d.c.filter(k=>k[0]==='#'?M.kiln.some(q=>'#'+q.id===k):CR[k]||TOOLS[k]));M.decks.forEach(d=>{if(d.w&&!WONDERS[d.w])delete d.w});return M}
+function cleanMeta(m){const M=Object.assign(freshMeta(),m||{});if(m&&m.own&&m.news==null)M.news=0;for(const k of Object.keys(M.own))if(!CR[k]&&!TOOLS[k])delete M.own[k];M.kiln=M.kiln.filter(k=>k.m&&k.m.every(p=>CR[p]));if(M.fl){for(const id in M.fl)if(RIVALS[id]&&!M.dr[id])M.dr[id]=[0,1,3,7][Math.min(3,M.fl[id]|0)];delete M.fl}M.decks.forEach(d=>d.c=d.c.filter(k=>k[0]==='#'?M.kiln.some(q=>'#'+q.id===k):CR[k]||TOOLS[k]));M.decks.forEach(d=>{if(d.w&&!WONDERS[d.w])delete d.w});if(!M.way||typeof M.way!=='object')M.way={};for(const k of CA)if(M.own[k]>1)M.own[k]=1;if(!resOk(M.res))M.res=null;return M}
 function loadMeta(){let m=null;for(const k of['claymash','claymash-b']){try{const s=store.get(k);if(s){m=JSON.parse(s);if(m&&m.v&&m.own&&m.decks)break;m=null}}catch(e){m=null}}META=cleanMeta(m);
-  try{Object.assign(SET,JSON.parse(store.get('claymash-set')||'{}'))}catch(e){}}
-let saveT=0,saveN=0;function save(now){if(!META||!DOM)return;const go=()=>{saveT=0;META.t=Date.now();const s=JSON.stringify(META);if(typeof CLOUD!=='undefined')CLOUD.dirty=1;store.set(saveN++%2?'claymash-b':'claymash',s);store.set('claymash',s);toVault(s,now)};if(now){clearTimeout(saveT);go()}else if(!saveT)saveT=setTimeout(go,300)}
-const saveSet=()=>store.set('claymash-set',JSON.stringify(SET));
+  try{Object.assign(SET,JSON.parse(store.get('claymash-set')||'{}'))}catch(e){}takeSet(META)}
+let saveT=0,saveN=0;function save(now){if(!META||!DOM)return;const go=()=>{saveT=0;META.t=Date.now();META.res=RES&&(SCR==='result'||RES.pick3)?RES:null;const s=JSON.stringify(META);if(typeof CLOUD!=='undefined')CLOUD.dirty=1;store.set(saveN++%2?'claymash-b':'claymash',s);store.set('claymash',s);toVault(s,now)};if(now){clearTimeout(saveT);go()}else if(!saveT)saveT=setTimeout(go,300)}
+const saveSet=()=>{store.set('claymash-set',JSON.stringify(SET));if(META){META.set={};for(const k of['sfx','mus','hap','speed','calm','low','fps'])META.set[k]=SET[k];save()}};
+// the ones that came with a game count only where nothing has been set yet
+function takeSet(m){if(store.get('claymash-set')||!m||!m.set)return;for(const k of['sfx','mus','hap','speed','calm','low','fps'])if(typeof m.set[k]==='number')SET[k]=m.set[k];if(typeof volumes==='function')volumes();if(DOM&&cv){calmly();$('fpsT').hidden=!SET.fps;measure()}}
 // cards in a deck are written as names; a fired creature as # and its number
 const cardFrom=k=>{if(k[0]==='#'){const q=META.kiln.find(q=>'#'+q.id===k);return q?{m:q.m.slice(),p:q.p,name:q.name,wear:q.wear,kid:q.id}:null}return card(k)};
 const deckCards=d=>d.c.map(cardFrom).filter(Boolean);
 const curDeck=()=>META.decks[META.cur]||META.decks[0];
-const DECK=15,COPIES=2,TOOLMAX=5,kilnMax=()=>Math.min(6,1+Object.keys(META.beat).filter(id=>RIVALS[id]&&RIVALS[id].boss).length)+(flames()>=MILES[0][0]?1:0);
-function deckOk(d){const c=d.c,n={};let t=0,k=0;for(const x of c){n[x]=(n[x]||0)+1;if(x[0]==='#')k++;else if(TOOLS[x])t++}if(c.length!==DECK)return`${c.length} of ${DECK} cards`;if(t>TOOLMAX)return`${t} relics, ${TOOLMAX} at most`;if(k>kilnMax())return`${k} forged, ${kilnMax()} at most`;return''}
+// claws make room: a sixth relic, then a second apex (CMILES). An apex counts wherever it hides, in a forged creature too
+const DECK=15,COPIES=2,toolMax=()=>5+(clawsAll()>=CMILES[0][0]?1:0),mostOf=k=>CA.includes(k)?1:COPIES,apexMax=()=>1+(clawsAll()>=CMILES[1][0]?1:0),isApex=k=>{const c=k[0]==='#'?META.kiln.find(q=>'#'+q.id===k):null;return c?c.m.some(p=>CA.includes(p)):CA.includes(k)},apexIn=L=>L.filter(isApex).length,kilnMax=()=>Math.min(6,1+Object.keys(META.beat).filter(id=>RIVALS[id]&&RIVALS[id].boss).length)+(flames()>=MILES[0][0]?1:0);
+function deckOk(d){const c=d.c,n={};let t=0,k=0;for(const x of c){n[x]=(n[x]||0)+1;if(x[0]==='#')k++;else if(TOOLS[x])t++}if(c.length!==DECK)return`${c.length} of ${DECK} cards`;if(t>toolMax())return`${t} relics, ${toolMax()} at most`;const a=apexIn(c);if(a>apexMax())return`${a} apexes, ${apexMax()} at most`;if(k>kilnMax())return`${k} forged, ${kilnMax()} at most`;return''}
 const owned=k=>k[0]==='#'?(META.kiln.some(q=>'#'+q.id===k)?1:0):META.own[k]||0;
-function gainCard(k){if((META.own[k]||0)>=COPIES){META.shards+=20;return false}if(!META.own[k])META.seenNew.push(k);META.own[k]=(META.own[k]||0)+1;return true}
+function gainCard(k){if((META.own[k]||0)>=mostOf(k)){META.shards+=20;return false}if(!META.own[k])META.seenNew.push(k);META.own[k]=(META.own[k]||0)+1;return true}
 const roomOpen=i=>i===0||!!META.beat[last(ROOMS[i-1].r)];
 const rivalOpen=id=>{const r=RIVALS[id];return roomOpen(r.room)&&(r.no===0||!!META.beat[ROOMS[r.room].r[r.no-1]])};
 const nextRival=()=>{for(const R of ROOMS)for(const id of R.r)if(!META.beat[id])return id;return null};

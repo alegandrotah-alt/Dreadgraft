@@ -7,12 +7,12 @@ const OWNER='alegandrotah-alt',REPO=OWNER+'/Dreadgraft';
 const VAULT={p:null,t:0,due:0,doc:0,dp:-1,nw:null};
 const keepPlugin=()=>{const C=DOM&&window.Capacitor;return C&&C.Plugins&&C.Plugins.Keep||null};
 // how far a game has come: used only to choose between two copies
-const progress=m=>Object.keys(m.beat||{}).length*20+(m.kiln||[]).length*3+(m.stats?m.stats.duels:0)+Object.keys(m.mixes||{}).length+Object.keys(m.puz||{}).length+(m.vn||0)*4+Object.keys(m.feats||{}).length*2+(m.dr?sum(Object.values(m.dr).map(q=>(q&1)+(q>>1&1)+(q>>2&1))):sum(Object.values(m.fl||{})))*4;
+const progress=m=>Object.keys(m.beat||{}).length*20+(m.kiln||[]).length*3+(m.stats?m.stats.duels:0)+Object.keys(m.mixes||{}).length+Object.keys(m.puz||{}).length+(m.vn||0)*4+sum(Object.values(m.way||{}).map(b=>(b&1)*4+(b>>1&1)*4))+Object.keys(m.feats||{}).length*2+(m.dr?sum(Object.values(m.dr).map(q=>(q&1)+(q>>1&1)+(q>>2&1))):sum(Object.values(m.fl||{})))*4;
 // is copy m the one to go on with, rather than mine? The same game: the later one, unless it lost something. Another game: only when mine hasn't begun (and between two that haven't, the older)
 const outranks=(m,mine)=>!!m&&!!m.own&&!!m.decks&&(m.born===mine.born?(m.t||0)>(mine.t||0)+1500&&progress(m)>=progress(mine):progress(mine)===0&&!mine.wiped&&(progress(m)>0||(m.born||0)<(mine.born||0)));
 const gameLine=q=>{const n=Object.keys(q.beat||{}).length,k=(q.kiln||[]).length;return`${n} rival${n===1?'':'s'} beaten, ${k} creature${k===1?'':'s'} forged`};
 const soon=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
-async function openVault(){const K=keepPlugin();if(!K)return;VAULT.p=K;try{const r=await soon(K.get({key:'game'}),2500),m=r&&r.value?JSON.parse(r.value):null;if(outranks(m,META)){META=cleanMeta(m);VAULT.back=1;save(1)}else save(1)}catch(e){oops(e)}
+async function openVault(){const K=keepPlugin();if(!K)return;VAULT.p=K;try{const r=await soon(K.get({key:'game'}),2500),m=r&&r.value?JSON.parse(r.value):null;if(outranks(m,META)){META=cleanMeta(m);takeSet(m);VAULT.back=1;save(1)}else save(1)}catch(e){oops(e)}
   try{K.put({key:'build',value:String(BUILD_NO||0)});K.addListener('shared',q=>{if(typeof handed==='function')handed(q&&q.text)})}catch(e){}}
 // called with every save; written at most every five seconds, and at once when the game goes to the background
 function toVault(s,now){const K=VAULT.p;if(!K)return;VAULT.s=s;const go=()=>{clearTimeout(VAULT.due);VAULT.due=0;VAULT.t=Date.now();try{Promise.resolve(K.put({key:'game',value:VAULT.s})).catch(()=>{})}catch(e){}toDocs(now)};if(now||Date.now()-VAULT.t>5000)go();else if(!VAULT.due)VAULT.due=setTimeout(go,5000)}
@@ -27,7 +27,7 @@ async function saveText(){const p=await pack(JSON.stringify(META));return`${SAVE
 // gives back the game in a text, or says what is wrong with it
 async function readSave(t){t=String(t||'');const q=t.replace(/\s+/g,'').match(/CMSAVE1\.([zj][\w-]+)(?:\.([0-9a-z]+))?/);if(q){if(!q[2]||hash(q[1]).toString(36)!==q[2])return{bad:'That copy isn’t complete. A piece of it is missing.'};try{const m=JSON.parse(await unpack(q[1]));if(m.own&&m.decks)return{m}}catch(e){}return{bad:'That copy can’t be read.'}}
   try{const m=JSON.parse(t);if(m&&m.own&&m.decks)return{m}}catch(e){}return{bad:'There’s no Dreadgraft game in that.'}}
-function takeSave(m){store.set('claymash-old',JSON.stringify(META));const t=Date.now();META=cleanMeta(m);META.t=t;STAGE.key='';RES=null;save(1);if(G)quitDuel();closeSheet(1);screen('home');toast('There it is. Your game goes on.')}
+function takeSave(m){store.set('claymash-old',JSON.stringify(META));const t=Date.now();META=cleanMeta(m);META.t=t;takeSet(m);STAGE.key='';RES=null;if(G)quitDuel();closeSheet(1);comeBack();save(1);toast('There it is. Your game goes on.')}
 // ---------- a newer app ----------
 const REL=`https://github.com/${REPO}/`;
 // what a release has to offer: its number, the file (only one of ours, whatever the repository is called by then; otherwise the page it's on) and what is new

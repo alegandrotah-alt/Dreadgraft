@@ -1,7 +1,7 @@
 // ---------- a duel by post: writing, sending, opening ----------
 const postById=id=>(META.post||[]).find(P=>P.i===id),foeOf=P=>P.me?P.a:P.b,foeName=P=>{const f=foeOf(P);return f?f.n:'Your friend'};
 const meSide=()=>({n:(META.name||'').trim().slice(0,14)||'A friend',d:codeOf(deckCards(curDeck()),deckW(curDeck())),l:mePart(),p:META.pot||'me',h:(META.me.wear||[]).slice(0,3)});
-const postWho=P=>{const f=foeOf(P);return f?{parts:[/^me(:(gold|moss|ember|tide|volt|gloom|sugar|stone))?$/.test(f.l)?f.l:'me:tide'],wear:f.h.filter(w=>WEARN[w])}:{parts:['me:tide'],wear:[]}};
+const postWho=P=>{const f=foeOf(P);return f?{parts:[/^me(:(gold|bone|moss|ember|tide|volt|gloom|sugar|stone))?$/.test(f.l)?f.l:'me:tide'],wear:f.h.filter(w=>WEARN[w])}:{parts:['me:tide'],wear:[]}};
 const postCall=()=>(META.post||[]).filter(P=>!P.done&&(postTurn(P)!=='wait'||(P.seen||0)<fullRounds(P))).length;
 const keepPost=P=>{META.post=META.post||[];P.t=Date.now();if(!META.post.includes(P))META.post.push(P);while(META.post.length>POST_MAX){const i=META.post.findIndex(q=>q.done);META.post.splice(i<0?0:i,1)}save()};
 const postLine=P=>{const t=postTurn(P),n=fullRounds(P)+1;return P.done?P.won?'You won.':'They won.':(P.seen||0)<fullRounds(P)?`Round ${n-1}: see how it went`:t==='wait'?P.b?`Round ${n}: waiting for ${P.b?foeName(P):'an answer'}`:'Nobody has answered yet':`Round ${n}: your turn`};
@@ -9,7 +9,7 @@ const postBox=()=>{const L=(META.post||[]).slice().sort((a,b)=>(a.done?1:0)-(b.d
 const nameField=()=>`<label>Your name <input id="pnm" maxlength="14" value="${esc(META.name||'')}" placeholder="A friend"></label>`,takeName=()=>{const e=$('pnm');if(e){META.name=e.value.trim().slice(0,14);save()}};
 const deckChips=a=>`<div class="chips">${META.decks.map((d,i)=>deckOk(d)?'':`<button class="chip ${META.cur===i?'on':''}" data-a="${a}" data-x="${i}">${esc(d.n)}</button>`).join('')}</div>`;
 ACT.pnew=()=>{if(!META.decks.some(d=>!deckOk(d))){toast('You need a whole deck first.');return}if(deckOk(curDeck()))META.cur=META.decks.findIndex(d=>!deckOk(d));const go=()=>sheet(`<h2>A duel by letter</h2><p>You lay the first round now. Then you send it to a friend in any app you like, and they answer.</p><h3>Your deck</h3>${deckChips('pdeck')}${nameField()}<div class="brow">${btn('Lay my cards','pgo','blue')}</div>`);V.pdeck=go;go()};
-ACT.pdeck=i=>{takeName();META.cur=+i;V.pdeck&&V.pdeck()};
+ACT.pdeck=i=>{takeName();pickDeck(+i);V.pdeck&&V.pdeck()};
 ACT.pgo=()=>{takeName();const id=Array.from({length:8},()=>'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random()*36)]).join('');playPost({i:id,v:POST_V,s:Math.random()*4e9>>>0,a:meSide(),b:null,m:[],me:0,seen:0})};
 ACT.pread=()=>sheet(`<h2>Open a message</h2><p>Paste the whole message your friend sent.</p><textarea id="ptx" rows="4" placeholder="Paste it here" aria-label="The message"></textarea><div class="brow">${btn('Open it','pread2','green')}</div>`);
 ACT.pread2=()=>takePost($('ptx').value);
@@ -29,7 +29,7 @@ async function postMsg(P){const t=await postText(P),n=fullRounds(P)+1,web=typeof
 ACT.psend=async()=>{const P=postById(V.pw);if(!P)return;const text=await postMsg(P);if(P.tell){P.tell=0;save()}if(VAULT.p&&VAULT.p.share){VAULT.p.share({text}).catch(()=>copyText(text));return}if(navigator.share&&!window.claude){navigator.share({text}).catch(e=>{if(e&&e.name!=='AbortError')copyText(text)});return}copyText(text)};
 ACT.pcopy=async()=>{const P=postById(V.pw);if(!P)return;if(P.tell){P.tell=0;save()}copyText(await postMsg(P))};
 // ---------- on the table ----------
-const noteT=(t,s,b)=>new Promise(r=>{const e=$('talk');e.innerHTML=`<div class="pap"><h2>${t}</h2><p>${s}</p><button class="b red">${b}</button></div>`;e.style.setProperty('--ty',(Q.port?Q.pot[1].y+clamp(Q.pot[1].h*.30,20,38)*.62+12:0)+'px');e.style.paddingLeft=Q.port?'':Q.cxs[0]-Q.cw*.62+'px';e.hidden=false;e.querySelector('.b').onclick=()=>{e.hidden=true;sfx('press');r()}});
+const noteT=(t,s,b)=>new Promise(r=>{const e=$('talk');e.innerHTML=`<div class="pap"><h2>${t}</h2><p>${s}</p><button class="b red">${b}</button></div>`;talkAt();e.hidden=false;V.swapT=performance.now();e.querySelector('.b').onclick=q=>{if(twice(q))return;e.hidden=true;sfx('press');r()}});
 function playPost(P){closeSheet(1);const D=replayPost(P.b?P:{...P,b:P.a},Math.min(P.seen||0,fullRounds(P)));if(!D||D.over!=null){toast('That duel can’t be opened here.');return}if(P.me)D.side.reverse();const w=postWho(P),f=foeOf(P),pot=f&&f.p!=='me'&&GFX.p[f.p]?f.p:'plunk';startDuel({resume:{D,over:null},post:P,rival:null,who:w,potOf:pot,name:foeName(P),mode:'post',look:LOOK_KEYS[P.s%8],tiles:D.tiles,lv:0,onEnd:()=>{}})}
 async function postView(g){const P=g.o.post,me=P.me,flip=()=>{if(me)g.D.side.reverse()},seen=ev=>me?ev.map(flipEv):ev;
   for(;;){if(G!==g)return;const r=g.D.round,q=P.m[r-1],op=opener(r),theirs=q&&q[1-me]!=null?q[1-me]:null,mine=q&&q[me]!=null?q[me]:null;

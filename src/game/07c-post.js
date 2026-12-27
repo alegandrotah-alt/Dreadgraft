@@ -1,7 +1,9 @@
 // ---------- a duel by post: two players, two phones, no server ----------
 // Every message holds the whole duel so far: both decks and what each side laid, round by round. The phone that gets it plays everything again from the start, so nothing can go missing on the way.
 // Whoever opens a round lays blind. The other one sees the cloths, answers, slams, and opens the next round: so every message is an answer and an opening.
-const POST_V=1; // raise this when the rules of a duel change: two different sets of rules can't play each other
+// Raise POST_V when the rules of a duel change: two different sets of rules can't play each other. A duel only asks for what is in it:
+// 2 are the apexes and the white light of build 10; without them older games still understand every word
+const POST_V=2,postV=P=>[P.a,P.b].some(q=>q&&(q.l==='me:bone'||(q.d.match(/!./g)||[]).some(t=>CA.includes(CX[ALPH.indexOf(t[1])]))))?2:1;
 const POST_POT=10000,POST_MAX=12;
 // what a player did in a round, two or three signs each: p (card, lane) or s (card swapped)
 const opOf=(k,i,l)=>k+i.toString(36)+(l==null?'':l);
@@ -18,10 +20,10 @@ function replayPost(P,n){const D=postDuel(P);if(!D)return null;for(let r=0;r<n;r
 // the same events, seen from the other side of the table
 const flipEv=e=>{const q={...e};if(e.s!=null)q.s=1-e.s;if(e.from&&e.from.s!=null)q.from={...e.from,s:1-e.from.s};if(e.win===0||e.win===1)q.win=1-e.win;if(e.rows)q.rows=[e.rows[1],e.rows[0]];if('a'in e||'b'in e){q.a=e.b;q.b=e.a}return q};
 // ---------- as text ----------
-async function postText(P){const t=await pack(JSON.stringify({i:P.i,v:P.v,s:P.s,a:P.a,b:P.b||0,m:P.m}));return`CMP1.${t}.${hash(t).toString(36)}`}
+async function postText(P){const t=await pack(JSON.stringify({i:P.i,v:postV(P),s:P.s,a:P.a,b:P.b||0,m:P.m}));return`CMP1.${t}.${hash(t).toString(36)}`}
 const okPlayer=q=>!!q&&typeof q.d==='string'&&!!postSide(q),cleanP=q=>({n:String(q.n||'A friend').slice(0,14),d:q.d,l:String(q.l||'me').replace(/[^a-z:]/g,'').slice(0,12),p:String(q.p||'me').replace(/[^a-z]/g,'').slice(0,12),h:(Array.isArray(q.h)?q.h:[]).filter(w=>typeof w==='string'&&/^[a-z]+$/.test(w)).slice(0,3)});
 async function readPost(t){const q=String(t||'').replace(/\s+/g,'').match(/CMP1\.([zj][\w-]+)(?:\.([0-9a-z]+))?/);if(!q)return{bad:'There’s no Dreadgraft message in that.'};if(!q[2]||hash(q[1]).toString(36)!==q[2])return{bad:'That message isn’t complete. A piece of it is missing.'};
-  let P;try{P=JSON.parse(await unpack(q[1]))}catch(e){return{bad:'That message can’t be read.'}}if(P.v!==POST_V)return{bad:P.v>POST_V?'Your friend has a newer Dreadgraft. Update yours, then open it again.':'Your friend has an older Dreadgraft. Ask them to update, then start a new duel.'};
+  let P;try{P=JSON.parse(await unpack(q[1]))}catch(e){return{bad:'That message can’t be read.'}}if(!(P.v>=1&&P.v<=POST_V))return{bad:P.v>POST_V?'Your friend has a newer Dreadgraft. Update yours, then open it again.':'Your friend has an older Dreadgraft. Ask them to update, then start a new duel.'};
   if(typeof P.i!=='string'||!/^[a-z0-9]{4,12}$/.test(P.i)||!Array.isArray(P.m)||!okPlayer(P.a)||P.b&&!okPlayer(P.b))return{bad:'That message can’t be read.'};
   P.a=cleanP(P.a);P.b=P.b?cleanP(P.b):null;P.s=P.s>>>0;P.m=P.m.slice(0,40).map(r=>[0,1].map(i=>typeof r[i]==='string'&&/^(p[0-9a-z][0-2]|s[0-9a-z])*$/.test(r[i])?r[i]:null));return{P}}
 // does what has come in go on from what is here? 'new' (it does), 'same', 'old' or 'other'

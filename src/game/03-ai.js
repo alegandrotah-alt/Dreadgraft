@@ -1,7 +1,8 @@
 // ---------- the opponent ----------
 // Tries every way to put its cards down, plays each against a handful of guesses about the other side, and takes the best.
 // What standing creatures are worth at the end of a round, beyond their power
-const KEEP={grow:n=>n*1.2,tend:n=>n*1.6,mend:n=>n*.9,burnout:n=>-n*.8,fuse:n=>n*.75,hard:()=>150,wall:()=>140,guard:n=>n*1.4,stubborn:()=>60,hush:()=>90,blast:()=>130,ghost:()=>160,relay:()=>90,thorns:n=>n*.35,backfire:n=>n*.7,back:()=>150,seed:n=>n*.5,wail:n=>n*.5,spite:n=>n*.6,anchor:()=>110,overload:n=>n*1.2,monument:n=>n*1.1,double:()=>60,hatch:n=>n*.55,spores:n=>n*.35,slip:()=>220,bite:()=>60,sweep:()=>90,conduct:()=>90,swallow:()=>150,lamb:()=>50,crumble:()=>140};
+const KEEP={grow:n=>n*1.2,tend:n=>n*1.6,mend:n=>n*.9,burnout:n=>-n*.8,fuse:n=>n*.75,hard:()=>150,wall:()=>140,guard:n=>n*1.4,stubborn:()=>60,hush:()=>90,blast:()=>130,ghost:()=>160,relay:()=>90,thorns:n=>n*.35,backfire:n=>n*.7,back:()=>150,seed:n=>n*.5,wail:n=>n*.5,spite:n=>n*.6,anchor:()=>110,overload:n=>n*1.2,monument:n=>n*1.1,double:()=>60,hatch:n=>n*.55,spores:n=>n*.35,slip:()=>220,bite:()=>60,sweep:()=>90,conduct:()=>90,swallow:()=>150,lamb:()=>50,crumble:()=>140,
+ symb:()=>140,toll:()=>260,heads:n=>n*.7,melt:()=>420,cleave:()=>200,nil:()=>60,tyranny:n=>n*.8,stride:()=>220,glass:()=>90,trophy:()=>130,clone:()=>300};
 // how far a wonder is, and what is under way for next round
 const wondrous=S=>{let v=0;const w=S.wn;if(w&&!w.on){const K=WONDERS[w.k];v+=K.v*.7*Math.pow(w.n/K.need,1.5)}if(S.next)v+=(S.next.dbl?700:0)+(S.next.safe?700:0);if(S.plate)v+=sum(S.plate)*.5;return v};
 function worth(D,s){const S=D.side[s],O=D.side[1-s];if(D.over!=null&&D.over<2)return D.over===s?20000:-20000;let v=(S.pot-O.pot);
@@ -11,7 +12,7 @@ function worth(D,s){const S=D.side[s],O=D.side[1-s];if(D.over!=null&&D.over<2)re
   return v}
 const sizeOf=p=>p<450?0:p<800?1:2;
 // a guess at what lies under a cloth: same clay, same size
-const GUESS={};function guessLump(D,fam,size,had){const k=fam+size;if(!GUESS[k]){GUESS[k]=CK.filter(c=>(!fam||CR[c].f===fam)&&sizeOf(CR[c].p)===size);if(!GUESS[k].length)GUESS[k]=CK.filter(c=>!fam||CR[c].f===fam)}
+const GUESS={};function guessLump(D,fam,size,had){const k=fam+size;if(!GUESS[k]){GUESS[k]=CK.filter(c=>CR[c].v!==3&&(!fam||CR[c].f===fam)&&sizeOf(CR[c].p)===size);if(!GUESS[k].length)GUESS[k]=CK.filter(c=>CR[c].v!==3&&(!fam||CR[c].f===fam))}
   const c=card(pick(GUESS[k],()=>rnd(D)));return born(c)}
 const LUMP=[350,600,1000];
 // hides what side s can't see: the other side's fresh creatures and tools become guesses, its hand becomes unknown

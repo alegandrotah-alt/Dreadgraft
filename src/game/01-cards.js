@@ -87,6 +87,19 @@ const TRICKS={
  snack:{at:'up',n:'Devour',nn:1,d:()=>'Eats the top card of your pile and gains its power.'},
  stomp:{at:'up',n:'Quake',d:n=>`Every other creature in the arena loses ${n}, yours too.`},
  crumble:{at:'splat',n:'Endure',d:n=>`The first time it would be slain, it stays, with ${n} left.`},
+ // what the lairs hold: one of these is a plan for a whole deck
+ symb:{at:'on',n:'Heartwood',nn:1,d:()=>'Whenever another creature of yours gains power, it gains half of that.'},
+ toll:{at:'end',n:'Toll',nn:1,d:()=>'At the end of its second round it tolls, once: every rival creature goes back to the hand.'},
+ heads:{at:'splat',n:'Many heads',d:n=>`When it’s slain, two heads of ${n} rise on free altars of yours.`},
+ melt:{at:'end',n:'Meltdown',nn:1,d:()=>'At the end of every round, the rival’s core burns for a quarter of its power.'},
+ surge:{at:'up',n:'Thunderclap',d:n=>`For each card you played this round, the biggest rival creature loses ${n}.`},
+ cleave:{at:'win',n:'Cleave',nn:1,d:()=>'When it wins, all of its power hits the core, whoever stood in the way.'},
+ nil:{at:'on',n:'Stillness',nn:1,d:()=>'While it stands, no creature’s skills work in the arena. Yours neither.'},
+ tyranny:{at:'slam',n:'Tyranny',d:n=>`At every slam your other creatures lose ${n} each, and it gains that.`},
+ stride:{at:'on',n:'Stride',nn:1,d:()=>'At every slam it steps to a free altar of yours where nobody stands opposite.'},
+ glass:{at:'slam',n:'Last light',d:n=>`While it stands, you see what’s under the rival’s shells. Whatever wakes opposite loses ${n}.`},
+ trophy:{at:'win',n:'Trophies',nn:1,d:()=>'When it slays the creature opposite, it takes over its skills, up to four.'},
+ clone:{at:'end',n:'Assembly',nn:1,d:()=>'At the end of every round, a copy of it, half as big and without skills, rises on a free altar of yours.'},
 };
 const ATN={up:'When it wakes',slam:'At every slam',splat:'When it’s slain',win:'When it wins',end:'End of the round',on:'Always',mash:'When it’s grafted','':''};
 // The key never changes (saves, friend codes and letters hold it). a: first half of the name, b: second half, f bloodline, p power, t skill, n its number
@@ -157,11 +170,24 @@ sheep Skin shepherd sugar 400 lamb 300
 panda Famine ghoul sugar 250 snack 1
 dino Fossil rex stone 900 stomp 150
 gargoyle Grim gargoyle stone 450 crumble 150`);
-// CK: all creatures. CB: the ones you find on the way, in chests and at night. CV: the hunters'. CT: the ones of the last city
-const CK=Object.keys(CR),CB=CK.filter(k=>!CR[k].v),CV=CK.filter(k=>CR[k].v===1),CT=CK.filter(k=>CR[k].v===2);
+// Twelve more, one in every lair (v:3). There is one of each, and a deck bears only one of them
+CR_(3,`elder Elder root moss 800 symb 1
+bell Knell diver tide 750 toll 1
+hydra Sinew hydra sugar 700 heads 350
+slag Slag furnace ember 800 melt 1
+orb Thunder heart volt 700 surge 200
+axe Dread headsman stone 800 cleave 1
+mono Hollow obelisk gloom 850 nil 1
+tyrant Crown tyrant ember 900 tyranny 150
+strider Dune strider stone 700 stride 1
+lamp Signal watchman volt 650 glass 150
+pede Spine centipede gloom 650 trophy 1
+proto Blank prototype tide 550 clone 1`);
+// CK: all creatures. CB: the ones you find on the way, in chests and at night. CV: the hunters'. CT: the ones of the last city. CA: the apexes out of the lairs
+const CK=Object.keys(CR),CB=CK.filter(k=>!CR[k].v),CV=CK.filter(k=>CR[k].v===1),CT=CK.filter(k=>CR[k].v===2),CA=CK.filter(k=>CR[k].v===3);
 const join2=(a,b)=>last(a).toLowerCase()===b[0].toLowerCase()?a+b.slice(1):a+b; // Murk + kraken = Murkraken
 CK.forEach(k=>CR[k].n1=join2(CR[k].a,CR[k].b));
-const ADJ={Rot:'Rotting',Thorn:'Thorned',Bog:'Festering',Death:'Dead',Seed:'Seeded',Root:'Rooted',Ash:'Ashen',Hell:'Infernal',Pyre:'Burning',Magma:'Molten',Cinder:'Smouldering',Flame:'Flaming',Brine:'Briny',Flood:'Flooded',Drown:'Drowned',Frost:'Frozen',Abyss:'Abyssal',Glass:'Shattered',Volt:'Charged',Coil:'Coiled',Storm:'Stormborn',Bolt:'Swift',Beacon:'Blinding',Doom:'Doomed',Dusk:'Moonless',Grave:'Buried',Bone:'Skeletal',Mask:'Masked',Veil:'Veiled',Murk:'Murky',Gore:'Gory',Flesh:'Flayed',Spawn:'Spawning',Vein:'Pulsing',Stitch:'Stitched',Fever:'Feverish',Iron:'Ironclad',Siege:'Armoured',Null:'Silent',Ward:'Warded',Pride:'Proud',War:'Warbound',Plague:'Plagued',Scorch:'Scorched',Chain:'Chained',Surge:'Surging',Pact:'Cursed',Twin:'Twofold',Rune:'Runic',Brood:'Swollen',Mire:'Sunken',Wrath:'Wrathful',Sear:'Searing',Mist:'Mistborn',Razor:'Razored',Arc:'Arcing',Shock:'Crackling',Coffin:'Entombed',Tomb:'Plundered',Skin:'Hollow',Famine:'Starving',Fossil:'Ancient',Grim:'Grim'};
+const ADJ={Rot:'Rotting',Thorn:'Thorned',Bog:'Festering',Death:'Dead',Seed:'Seeded',Root:'Rooted',Ash:'Ashen',Hell:'Infernal',Pyre:'Burning',Magma:'Molten',Cinder:'Smouldering',Flame:'Flaming',Brine:'Briny',Flood:'Flooded',Drown:'Drowned',Frost:'Frozen',Abyss:'Abyssal',Glass:'Shattered',Volt:'Charged',Coil:'Coiled',Storm:'Stormborn',Bolt:'Swift',Beacon:'Blinding',Doom:'Doomed',Dusk:'Moonless',Grave:'Buried',Bone:'Skeletal',Mask:'Masked',Veil:'Veiled',Murk:'Murky',Gore:'Gory',Flesh:'Flayed',Spawn:'Spawning',Vein:'Pulsing',Stitch:'Stitched',Fever:'Feverish',Iron:'Ironclad',Siege:'Armoured',Null:'Silent',Ward:'Warded',Pride:'Proud',War:'Warbound',Plague:'Plagued',Scorch:'Scorched',Chain:'Chained',Surge:'Surging',Pact:'Cursed',Twin:'Twofold',Rune:'Runic',Brood:'Swollen',Mire:'Sunken',Wrath:'Wrathful',Sear:'Searing',Mist:'Mistborn',Razor:'Razored',Arc:'Arcing',Shock:'Crackling',Coffin:'Entombed',Tomb:'Plundered',Skin:'Hollow',Famine:'Starving',Fossil:'Ancient',Grim:'Grim',Elder:'Elder',Knell:'Tolling',Sinew:'Sinewed',Slag:'Slagborn',Thunder:'Thundering',Dread:'Dreadful',Hollow:'Hollowed',Crown:'Crowned',Dune:'Striding',Signal:'Lit',Spine:'Spined',Blank:'Faceless'};
 // the name of a graft: the last one that went on gives the first half, the one on the altar the second
 function mashName(parts){const u=[];for(const p of parts)if(!u.includes(p))u.push(p);if(u.length===1)return parts.length>1?'Titan '+CR[u[0]].n1:CR[u[0]].n1;
   const base=CR[u[0]],top=CR[last(u)],mid=u.slice(1,-1).map(p=>ADJ[CR[p].a]);return[...mid,join2(top.a,base.b)].join(' ')}
