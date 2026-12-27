@@ -2,7 +2,7 @@
 // Every message holds the whole duel so far: both decks and what each side laid, round by round. The phone that gets it plays everything again from the start, so nothing can go missing on the way.
 // Whoever opens a round lays blind. The other one sees the cloths, answers, slams, and opens the next round: so every message is an answer and an opening.
 // Raise POST_V when the rules of a duel change: two different sets of rules can't play each other. A duel only asks for what is in it, so a phone with an older build can still answer an ordinary one:
-// 2 are the apexes and the white light of build 10. 3 is the limit on Swap of build 11. A letter goes on to its end by the rules it began with: below 3, Swap still trades everything (D.rv).
+// 2 are the apexes and the white light of build 10. 3 is the limit on Swap that came after it. A letter goes on to its end by the rules it began with: below 3, Swap still trades everything (D.rv).
 // nv in a message says that this duel runs by version 3: a new phone starts it that way and a new phone goes on with it; an old one drops it, and then both fall back (takePost)
 const POST_V=3,hasSwap=q=>{const r=q&&readCode('CM1-'+q.d+'-x');return!!r&&r.c.some(c=>(c.m||[c.c]).some(p=>CR[p]&&CR[p].t==='swap'))};
 const postV=P=>P.v>=3&&[P.a,P.b].some(hasSwap)?3:[P.a,P.b].some(q=>q&&(q.l==='me:bone'||(q.d.match(/!./g)||[]).some(t=>CA.includes(CX[ALPH.indexOf(t[1])]))))?2:1;
