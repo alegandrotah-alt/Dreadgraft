@@ -14,7 +14,7 @@ const cardFrom=k=>{if(k[0]==='#'){const q=META.kiln.find(q=>'#'+q.id===k);return
 const deckCards=d=>d.c.map(cardFrom).filter(Boolean);
 const curDeck=()=>META.decks[META.cur]||META.decks[0];
 const DECK=15,COPIES=2,TOOLMAX=5,kilnMax=()=>Math.min(6,1+Object.keys(META.beat).filter(id=>RIVALS[id]&&RIVALS[id].boss).length)+(flames()>=MILES[0][0]?1:0);
-function deckOk(d){const c=d.c,n={};let t=0,k=0;for(const x of c){n[x]=(n[x]||0)+1;if(x[0]==='#')k++;else if(TOOLS[x])t++}if(c.length!==DECK)return`${c.length} of ${DECK} cards`;if(t>TOOLMAX)return`${t} tools, ${TOOLMAX} at most`;if(k>kilnMax())return`${k} fired, ${kilnMax()} at most`;return''}
+function deckOk(d){const c=d.c,n={};let t=0,k=0;for(const x of c){n[x]=(n[x]||0)+1;if(x[0]==='#')k++;else if(TOOLS[x])t++}if(c.length!==DECK)return`${c.length} of ${DECK} cards`;if(t>TOOLMAX)return`${t} relics, ${TOOLMAX} at most`;if(k>kilnMax())return`${k} forged, ${kilnMax()} at most`;return''}
 const owned=k=>k[0]==='#'?(META.kiln.some(q=>'#'+q.id===k)?1:0):META.own[k]||0;
 function gainCard(k){if((META.own[k]||0)>=COPIES){META.shards+=20;return false}if(!META.own[k])META.seenNew.push(k);META.own[k]=(META.own[k]||0)+1;return true}
 const roomOpen=i=>i===0||!!META.beat[last(ROOMS[i-1].r)];

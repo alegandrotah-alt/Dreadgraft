@@ -12,7 +12,7 @@ typedef float F;
 #define GC 7
 #define GF 4
 #define G (GC*GF)
-#define CL 30
+#define CL 64
 #define ML 12
 static F P[MAXP*PS], M[MAXM*MS], C[80], PR[24*34], LT[ML*8];
 static int np,nl_;
@@ -23,6 +23,7 @@ static F NT[32*32*32];
 static F *acc,*emi,*aux; static uint8_t *out; static int cap;
 static F *bl0,*bl1,*bl2;
 static uint32_t rs=1;
+static F *zb;
 static F *GL; static int glw,glh;
 extern unsigned char __heap_base;
 static uint8_t *heap;
@@ -51,7 +52,7 @@ EX(prof) F* prof(void){return PR;}
 EX(lamps) F* lamps(void){return LT;}
 EX(init) void init(int maxPixels){
   cap=maxPixels; acc=grab(maxPixels*16); out=grab(maxPixels*4); aux=grab(maxPixels*8); emi=grab(maxPixels*12);
-  bl0=grab(maxPixels/4*12+4096); bl1=grab(maxPixels/4*12+4096); bl2=grab(maxPixels/4*12+4096);
+  bl0=grab(maxPixels/4*12+4096); bl1=grab(maxPixels/4*12+4096); bl2=grab(maxPixels/4*12+4096); zb=grab(maxPixels*4/3+8192);
   rs=77; for(int i=0;i<32*32*32;i++) NT[i]=rnd()*2-1;
 }
 EX(glyph) F* glyph(int w,int h){glw=w;glh=h;GL=grab(w*h*4);return GL;}
@@ -142,7 +143,9 @@ static inline F lumps(F x,F y,F z){
 static F mapL(const uint16_t*l,int n,F x,F y,F z){
   F d=1e3f;
   for(int i=0;i<n;i++){
-    const F*q=P+l[i]*PS; F e=prim(q,x,y,z); int op=NI(q[1]);
+    const F*q=P+l[i]*PS; int op=NI(q[1]); F ax=x-q[4],ay=y-q[5],az=z-q[6],D2=ax*ax+ay*ay+az*az; // too far away to matter? its ball tells
+    F far=op==0?d+q[3]:op==1?q[3]-d:op==2?.03f:q[22]; far+=q[20]; if(far<=0||D2>far*far) continue;
+    F e=prim(q,x,y,z);
     if(op==0){ F k=q[3]; if(k>0){F h=k-ab(d-e); d=mn(d,e)-(h>0?h*h/(4*k):0);} else d=mn(d,e); }
     else if(op==1){ e=-e; F k=q[3]; if(k>0){F h=k-ab(d-e); d=mx(d,e)+(h>0?h*h/(4*k):0);} else d=mx(d,e); }
     else if(op==2){ if(q[21]!=0&&e<.03f&&d<.1f) d-=q[21]*ss(.012f,-.012f,e); }
@@ -154,14 +157,19 @@ static inline int listOf(int ix,int iy,int iz,const uint16_t**l){
   const uint16_t*c=cell[(iz*G+iy)*G+ix]; if(c[0]!=0xffff){*l=c+1;return c[0];}
   c=coarse[((iz/GF)*GC+iy/GF)*GC+ix/GF]; *l=c+1; return c[0];
 }
+static F LM; // how far the lumps can reach out of the plain shape
+static F FAR; // from this distance on the grid alone tells how far it is
 static F map(F x,F y,F z){
-  F ux=(x-bx0)*gi[0],uy=(y-by0)*gi[1],uz=(z-bz0)*gi[2];
-  if(ux<0||uy<0||uz<0||ux>=G||uy>=G||uz>=G){
-    F X=mx(mx(bx0-x,x-bx1),0),Y=mx(mx(by0-y,y-by1),0),Z=mx(mx(bz0-z,z-bz1),0); return len3(X,Y,Z)+.03f; }
-  int ix=(int)ux,iy=(int)uy,iz=(int)uz; const uint16_t*l; int n=listOf(ix,iy,iz,&l);
-  if(n==0){ F dx=(ux-ix-.5f)*cs[0],dy=(uy-iy-.5f)*cs[1],dz=(uz-iz-.5f)*cs[2]; F e=cellD[(iz*G+iy)*G+ix]-.03f-len3(dx,dy,dz)*1.05f; return mx(e,.02f); }
+  F ux=(x-bx0)*gi[0]-.5f,uy=(y-by0)*gi[1]-.5f,uz=(z-bz0)*gi[2]-.5f,o2=0;
+  if(ux<0||uy<0||uz<0||ux>=G-1||uy>=G-1||uz>=G-1){ F ox=mx(mx(-ux,ux-G+1),0)*cs[0],oy=mx(mx(-uy,uy-G+1),0)*cs[1],oz=mx(mx(-uz,uz-G+1),0)*cs[2]; o2=ox*ox+oy*oy+oz*oz;
+    ux=cl(ux,0,G-1.01f);uy=cl(uy,0,G-1.01f);uz=cl(uz,0,G-1.01f); }
+  int ix=(int)ux,iy=(int)uy,iz=(int)uz; F vx=ux-ix,vy=uy-iy,vz=uz-iz; const F*c=cellD+(iz*G+iy)*G+ix;
+  F a=c[0]+(c[1]-c[0])*vx,b=c[G]+(c[G+1]-c[G])*vx; a+=(b-a)*vy; c+=G*G; F e=c[0]+(c[1]-c[0])*vx,f=c[G]+(c[G+1]-c[G])*vx; e+=(f-e)*vy; a+=(e-a)*vz;
+  if(a>FAR||o2>.02f){ a=mx(a-LM-.5f*cr,.02f); return o2>0?sq(a*a+o2):a; } // outside the box: at least as far as from the nearest point of the box
+  const uint16_t*l; int n=listOf((int)(ux+.5f),(int)(uy+.5f),(int)(uz+.5f),&l); if(!n) return mx(a-LM-.5f*cr,.02f);
+
   F d=mapL(l,n,x,y,z);
-  return d>.05f?d-.03f:d-lumps(x,y,z);
+  return d>LM+.02f?d-LM:d-lumps(x,y,z);
 }
 static F near(F x,F y,F z,int fine){
   F ux=(x-bx0)*gi[0]-.5f,uy=(y-by0)*gi[1]-.5f,uz=(z-bz0)*gi[2]-.5f;
@@ -175,7 +183,7 @@ static F near(F x,F y,F z,int fine){
 }
 static int cull(const uint16_t*from,int nf,F x,F y,F z,F r,uint16_t*to,int max,F*D){
   static F e[MAXP]; F U=1e3f,d=1e3f; const F S=1.12f;
-  for(int i=0;i<nf;i++){ const F*q=P+(from?from[i]:i)*PS; F v=e[i]=prim(q,x,y,z); int op=NI(q[1]);
+  for(int i=0;i<nf;i++){ const F*q=P+(from?from[i]:i)*PS; int op=NI(q[1]); F ax=x-q[4],ay=y-q[5],az=z-q[6],far=(op==0?mx(U,0)+2*r*S+q[3]*2:r*S+q[3]+q[22]+.06f+(op==1?mx(-d,0):0))+q[20]; if(ax*ax+ay*ay+az*az>far*far){e[i]=1e3f;continue;} F v=e[i]=prim(q,x,y,z);
     if(op==0){ F k=q[3]; if(k>0){F h=k-ab(U-v); U=mn(U,v)-(h>0?h*h/(4*k):0); h=k-ab(d-v); d=mn(d,v)-(h>0?h*h/(4*k):0);} else {U=mn(U,v);d=mn(d,v);} } else if(op==1) d=mx(d,-v); }
   *D=d; int n=0;
   for(int i=0;i<nf;i++){ const F*q=P+(from?from[i]:i)*PS; int op=NI(q[1]),keep;
@@ -188,11 +196,11 @@ static void build(void){
   for(int i=0;i<np;i++){ const F*q=P+i*PS; if(NI(q[1])!=0) continue; F r=q[20];
     bx0=mn(bx0,q[4]-r);by0=mn(by0,q[5]-r);bz0=mn(bz0,q[6]-r);bx1=mx(bx1,q[4]+r);by1=mx(by1,q[5]+r);bz1=mx(bz1,q[6]+r); }
   F m=.06f; bx0-=m;by0-=m;bz0-=m;bx1+=m;by1+=m;bz1+=m;
-  cs[0]=(bx1-bx0)/G;cs[1]=(by1-by0)/G;cs[2]=(bz1-bz0)/G; for(int i=0;i<3;i++)gi[i]=1/cs[i]; cr=.5f*len3(cs[0],cs[1],cs[2]);
+  cs[0]=(bx1-bx0)/G;cs[1]=(by1-by0)/G;cs[2]=(bz1-bz0)/G; for(int i=0;i<3;i++)gi[i]=1/cs[i]; cr=.5f*len3(cs[0],cs[1],cs[2]); FAR=cr*1.3f;
   for(int cz=0;cz<GC;cz++)for(int cy=0;cy<GC;cy++)for(int cx=0;cx<GC;cx++){
-    uint16_t*o=coarse[(cz*GC+cy)*GC+cx]; F D; int n=cull(0,np,bx0+(cx+.5f)*GF*cs[0],by0+(cy+.5f)*GF*cs[1],bz0+(cz+.5f)*GF*cs[2],cr*GF,o+1,MAXP,&D); o[0]=n;
+    uint16_t*o=coarse[(cz*GC+cy)*GC+cx]; F D,CX=bx0+(cx+.5f)*GF*cs[0],CY=by0+(cy+.5f)*GF*cs[1],CZ=bz0+(cz+.5f)*GF*cs[2]; int n=cull(0,np,CX,CY,CZ,cr*GF,o+1,MAXP,&D); o[0]=n; int far=D>cr*GF*1.2f+.16f;
     for(int iz=cz*GF;iz<cz*GF+GF;iz++)for(int iy=cy*GF;iy<cy*GF+GF;iy++)for(int ix=cx*GF;ix<cx*GF+GF;ix++){
-      int c=(iz*G+iy)*G+ix; uint16_t*l=cell[c]; F d; int k=cull(o+1,n,bx0+(ix+.5f)*cs[0],by0+(iy+.5f)*cs[1],bz0+(iz+.5f)*cs[2],cr,l+1,CL-1,&d);
+      int c=(iz*G+iy)*G+ix; uint16_t*l=cell[c]; F d; if(far){ l[0]=0; cellD[c]=D-1.05f*len3(bx0+(ix+.5f)*cs[0]-CX,by0+(iy+.5f)*cs[1]-CY,bz0+(iz+.5f)*cs[2]-CZ); continue; } int k=cull(o+1,n,bx0+(ix+.5f)*cs[0],by0+(iy+.5f)*cs[1],bz0+(iz+.5f)*cs[2],cr,l+1,CL-1,&d);
       cellD[c]=d; l[0]=d>cr*1.15f+.09f?0:k<0?0xffff:k; } }
 }
 // what a material is made of. 0-2 colour, 3 roughness, 4 metal, 5 glow, 6-8 colour of the glow, 9 kind of grain, 10 its strength, 11 its size,
@@ -244,14 +252,21 @@ static void around(const F*r,F ro,F*o){
   F hz=len2(r[0],r[2])+1e-4f; F s1=(r[0]*R1[0]+r[2]*R1[2])/hz,s2=(r[0]*R2[0]+r[2]*R2[2])/hz; F v1=ss(-.5f-w,-.1f,r[1])*ss(1.f+w,.72f,r[1]);
   F e1=rough_(.90f,.965f,w*.25f,s1)*v1,e2=rough_(.90f,.965f,w*.25f,s2)*v1; for(int j=0;j<3;j++) o[j]+=(C[22+j]*e1+C[43+j]*e2)*(1.5f/(1+ro*4));
 }
-static int shade(F rx,F ry,F rz,F ox,F oy,F oz,F*res){
+static F tst; // where the rays of a block may start; -1: nothing there
+// where a ray meets the figure
+static int trace(F rx,F ry,F rz,F ox,F oy,F oz,F*T){
   F t0=0,t1=1e3f; F o[3]={ox,oy,oz},r[3]={rx,ry,rz},lo[3]={bx0,by0,bz0},hi[3]={bx1,by1,bz1};
   for(int i=0;i<3;i++){ F iv=1/(ab(r[i])<1e-6f?1e-6f:r[i]); F a=(lo[i]-o[i])*iv,b=(hi[i]-o[i])*iv; if(a>b){F s=a;a=b;b=s;} t0=mx(t0,a);t1=mn(t1,b); }
   if(t0>=t1) return 0;
+  if(tst>t0) t0=tst;
   F t=t0,d=1; int i; F eps=C[30];
-  for(i=0;i<120;i++){ d=map(ox+rx*t,oy+ry*t,oz+rz*t); if(d<eps) break; t+=d*.84f; if(t>t1) return 0; }
-  if(d>eps*6) return 0;
-  F x=ox+rx*t,y=oy+ry*t,z=oz+rz*t,h=.0032f; if(y<C[39]) return 0;
+  F om=1.45f,pd=0,st=0; for(i=0;i<120;i++){ d=map(ox+rx*t,oy+ry*t,oz+rz*t); if(om>1&&d+pd<st){ t+=pd*.84f-st; om=1; st=0; pd=0; continue; } if(d<eps) break; pd=d; st=d*.84f*om; t+=st; if(t>t1) return 0; }
+  if(d>eps*6||oy+ry*t<C[39]) return 0;
+  *T=t; return 1;
+}
+static int shade(F rx,F ry,F rz,F ox,F oy,F oz,F*res){
+  F t; if(!trace(rx,ry,rz,ox,oy,oz,&t)) return 0;
+  F x=ox+rx*t,y=oy+ry*t,z=oz+rz*t,h=.0032f;
   F a=map(x+h,y-h,z-h),b=map(x-h,y-h,z+h),c=map(x-h,y+h,z-h),e=map(x+h,y+h,z+h);
   F n[3]={a-b-c+e,-a-b+c+e,-a+b-c+e}; norm(n);
   F q[NM]; mapc(x,y,z,q);
@@ -307,18 +322,27 @@ static void film(F*c){ // very bright light goes white
 static F bas[9],eye[3];
 static void rays(F u,F v,F*r){ for(int i=0;i<3;i++) r[i]=bas[6+i]+bas[i]*u+bas[3+i]*v; norm(r); }
 static int W,H;
+// how far a cone of rays round (u,v) can go before it may touch something. k: how much it widens per unit of length
+static F cone(F u,F v,F t0,F k){ F r[3]; rays(u,v,r); F t1=C[2]+4.5f,t=mx(t0,C[2]-4.5f); for(int i=0;i<90;i++){ F w=t*k,d=map(eye[0]+r[0]*t,eye[1]+r[1]*t,eye[2]+r[2]*t)-w; if(d<.004f) return t; t+=mx(d*.90f,.004f); if(t>t1) return -1; } return t; }
+static F *zl; static int zw; // the finest blocks: two by two pixels
+static void cones(void){ static const int B[3]={16,4,2}; F asp=(F)H/W,s=C[3]/C[2]; F*z=zb,*up=0; int uw=0,ub=0;
+  for(int l=0;l<3;l++){ int b=B[l],w=(W+b-1)/b,h=(H+b-1)/b; F k=s*(b+1.f)/W*1.4143f*1.03f;
+    for(int y=0;y<h;y++)for(int x=0;x<w;x++){ F t=0; if(up){ t=up[(y*b/ub)*uw+x*b/ub]; if(t<0){ z[y*w+x]=-1; continue; } } z[y*w+x]=cone((x+.5f)*b/W*2-1,(1-(y+.5f)*b/H*2)*asp-C[36],t,k); }
+    up=z;uw=w;ub=b;zl=z;zw=w;z+=w*h; } }
+static inline F startOf(int x,int y){ return zl[(y>>1)*zw+(x>>1)]; }
 EX(prep) void prep(int n,int w,int h,int lamps){
-  np=n; nl_=lamps; W=w;H=h; build();
+  np=n; nl_=lamps; W=w;H=h; LM=C[26]*1.48f+.001f; build();
   F sy=C[32],cy=C[33],sp=C[34],cp=C[35],D=C[2],hw=C[3];
   F f[3]={-sy*cp,-sp,-cy*cp}; eye[0]=C[4]-f[0]*D;eye[1]=C[5]-f[1]*D;eye[2]=C[6]-f[2]*D;
   F rt[3]={cy,0,-sy},up[3]={-sy*sp,cp,-cy*sp}; F s=hw/D;
   for(int i=0;i<3;i++){bas[i]=rt[i]*s;bas[3+i]=up[i]*s;bas[6+i]=f[i];}
+  cones();
 }
 EX(rows) void rows(int y0,int y1){
   F asp=(F)H/W; F r[3],c[8];
   for(int y=y0;y<y1&&y<H;y++)for(int x=0;x<W;x++){
     F u=(x+.5f)/W*2-1,v=(1-(y+.5f)/H*2)*asp-C[36]; rays(u,v,r); int p=y*W+x; F*a=acc+p*4,*q=aux+p*2,*e=emi+p*3;
-    if(shade(r[0],r[1],r[2],eye[0],eye[1],eye[2],c)){ film(c); for(int j=0;j<3;j++){a[j]=c[j];e[j]=c[5+j];} a[3]=1; q[0]=c[3];q[1]=c[4]; }
+    tst=startOf(x,y); if(tst>=0&&shade(r[0],r[1],r[2],eye[0],eye[1],eye[2],c)){ film(c); for(int j=0;j<3;j++){a[j]=c[j];e[j]=c[5+j];} a[3]=1; q[0]=c[3];q[1]=c[4]; }
     else { a[0]=a[1]=a[2]=a[3]=0; e[0]=e[1]=e[2]=0; q[0]=1e3f;q[1]=0; }
   }
 }
@@ -330,16 +354,25 @@ static void blur(F*a,F*b,int w,int h,int r){ // three passes of a running mean, 
     for(int x=0;x<w;x++)for(int j=0;j<3;j++){ F s=0; for(int y=-r;y<=r;y++) s+=(y<0||y>=h)?0:b[(y*w+x)*3+j]; for(int y=0;y<h;y++){ a[(y*w+x)*3+j]=s/(2*r+1); int i=y+r+1,o=y-r; s+=(i<h?b[(i*w+x)*3+j]:0)-(o>=0?b[(o*w+x)*3+j]:0); } }
   }
 }
+// the smallest frame round the figure, in pixels: x0 x1 y0 y1 (x1 below x0 when there is nothing)
+EX(box) F* box(void){ static F b[4]; b[0]=b[2]=1e9f; b[1]=b[3]=-1; F asp=(F)H/W,r[3],T;
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++){ tst=startOf(x,y); if(tst<0) continue; rays((x+.5f)/W*2-1,(1-(y+.5f)/H*2)*asp-C[36],r); if(trace(r[0],r[1],r[2],eye[0],eye[1],eye[2],&T)){ b[0]=mn(b[0],x);b[1]=mx(b[1],x);b[2]=mn(b[2],y);b[3]=mx(b[3],y); } }
+  return b; }
 EX(finish) uint8_t* finish(int y0,int y1,int all){
   static const F O[4][2]={{-.125f,-.375f},{.375f,-.125f},{.125f,.375f},{-.375f,.125f}}; F asp=(F)H/W; F r[3],c[8];
   static F row[4]; (void)row;
   for(int y=y0;y<y1&&y<H;y++)for(int x=0;x<W;x++){ int p=y*W+x; int e=all;
     if(!e&&x>0) e=differ(p,p-1); if(!e&&x<W-1) e=differ(p,p+1); if(!e&&y>0) e=differ(p,p-W); if(!e&&y<H-1) e=differ(p,p+W);
     F s[4]={0,0,0,0};
-    if(e){ for(int k=0;k<4;k++){ F u=(x+.5f+O[k][0])/W*2-1,v=(1-(y+.5f+O[k][1])/H*2)*asp-C[36]; rays(u,v,r); if(shade(r[0],r[1],r[2],eye[0],eye[1],eye[2],c)){ film(c); for(int j=0;j<3;j++)s[j]+=c[j]; s[3]+=1; } }
+    if(e&&C[38]>0){ // the quick way: only the outline is looked at again, inside it the neighbours are mixed in
+      F*a=acc+p*4; int al=a[3]>0,ed=0; F c0[3]={0,0,0},wn=0; for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ if((!i&&!j)||x+i<0||y+j<0||x+i>=W||y+j>=H) continue; F*b=a+(j*W+i)*4; int f=i&&j; if((b[3]>0)!=al&&!f) ed=1; if(b[3]>0){ F w=f?.5f:1; for(int q=0;q<3;q++) c0[q]+=b[q]*w; wn+=w; } }
+      F k=al?(ed?6.f:5.f):0; for(int q=0;q<3;q++) s[q]=(a[q]*k+c0[q])/(k+wn+1e-6f); s[3]=al;
+      if(ed){ int n=0; tst=startOf(x,y); if(tst>=0) for(int k=0;k<4;k++){ F u=(x+.5f+O[k][0])/W*2-1,v=(1-(y+.5f+O[k][1])/H*2)*asp-C[36],T; rays(u,v,r); n+=trace(r[0],r[1],r[2],eye[0],eye[1],eye[2],&T); } s[3]=n*.25f; }
+      goto put; }
+    if(e) tst=startOf(x,y); if(e&&tst>=0){ for(int k=0;k<4;k++){ F u=(x+.5f+O[k][0])/W*2-1,v=(1-(y+.5f+O[k][1])/H*2)*asp-C[36]; rays(u,v,r); if(shade(r[0],r[1],r[2],eye[0],eye[1],eye[2],c)){ film(c); for(int j=0;j<3;j++)s[j]+=c[j]; s[3]+=1; } }
       if(s[3]>0){ for(int j=0;j<3;j++)s[j]/=s[3]; s[3]*=.25f; } }
     else { F*a=acc+p*4; for(int j=0;j<4;j++)s[j]=a[j]; }
-    uint8_t*o=out+p*4; for(int j=0;j<3;j++)o[j]=(uint8_t)(gam(s[j])*255+.5f); o[3]=(uint8_t)(s[3]*255+.5f);
+    put:; uint8_t*o=out+p*4; for(int j=0;j<3;j++)o[j]=(uint8_t)(gam(s[j])*255+.5f); o[3]=(uint8_t)(s[3]*255+.5f);
   }
   if(y1<H) return out;
   // light that spills over: around eyes, cracks and fire, also past the outline

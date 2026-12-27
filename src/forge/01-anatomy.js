@@ -42,7 +42,7 @@ function limb(S,pts,rs,m,o={}){for(let i=0;i<pts.length-1;i++){S.cone(pts[i],pts
 function batwing(S,root,sd,o,M,e={}){const s=e.s||1,up=(e.up||0)+o.sw*.05+(o.hit?.12:0)-(o.ow?.18:0),el=add(root,[sd*.34*s,(.42+up)*s,-.22*s]),wr=add(el,[sd*.30*s,(.50+up*.6)*s,.02*s]),mb=e.m||M.skin,web=e.web||M.web;
   S.curve([root,el],3,.075*s,.055*s,mb,{k:.05});S.curve([el,wr],3,.055*s,.04*s,mb,{k:.03});horn(S,[wr,add(wr,[sd*.02*s,.16*s,.05*s]),add(wr,[-sd*.06*s,.27*s,.10*s])],.035*s,M.bone,{n:3});
   const tips=(e.tips||[[.98,.40],[1.10,-.16],[.86,-.70],[.40,-1.00]]).map(([x,y],i)=>add(wr,[sd*x*s,(y+up*.3)*s,(-.06-.16*Math.abs(x))*s]));
-  const mids=tips.map((t,i)=>add(mix3(wr,t,.5),[0,(.09-.01*i)*s,(.05-.02*i)*s]));tips.forEach((t,i)=>S.bow(wr,mids[i],t,.030*s,.006*s,mb,{k:.02*s}));
+  const mids=tips.map((t,i)=>add(mix3(wr,t,.5),[0,(.09-.01*i)*s,(.05-.02*i)*s]));tips.forEach((t,i)=>S.bow(wr,mids[i],t,.033*s,.013*s,mb,{k:.02*s}));
   // the skin between the fingers, one piece for each gap, hollowed out at the edge
   const skin=(c,p,q,mp,mq,deep=.24)=>{const X=nrm(sub(p,c)),Z=nrm(crs(X,sub(q,c))),Y=crs(Z,X),R=cols(X,Y,Z),to=v=>{const d=sub(v,c);return[dot(d,X),dot(d,Y)]},P=to(p),Q=to(q),MP=to(mp),MQ=to(mq),m=[(P[0]+Q[0])/2,(P[1]+Q[1])/2],n=[m[0]*(1-deep),m[1]*(1-deep)],w=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
     const N=[m[0]*(1-2*deep),m[1]*(1-2*deep)],q2=t=>[0,1].map(i=>(1-t)*(1-t)*P[i]+2*t*(1-t)*N[i]+t*t*Q[i]);S.sheet(c,[[0,0],P,q2(.18),q2(.36),q2(.5),q2(.64),q2(.82),Q],.007*s,web,{rot:R})};

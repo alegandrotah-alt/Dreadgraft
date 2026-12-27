@@ -17,28 +17,35 @@ function drawNum(x,t,cx,cy,h,col,align){t=String(t);const k=h/(NUMH*NUMC),w=numW
   const keys='0123456789+-?!';for(const c of t){const i=keys.indexOf(c),m=GFX.letters[c];if(i<0||!m){px+=h*.3;continue}const s=tinted('num',i*NUMH,0,NUMH,NUMH,col||'#ffffff');if(s)x.drawImage(s,m[0]-3,0,m[1]+6,NUMH,px-3*k,cy-NUMH*k/2,(m[1]+6)*k,NUMH*k);px+=(m[1]-6)*k}return w}
 // ---------- figures: one creature with its frames ----------
 // parts: the creatures in it. Ready-made strips for single creatures; everything else is forged by the worker.
-const FUSE={map:new Map(),wk:null,ok:null,N:256,seq:1,byId:{}};
+// Up to three workers share the pictures that are asked for; what somebody is waiting for goes first, and standing still before moving.
+const FUSE={map:new Map(),wks:[],q:[],src:null,max:1,ok:null,N:256,seq:1};
 // the player's binder is 'me', or 'me:moss' when it burns in another light
 const mePart=()=>META&&META.me.col?'me:'+META.me.col:'me',isMe=k=>k==='me'||k.startsWith('me:'),MECOL={gold:'#ffc23a'},meCol=k=>{const c=k.split(':')[1];return c?MECOL[c]||FAMS[c].col:'#58b4ff'};
 const partSpec=k=>({k});
 const figKey=(parts,wear,tokens)=>parts.join('+')+((wear&&wear.length)?'|'+wear.join():'')+((tokens&&tokens.length)?'#'+tokens.join():'');
-function bootWorker(){if(!DOM||FUSE.wk||FUSE.ok===false)return;try{const src=FORGE_SRC;if(!src||typeof WebAssembly==='undefined'){FUSE.ok=false;return}
-    const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=FUSE.wk=new Worker(u);const bin=atob(FORGE_WASM),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
-    w.onerror=()=>{FUSE.ok=false};w.onmessage=e=>{const m=e.data;if(m.ready){FUSE.ok=true;return}if(m.fail){FUSE.ok=false;return}const f=FUSE.byId[m.id];if(!f)return;if(m.err){f.bad=true;return}
-      if(m.view){Object.assign(f,m.view,{N:m.N});f.cv=f.cv||mkCanvas(m.N*(f.one?1:6),m.N);return}
-      if(m.px){f.cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(m.px),f.N,f.N),m.i*f.N,0);f.got[m.i]=1;f.any=true;if(m.last){delete FUSE.byId[m.id];keepFig(f)}(f.wait||[]).forEach(q=>q());f.wait=null}};
-    w.postMessage({wasm:b.buffer},[b.buffer])}catch(e){FUSE.ok=false}}
+function bootWorker(){if(!DOM||FUSE.src||FUSE.ok===false)return;try{if(!FORGE_SRC||typeof WebAssembly==='undefined'){FUSE.ok=false;return}
+    const bin=atob(FORGE_WASM),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);FUSE.src={u:URL.createObjectURL(new Blob([FORGE_SRC],{type:'text/javascript'})),b};FUSE.max=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||4)-1));hire()}catch(e){FUSE.ok=false}}
+function hire(){const w={w:new Worker(FUSE.src.u),up:false,job:null},quit=()=>{w.w.terminate();FUSE.wks=FUSE.wks.filter(q=>q!==w);if(w.job)FUSE.q.push(w.job);FUSE.max=FUSE.wks.length;if(!FUSE.max)FUSE.ok=false};FUSE.wks.push(w);w.w.onerror=quit;
+  w.w.onmessage=e=>{const m=e.data;if(m.fail)return quit();if(m.ready){w.up=true;FUSE.ok=true;return forge()}const t=w.job,f=t&&t.f;w.job=null;if(!t)return forge();
+    if(m.err){f.bad=true;FUSE.q=FUSE.q.filter(q=>q.f!==f)}else{const i=FRI[t.fr];if(!f.cv)f.cv=mkCanvas(f.N*(f.one?1:6),f.N);f.view=m.view;f.gx=m.view.gx;f.gy=m.view.gy;f.u=m.view.u;f.cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(m.px),f.N,f.N),i*f.N,0);f.got[i]=1;f.any=true}
+    if(f.wait){f.wait.forEach(q=>q());f.wait=null}forge();if(!f.one&&Object.keys(f.got).length===6)keepFig(f)};
+  w.w.postMessage({wasm:FUSE.src.b})}
+const FRANK={i0:0,hit:2,ow:3,i1:5,i3:6,shut:7};
+// hands the most wanted picture to whoever has nothing to do
+function forge(){while(FUSE.q.length){const w=FUSE.wks.find(w=>w.up&&!w.job);if(!w){if(FUSE.wks.length<FUSE.max&&FUSE.wks.every(w=>w.up))hire();return}
+    let bi=-1,bs=99;FUSE.q.forEach((t,i)=>{if(t.fr!=='i0'&&!t.f.view)return;const s=FRANK[t.fr]*2+(t.f.now?0:3);if(s<=bs){bs=s;bi=i}});if(bi<0)return;
+    const t=w.job=FUSE.q.splice(bi,1)[0],f=t.f;w.w.postMessage({id:f.id,parts:f.parts.map(partSpec),wear:f.wear,tokens:(f.tokens||[]).map(partSpec),N:f.N,fr:t.fr,one:f.one,view:f.view||null})}}
 let FORGE_SRC='',FORGE_WASM='';/*@@WORKER@@*/
 function fig(parts,o={}){parts=parts.slice(0,4);const wear=o.wear,tok=o.tokens,key=figKey(parts,wear,tok)+(o.N?'@'+o.N:'');
   if(!o.N&&parts.length===1&&!(wear&&wear.length)&&!(tok&&tok.length)&&(!isMe(parts[0])||parts[0]==='me'&&GFX.c&&GFX.c.me)){const g=GFX.c&&GFX.c[parts[0]];return{base:parts[0],strip:'c_'+parts[0],...g,ready:()=>img('c_'+parts[0]).ok}}
-  let f=FUSE.map.get(key);if(f){FUSE.map.delete(key);FUSE.map.set(key,f);return f}
-  f={key,parts,got:{},any:false,base:isMe(parts[0])?'me':parts[0],second:parts[1],one:!!o.still};FUSE.map.set(key,f);
-  const ask=()=>{if(f.any||f.id||!DOM||FUSE.ok===false||!FUSE.wk)return;const id=FUSE.seq++;f.id=id;FUSE.byId[id]=f;const fr=o.still?['i0']:['i0','hit','ow','i1','i3','shut'];FUSE.wk.postMessage({id,parts:parts.map(partSpec),wear,tokens:(tok||[]).map(partSpec),N:o.N||FUSE.N,frames:fr,at:fr.map(n=>FRI[n]),now:o.now?1:0})};
+  let f=FUSE.map.get(key);if(f){FUSE.map.delete(key);FUSE.map.set(key,f);if(o.now)f.now=1;return f}
+  f={key,parts,wear,tokens:tok,got:{},any:false,base:isMe(parts[0])?'me':parts[0],second:parts[1],one:!!o.still,N:o.N||FUSE.N,now:o.now?1:0};FUSE.map.set(key,f);
+  const ask=()=>{if(f.any||f.id||f.gone||!DOM||FUSE.ok===false||!FUSE.src)return;f.id=FUSE.seq++;for(const fr of o.still?['i0']:['i0','hit','ow','i1','i3','shut'])FUSE.q.push({f,fr});forge()};
   if(OVEN.has.has(key))fromOven(f).then(ok=>{if(!ok)ask()});else ask();
-  while(FUSE.map.size>34){const k=FUSE.map.keys().next().value,q=FUSE.map.get(k);if(q.id&&FUSE.byId[q.id]){FUSE.wk.postMessage({drop:q.id});delete FUSE.byId[q.id]}FUSE.map.delete(k)}
+  while(FUSE.map.size>34){const k=FUSE.map.keys().next().value,q=FUSE.map.get(k);q.gone=1;FUSE.q=FUSE.q.filter(t=>t.f!==q);FUSE.map.delete(k)}
   return f}
 // Finished figures are kept on the phone, so nothing is sculpted twice
-const OVEN={db:null,has:new Set(),v:'d1|'};
+const OVEN={db:null,has:new Set(),v:'d2|'};
 function openOven(){if(!DOM||!window.indexedDB)return Promise.resolve();return new Promise(r=>{let done=0;const end=()=>{if(!done){done=1;r()}};setTimeout(end,900);try{const q=indexedDB.open('claymash-figures',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'k'}).createIndex('t','t');q.onerror=end;q.onsuccess=()=>{OVEN.db=q.result;try{const g=OVEN.db.transaction('f').objectStore('f').getAllKeys();g.onerror=end;g.onsuccess=()=>{for(const k of g.result)if(k.startsWith(OVEN.v))OVEN.has.add(k.slice(OVEN.v.length));else OVEN.db.transaction('f','readwrite').objectStore('f').delete(k);end()}}catch(e){end()}}}catch(e){end()}})}
 function keepFig(f){if(!OVEN.db||!f.cv||!f.key||Object.keys(f.got).length<6)return;try{f.cv.toBlob(b=>{if(!b)return;try{const st=OVEN.db.transaction('f','readwrite').objectStore('f');st.put({k:OVEN.v+f.key,b,gx:f.gx,gy:f.gy,u:f.u,N:f.N,t:Date.now()});OVEN.has.add(f.key);if(OVEN.has.size>120){let n=24;st.index('t').openCursor().onsuccess=e=>{const c=e.target.result;if(!c||n--<=0)return;OVEN.has.delete(c.value.k.slice(OVEN.v.length));c.delete();c.continue()}}}catch(e){}},'image/webp',.9)}catch(e){}}
 function fromOven(f){return new Promise(r=>{try{const q=OVEN.db.transaction('f').objectStore('f').get(OVEN.v+f.key);q.onerror=()=>r(false);q.onsuccess=()=>{const v=q.result;if(!v||!v.b){r(false);return}const i=new Image(),u=URL.createObjectURL(v.b);i.onload=()=>{f.cv=mkCanvas(v.N*6,v.N);f.cv.getContext('2d').drawImage(i,0,0);URL.revokeObjectURL(u);Object.assign(f,{gx:v.gx,gy:v.gy,u:v.u,N:v.N,any:true});for(let j=0;j<6;j++)f.got[j]=1;(f.wait||[]).forEach(q=>q());f.wait=null;r(true)};i.onerror=()=>r(false);i.src=u}}catch(e){r(false)}})}
