@@ -64,7 +64,12 @@ function drawFig(c,f,fr,x,y,S,o={}){let im,N=320,i=FRI[fr]||0,g=f;
   c.restore();return true}
 function drawRival(c,id,fr,x,y,S,o={}){const g=GFX.r&&GFX.r[id],a=img('r_'+id);if(!a.ok||!g)return;const W=S/g.u,i=RRI[fr]||0;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale((o.flip?-1:1)*(o.sx||1),o.sy||1);c.drawImage(a.im,i*320,0,320,320,-g.gx*W,-g.gy*W,W,W);c.restore()}
 const thingAt=n=>{const g=GFX.th&&GFX.th[n];return g?[(g.i%5)*320,Math.floor(g.i/5)*320,g]:null};
+// a picture at the size it is drawn at, made once: copying is much cheaper than stretching (and looks better)
+const KEPT=new Map();let keptPx=0;
+function atSize(key,w,h,paint){w=Math.max(1,Math.round(w*DPR));h=Math.max(1,Math.round(h*DPR));const k=key+'|'+w+'|'+h;let q=KEPT.get(k);if(q)return q;q=mkCanvas(w,h);const x=q.getContext('2d');x.imageSmoothingQuality='high';x.scale(DPR,DPR);if(paint(x)===false)return null;KEPT.set(k,q);keptPx+=w*h;for(const[z,o]of KEPT){if(keptPx<5e6||z===k)break;KEPT.delete(z);keptPx-=o.width*o.height}return q}
+function putKept(c,q,x,y){if(!q)return;const s=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;c.drawImage(q,Math.round(x*DPR)/DPR,Math.round(y*DPR)/DPR,q.width/DPR,q.height/DPR);c.imageSmoothingEnabled=s}
 function drawThing(c,n,x,y,S,o={}){const t=thingAt(n);if(!t)return;const[sx,sy,g]=t,W=S/g.u;let im=img('things');if(!im.ok)return;im=im.im;let X=sx,Y=sy;if(o.col){const q=tinted('things',sx,sy,320,320,o.col);if(!q)return;im=q;X=0;Y=0}
+  if(o.keep&&!o.rot){const q=atSize(n+(o.col||''),W,W,k=>k.drawImage(im,X,Y,320,320,0,0,W,W));c.save();if(o.a!=null)c.globalAlpha*=o.a;putKept(c,q,x-g.gx*W,y-g.gy*W);c.restore();return}
   c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale(o.sx||1,o.sy||1);if(o.a!=null)c.globalAlpha*=o.a;c.drawImage(im,X,Y,320,320,-g.gx*W,-g.gy*W,W,W);c.restore()}
 function drawTool(c,k,x,y,h,o={}){const i=TK.indexOf(k),im=img('tools');if(!im.ok||i<0)return;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale(o.sx||1,o.sy||1);if(o.a!=null)c.globalAlpha*=o.a;c.drawImage(im.im,(i%6)*240,Math.floor(i/6)*240,240,240,-h/2,-h/2,h,h);c.restore()}
 function drawBadge(c,f,x,y,h){const i=FK.indexOf(f),im=img('badges');if(im.ok&&i>=0)c.drawImage(im.im,i*128,0,128,128,x-h/2,y-h/2,h,h)}

@@ -1,9 +1,9 @@
 // ---------- sound ----------
 // Every effect is worked out here once, as a short sample: iron, stone, crystal, throats, horns, lightning. Music comes from www/music.
-const AU={ctx:null,buf:{},on:false,playing:0};
+const AU={ctx:null,buf:{},raw:{},on:false,playing:0};
 const SR=32000;
 function smp(sec,fn){const n=Math.floor(sec*SR),a=new Float32Array(n);fn(a,n);let m=0;for(let i=0;i<n;i++)m=Math.max(m,Math.abs(a[i]));const k=m?.9/m:1,e=Math.min(200,n>>3);for(let i=0;i<n;i++)a[i]*=k*(i>n-e?(n-i)/e:1);return a}
-const nz=(()=>{let s=9;return()=>{s=s*16807%2147483647;return s/1073741824-1}})();
+let nzs=9;const nz=()=>{nzs=nzs*16807%2147483647;return nzs/1073741824-1};
 // building blocks: add a gliding tone, filtered noise, a struck bar
 const tone=(a,t0,d,f0,f1,v,o={})=>{let p=0;const s=Math.floor(t0*SR),n=Math.floor(d*SR);for(let i=0;i<n&&s+i<a.length;i++){const u=i/n,f=o.exp?f0*Math.pow(f1/f0,u):mix(f0,f1,u);p+=f/SR*6.2832;const e=Math.min(1,i/(o.at||60))*Math.pow(1-u,o.dec||2);a[s+i]+=Math.sin(p+(o.fm?Math.sin(p*o.fmr)*o.fm*e:0))*v*e}};
 const hiss=(a,t0,d,f0,f1,q,v,o={})=>{let l=0,b=0;const s=Math.floor(t0*SR),n=Math.floor(d*SR);for(let i=0;i<n&&s+i<a.length;i++){const u=i/n,f=mix(f0,f1,u),g=2*Math.sin(3.1416*Math.min(.24,f/SR));l+=g*b;const h=nz()-l-q*b;b+=g*h;const e=Math.min(1,i/(o.at||40))*Math.pow(1-u,o.dec||2);a[s+i]+=(o.lp?l:b)*v*e}};
@@ -12,8 +12,8 @@ const bar=(a,t0,f,d,v)=>{tone(a,t0,d,f,f,v,{dec:3});tone(a,t0,d*.5,f*2.76,f*2.75
 const iron=(a,t0,f,d,v)=>{for(const[r,g,k]of[[1,1,1],[1.71,.8,.8],[2.43,.7,.62],[3.19,.55,.5],[4.52,.4,.36],[6.1,.3,.24]])tone(a,t0,d*k,f*r,f*r*.996,v*g*.5,{at:4,dec:3.2});hiss(a,t0,.02,5200,2400,.6,v*.6,{at:2})};
 const bell=(a,t0,f,d,v)=>{for(const[r,g,k]of[[.5,.6,1],[1,1,.8],[1.183,.55,.6],[1.506,.35,.45],[2,.45,.4],[2.66,.22,.25],[3.01,.15,.2]])tone(a,t0,d*k,f*r,f*r,v*g*.6,{at:10,dec:2.6})};
 const growl=(a,t0,d,f0,f1,v,o={})=>{let p=0,l=0,b=0,l2=0,b2=0;const s=Math.floor(t0*SR),n=Math.floor(d*SR),am=o.am||31,F=o.f||620,Q=o.q||.35;for(let i=0;i<n&&s+i<a.length;i++){const u=i/n,f=f0*Math.pow(f1/f0,u)*(1+.05*Math.sin(i/SR*2*Math.PI*7.3));p+=f/SR;const x=(2*(p%1)-1)+(2*((p*1.013)%1)-1)*.7+nz()*(o.n??.5),m=.55+.45*Math.sin(i/SR*2*Math.PI*(am+9*u)),g=2*Math.sin(Math.PI*F*(1+.5*Math.sin(u*3.1))/SR);l+=g*b;b+=g*(x-l-Q*b);const g2=2*Math.sin(Math.PI*F*2.7/SR);l2+=g2*b2;b2+=g2*(x-l2-.5*b2);const e=Math.min(1,i/(o.at||900))*Math.min(1,(1-u)*(o.r||3));a[s+i]+=Math.tanh((b*1.3+b2*.5+l*.35)*1.6)*m*v*e}};
-const HORN=[.85,2.0].map(c=>{const N=2048,t=new Float32Array(N+1);for(let k=1;k<15;k++)for(let i=0;i<=N;i++)t[i]+=Math.sin(6.2832*k*i/N+k)/Math.pow(k,1.9-c*.55);return t}); // one turn of a dull horn and of a bright one
-const horn_=(a,t0,f,d,v)=>{const s=Math.floor(t0*SR),n=Math.floor(d*SR),[A,B]=HORN;let p=0,q=.3;for(let i=0;i<n&&s+i<a.length;i++){const u=i/n,t=i/SR,e=Math.min(1,t/.09)*Math.min(1,(1-u)*2.6),w=f*(1-.012*Math.exp(-t/.05))/SR;p=(p+w*1.002)%1;q=(q+w*.997)%1;const x=p*2048|0,z=q*2048|0,b=e*e;a[s+i]+=Math.tanh(((A[x]+A[z])*(1-b)+(B[x]+B[z])*b)*.55)*e*v}};
+let HORN=null;const hornTable=()=>[.85,2.0].map(c=>{const N=2048,t=new Float32Array(N+1);for(let k=1;k<15;k++)for(let i=0;i<=N;i++)t[i]+=Math.sin(6.2832*k*i/N+k)/Math.pow(k,1.9-c*.55);return t}); // one turn of a dull horn and of a bright one
+const horn_=(a,t0,f,d,v)=>{const s=Math.floor(t0*SR),n=Math.floor(d*SR),[A,B]=HORN=HORN||hornTable();let p=0,q=.3;for(let i=0;i<n&&s+i<a.length;i++){const u=i/n,t=i/SR,e=Math.min(1,t/.09)*Math.min(1,(1-u)*2.6),w=f*(1-.012*Math.exp(-t/.05))/SR;p=(p+w*1.002)%1;q=(q+w*.997)%1;const x=p*2048|0,z=q*2048|0,b=e*e;a[s+i]+=Math.tanh(((A[x]+A[z])*(1-b)+(B[x]+B[z])*b)*.55)*e*v}};
 const boom=(a,t0,d,f0,f1,v)=>{const s=Math.floor(t0*SR),n=Math.floor(d*SR);let p=0,l=0;for(let i=0;i<n&&s+i<a.length;i++){const t=i/SR,f=f1+(f0-f1)*Math.exp(-t/.045);p+=f/SR*6.2832;l+=.09*(nz()-l);const e=Math.min(1,i/14)*Math.pow(1-i/n,2.2);a[s+i]+=Math.tanh((Math.sin(p)*1.7+.5*Math.sin(p*2)+l*2.2*Math.exp(-t/.06)))*v*e}};
 const rubble=(a,t0,d,n,v)=>{for(let i=0;i<n;i++){const t=t0+d*Math.pow(Math.abs(nz()),1.5),f=300+Math.abs(nz())*1500;hiss(a,t,.018+.03*Math.abs(nz()),f*1.6,f*.6,.45,v*(.3+.7*Math.abs(nz())),{at:3});tone(a,t,.03,f*.5,f*.3,v*.5,{at:4,dec:3})}};
 const glass=(a,t0,d,n,v)=>{for(let i=0;i<n;i++){const t=t0+d*Math.pow(Math.abs(nz()),1.7),f=1700+Math.abs(nz())*4800;tone(a,t,.05+.15*Math.abs(nz()),f,f*.985,v*(1-(t-t0)/(d*1.3)),{at:4,dec:4})}};
@@ -58,8 +58,14 @@ const SND={
  fire:()=>smp(1.7,a=>{hiss(a,0,1.6,260,1900,.42,1,{at:9000,dec:1});growl(a,0,1.4,46,64,.6,{f:240,at:9000});for(let i=0;i<34;i++)hiss(a,.2+Math.abs(nz())*1.3,.012,4200,2400,.6,.65,{at:2});boom(a,0,.5,130,44,.7)}),
  roar:()=>smp(1.6,a=>{growl(a,0,1.45,150,62,1.1,{f:760,am:26,at:2600,r:1.8,n:.9});growl(a,.04,1.35,75,40,.8,{f:300,am:19,at:4000,r:1.8});boom(a,0,.8,110,34,.6)}),
 };
+// They are worked out in a worker of their own right after the start, so nothing stutters (some take a tenth of a second on a phone).
+// Its program is the functions above, written out. Without a worker the page does it itself, one sound at a time.
+const soundSrc=()=>`const SR=${SR};let nzs=9,HORN=null;`+Object.entries({mix,smp,nz,tone,hiss,bar,iron,bell,growl,hornTable,horn_,boom,rubble,glass,zap}).map(([k,f])=>`const ${k}=${f};`).join('\n')+`const SND={${Object.entries(SND).map(([k,f])=>k+':'+f).join(',')}};for(const k in SND){const a=SND[k]();postMessage({k,a},[a.buffer])}postMessage({end:1})`;
+const toBuf=k=>{const a=AU.raw[k],b=AU.ctx.createBuffer(1,a.length,SR);b.copyToChannel(a,0);AU.buf[k]=b;delete AU.raw[k]},gotSound=(k,a)=>{if(AU.buf[k])return;AU.raw[k]=a;if(AU.ctx)toBuf(k)};
+function brew(){if(AU.brewing||!DOM)return;AU.brewing=1;const slow=()=>{const ks=Object.keys(SND).filter(k=>!AU.buf[k]&&!AU.raw[k]),step=()=>{const k=ks.shift();if(!k)return;gotSound(k,SND[k]());setTimeout(step,30)};step()};
+  try{const u=URL.createObjectURL(new Blob([soundSrc()],{type:'text/javascript'})),w=new Worker(u);w.onmessage=e=>{const m=e.data;if(m.end){w.terminate();URL.revokeObjectURL(u);return}gotSound(m.k,m.a)};w.onerror=()=>{w.terminate();slow()}}catch(e){slow()}}
 function audioOn(){if(!DOM)return;if(!AU.ctx){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=AU.ctx=new C();AU.master=c.createGain();AU.comp=c.createDynamicsCompressor();AU.comp.threshold.value=-12;AU.comp.ratio.value=5;AU.master.connect(AU.comp);AU.comp.connect(c.destination);AU.sfx=c.createGain();AU.sfx.connect(AU.master);AU.mus=c.createGain();AU.mus.connect(AU.master);volumes();
-      const ks=Object.keys(SND);let i=0;const step=()=>{const t=performance.now();while(i<ks.length&&performance.now()-t<7){const a=SND[ks[i]](),b=c.createBuffer(1,a.length,SR);b.copyToChannel(a,0);AU.buf[ks[i]]=b;i++}if(i<ks.length)setTimeout(step,12)};step()}catch(e){AU.ctx=null;return}}
+      Object.keys(AU.raw).forEach(toBuf);brew()}catch(e){AU.ctx=null;return}}
   if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});AU.on=true;if(AU.want)music(AU.want)}
 function volumes(){if(!AU.ctx)return;AU.sfx.gain.value=(SET.sfx??.8)*.8;AU.mus.gain.value=(SET.mus??.6)*.95}
 const LASTS={};
