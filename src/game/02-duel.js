@@ -201,7 +201,7 @@ function slam(D,ev){
   return finish();
   function finish(){D.twice=null;D.fog=null;for(const S of A){S.tool.forEach((t,l)=>{if(t){S.scrap.push(t);S.tool[l]=null}});for(const c of S.row)if(c){c.age++;c.fresh=0;c.mix=[];c.st={}}}return D}
 }
-const snap=c=>c&&({id:c.id,parts:c.parts.slice(),pow:c.pow,tr:c.tr.slice(),fam:c.fam,fresh:c.fresh,age:c.age,wear:c.wear,name:c.name,sprout:c.sprout,copy:c.copy,lamb:c.lamb,big:c.big,hatched:c.hatched,egg:c.egg,beast:c.beast});
+const snap=c=>c&&({id:c.id,parts:c.parts.slice(),pow:c.pow,tr:c.tr.slice(),fam:c.fam,fresh:c.fresh,age:c.age,wear:c.wear,name:c.name,sprout:c.sprout,copy:c.copy,lamb:c.lamb,big:c.big,hatched:c.hatched,egg:c.egg,beast:c.beast,body:c.body,head:c.head});
 // Boss rules. The boss is always side 1
 const SMALL=500;
 const RULES={

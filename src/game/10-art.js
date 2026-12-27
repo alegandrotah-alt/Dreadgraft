@@ -20,7 +20,7 @@ function drawNum(x,t,cx,cy,h,col,align){t=String(t);const k=h/(NUMH*NUMC),w=numW
 // Up to three workers share the pictures that are asked for; what somebody is waiting for goes first, and standing still before moving.
 const FUSE={map:new Map(),wks:[],q:[],src:null,max:1,ok:null,N:256,seq:1};
 // the player's binder is 'me', or 'me:moss' when it burns in another light
-const mePart=()=>META&&META.me.col?'me:'+META.me.col:'me',isMe=k=>k==='me'||k.startsWith('me:'),MECOL={gold:'#ffc23a'},meCol=k=>{const c=k.split(':')[1];return c?MECOL[c]||FAMS[c].col:'#58b4ff'};
+const mePart=()=>META&&META.me.col?'me:'+META.me.col:'me',isMe=k=>k==='me'||k.startsWith('me:'),MECOL={gold:'#ffc23a',bone:'#f3f0ff'},meCol=k=>{const c=k.split(':')[1];return c?MECOL[c]||FAMS[c].col:'#58b4ff'};
 const partSpec=k=>({k});
 const figKey=(parts,wear,tokens)=>parts.join('+')+((wear&&wear.length)?'|'+wear.join():'')+((tokens&&tokens.length)?'#'+tokens.join():'');
 function bootWorker(){if(!DOM||FUSE.src||FUSE.ok===false)return;try{if(!FORGE_SRC||typeof WebAssembly==='undefined'){FUSE.ok=false;return}
@@ -77,4 +77,4 @@ function drawThumb(c,k,x,y,h){const i=(GFX.thumbs||[]).indexOf(k),im=img('thumbs
 // lighter and darker versions of a colour
 const hexRGB=h=>h.length<6?[1,2,3].map(i=>parseInt(h[i]+h[i],16)):[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toHex=a=>'#'+a.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
 const blend=(a,b,t)=>{const A=hexRGB(a),B=hexRGB(b);return toHex(A.map((v,i)=>mix(v,B[i],t)))};
-const partCol=k=>{const f=CR[k]?CR[k].f:'stone';return FAMS[f].col};
+const partCol=k=>{if(k==='egg')return'#ff8a3a';const f=CR[k]?CR[k].f:'stone';return FAMS[f].col};

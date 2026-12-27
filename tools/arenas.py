@@ -45,7 +45,7 @@ def spike(I,x,y,w,h):I.poly([(x-w/2,y),(x,y-h),(x+w/2,y)])
 def gothic(I,x,y,w,h,R,lit=None):
     I.poly([(x-w/2,y),(x-w/2,y-h*.62),(x+w/2,y-h*.62),(x+w/2,y)]);spike(I,x,y-h*.61,w*1.08,h*.40)
     for s in(-1,1):I.poly([(x+s*w*.5,y),(x+s*w*.80,y),(x+s*w*.66,y-h*.30),(x+s*w*.5,y-h*.46)]);I.line((x+s*w*.5,y-h*.55),(x+s*w*.5,y-h*.62),w*.16);spike(I,x+s*w*.5,y-h*.62,w*.17,h*.20);spike(I,x+s*w*.73,y-h*.28,w*.12,h*.15)
-    I.line((x,y-h*.98),(x,y-h*1.10),w*.05,w*.02);I.line((x-w*.08,y-h*1.05),(x+w*.08,y-h*1.05),w*.03)
+    I.line((x,y-h*.98),(x,y-h*1.10),w*.05,w*.02) # a plain needle: with a bar across it, it was a church's cross
     if lit:
         for i in range(2):
             for j in range(3):

@@ -2,7 +2,7 @@
 // Nobody sits opposite, so nothing is hidden: what the beast does follows from one rule and from what you lay.
 // D.tb.h says which hunt it is: k the kind, m the creature, and the numbers that kind needs (H_ makes them). In a lair it holds three kinds (ph), one for each third of the core.
 // Kinds that count (cnt) have a core nothing can hurt (md.none): only what the hunt is about takes anything off it, u at a time.
-const BIGM={},hq=D=>{const h=D.tb.h;return h.ph?h.ph[D.tb.face||0]:h},powAt=(D,l)=>{const c=D.side[0].row[l];return c&&!c.st.wait?c.pow:0};
+const hq=D=>{const h=D.tb.h;return h.ph?h.ph[D.tb.face||0]:h},powAt=(D,l)=>{const c=D.side[0].row[l];return c&&!c.st.wait?c.pow:0};
 // something of the beast's steps onto one of its altars
 function hput(D,say,l,parts,pow,o={}){const n={id:uid(),parts:parts.slice(),cards:[],pow:o.raw?pow:Math.max(50,Math.round(pow/50)*50),tr:o.tr||[],fam:CR[parts[0]]?CR[parts[0]].f:hq(D)&&CR[hq(D).m]?CR[hq(D).m].f:'gloom',age:0,fresh:1,mix:[],amber:0,st:{},sprout:1,beast:1};if(o.x)Object.assign(n,o.x);D.side[1].row[l]=n;if(say)say('spawn',{s:1,l,cr:snap(n)});return n}
 const evSay=ev=>ev?(t,o)=>ev.push({t,...o}):null,gone=(D,say,l)=>{const c=D.side[1].row[l];if(!c)return;D.side[1].row[l]=null;if(say)say('leave',{s:1,l,id:c.id,q:1})};
@@ -35,7 +35,7 @@ const HK={
  mirror:{n:'The echo',g:()=>'Break its core.',d:h=>`Whatever stood on your altars in the last slam, it sends against you in this one: same lanes, same skills${h.z?`, ${Math.round(h.z*100)}% stronger`:', same power'}.`,f:'shows you yourself',tip:'You meet your own last round. After a big one, lay something that beats it, not something bigger than it.',
   start(D,say,h){const T=D.tb,I=T.img;for(let l=0;l<3;l++)gone(D,say,l);if(I)for(let l=0;l<3;l++)if(I[l])hput(D,say,l,I[l].parts,h.z?down50(I[l].pow*(1+h.z)):I[l].pow,{raw:1,tr:I[l].tr.slice(),x:{fam:I[l].fam,echo:1}})},
   up(X){X.T.img=X.A[0].row.map(c=>c&&{parts:c.parts.slice(),pow:c.pow,tr:c.tr.slice(),fam:c.fam})}},
- maw:{n:'The maw',cnt:1,g:h=>`Feed it ${th0(h.n)} power.`,d:h=>`Its mouth lies in one lane. At the end of the round it swallows what you’ve laid there, and only that counts. Finds it nothing, it bites your core for ${th0(h.b)}. Its feelers strike in the two other lanes.`,f:'opens its mouth',tip:'Lay your biggest before the mouth, and somebody small before the feelers. What hurts others when it dies is worth feeding.',
+ maw:{n:'The maw',cnt:1,g:h=>`Feed it ${th0(h.n)} power.`,d:h=>`Its mouth lies in one lane. At the end of the round it swallows what you’ve laid there, and only that counts. Finds it nothing, it bites your core for ${th0(h.b)}. Its young strike in the two other lanes.`,f:'opens its mouth',tip:'Lay your biggest before the mouth, and somebody small before its young. What hurts others when it dies is worth feeding.',
   start(D,say,h){const T=D.tb;T.mouth=otherLane(D,T.mouth!=null?[T.mouth]:[]);gone(D,say,T.mouth);for(let l=0;l<3;l++)if(l!==T.mouth&&!D.side[1].row[l])hput(D,say,l,[h.m],h.p+(h.g||0)*(D.round-1))},
   end(X,h){const l=X.T.mouth,c=X.A[0].row[l];if(l==null)return;if(!c||c.st.wait){X.say('gulp',{l,n:0});X.pot(0,h.b,'hit',{s:1,l});return}const n=c.pow;X.say('gulp',{l,n,id:c.id});X.splat(0,l,1,'rule');if(X.D.over!=null)return;if(X.A[1].md.none)X.count(n);else X.count(down50(n/2))}},
  skin:{n:'The changeling',g:()=>'Break its core.',d:h=>`At the end of every round your biggest creature goes over to its side${h.z?` and gains ${h.z} there`:''}.`,f:'takes your biggest',tip:'It takes whatever is biggest. Three of the same size cost you less than one giant, and something that burns out is a fine present.',
@@ -50,6 +50,8 @@ for(const k in HK){const B=HK[k];RULES['h_'+k]={n:B.n,town:1,hunt:k,d:'',start:(
 // what lives in a lair has three ways to fight, one for each third of its core
 RULES.lair={n:'Three faces',town:1,hunt:'lair',d:'',start:(D,ev)=>{const T=D.tb,f=Math.min(T.h.ph.length-1,D.side[1].cr||0),say=evSay(ev);if(T.face!==f){const was=T.face;T.face=f;for(const k of['only','weak','at','nx','mouth','laid','fist','img'])T[k]=null;if(was!=null&&say)say('face',{n:f,k:T.h.ph[f].k})}const h=hq(D);if(HK[h.k].start)HK[h.k].start(D,say,h)},
  up:X=>{const h=hq(X.D),B=HK[h.k];if(B.up)B.up(X,h);if(h.k!=='nest')HK.nest.up(X)},end:X=>{const h=hq(X.D),B=HK[h.k];if(B.end)B.end(X,h);if(h.k!=='nest'&&X.D.over==null)hatchAll(X)},slain:(X,s,l,c)=>{const h=hq(X.D);if(s===1&&HK[h.k].slain)HK[h.k].slain(X,l,c,h)}};
+// the words of a rule: a hunt's own depend on its numbers
+const huntGoal=h=>h.ph?'Break its core.':HK[h.k].g(h),ruleN=(k,T)=>RULES[k].hunt&&T&&T.h?huntGoal(T.h):RULES[k].n,ruleD=(k,T)=>RULES[k].hunt&&T&&T.h?huntText(T.h):RULES[k].d;
 const huntText=h=>h.ph?`At first it ${HK[h.ph[0].k].f}. When its core cracks it ${HK[h.ph[1].k].f}. At the end it ${HK[h.ph[2].k].f}.`:HK[h.k].d(h);
 
 // ---------- what lives where ----------
@@ -122,11 +124,11 @@ const wayT=k=>WK_.indexOf(k);
 function huntOf(k,i,a){const w=WILD[k].h[i];return{id:k+'.h'+i,k,i,kind:w[0],m:w[1],n:w[2],hi:w[3],win:w[4],lose:w[5],h:H_(w[0],w[1],wayT(k),a?1:0,w[6]),a:a?1:0}}
 const HU={swarm:600,nest:700,stand:1000,maw:1};
 // the options of the duel. o: deck, w and how thick your core is
-function huntDuel(q,o){const h={...q.h},B=HK[q.kind],u=HU[q.kind],hp=u?h.n*u:h.hp;if(u&&u>1)h.u=u;return{rival:null,who:{parts:[q.m]},potOf:o.pot||'me',name:q.n,mode:'hunt',open:1,wid:q.id,wa:q.a,unit:u||0,last:h.r||0,a:{deck:o.deck,pot:o.me||HME,md:{},w:o.w},b:{deck:[],pot:hp,md:{hand:-9,none:u?1:0}},tiles:[null,null,null],rules:['h_'+q.kind],tb:{h},lv:0,look:q.k,hi:q.hi,big:q.kind==='brute'||q.kind==='maw'?1:0}}
-// a lair: the apex itself and, at first, whatever it can call
+function huntDuel(q,o){const h={...q.h},B=HK[q.kind],u=HU[q.kind],hp=u?h.n*u:h.hp;if(u&&u>1)h.u=u;return{rival:null,who:{parts:[q.m]},potOf:'w_'+CR[q.m].f,name:q.n,mode:'hunt',open:1,wid:q.id,wa:q.a,unit:u||0,last:h.r||0,a:{deck:o.deck,pot:o.me||HME,md:{},w:o.w},b:{deck:[],pot:hp,md:{hand:-9,none:u?1:0}},tiles:[null,null,null],rules:['h_'+q.kind],tb:{h},lv:0,look:q.k,hi:q.hi,big:q.kind==='brute'||q.kind==='maw'?1:0,gcol:FAMS[CR[q.m].f].col}}
+// a lair: the apex itself and, at first, whatever it can call. hard: what tools/hunts.js --lairs asked for, so a careless bot loses one in ten and the first ones aren't a walk either
 const LAIR=(t,k,i)=>({swarm:{p:1000+80*t,g:50},nest:{n:4,p:700+60*t,g:50,c:1600+140*t},stalk:{p:1200+120*t,g:100},brute:{q:.30+.03*i},prey:{p:1000+120*t,g:50},mirror:{z:.3},maw:{p:800+60*t,g:50,b:1400},skin:{p:1300+100*t,z:250}})[k];
-function lairOf(k){const w=WILD[k].l,t=wayT(k),kids=WILD[k].h.map(q=>q[1]);return{id:k+'.l',k,m:w[0],n:w[2],hi:w[3],win:w[4],lose:w[5],hp:r50(14000+1000*t),h:{ph:w[1].map((f,i)=>{const h={k:f,m:['swarm','nest','maw','prey','skin'].includes(f)?kids[i%3]:w[0],...LAIR(t,f,i)};for(const q of['p','c'])if(h[q])h[q]=r50(h[q]);if(f==='stalk'||f==='brute')h.b=[w[0]];return h})}}}
-function lairDuel(q,o){return{rival:null,who:{parts:[q.m]},potOf:o.pot||'me',name:q.n,mode:'lair',open:1,wid:q.id,big:1,boss:1,a:{deck:o.deck,pot:o.me||LME,md:{},w:o.w},b:{deck:[],pot:q.hp,md:{hand:-9}},tiles:[null,null,null],rules:['lair'],tb:{h:q.h},lv:0,look:q.k,hi:q.hi,gcol:FAMS[CR[q.m].f].col}}
+function lairOf(k){const w=WILD[k].l,t=wayT(k),hard=1.36-.016*t,kids=WILD[k].h.map(q=>q[1]);return{id:k+'.l',k,m:w[0],n:w[2],hi:w[3],win:w[4],lose:w[5],hp:r50((14000+1000*t)*(1+(hard-1)*.5)),h:{ph:w[1].map((f,i)=>{const h={k:f,m:['swarm','nest','maw','prey','skin'].includes(f)?kids[i%3]:w[0],...LAIR(t,f,i)};for(const q of['p','c'])if(h[q])h[q]=r50(h[q]*hard);if(h.q)h.q=Math.round(h.q*hard*100)/100;if(f==='stalk'||f==='brute')h.b=[w[0]];return h})}}}
+function lairDuel(q,o){return{rival:null,who:{parts:[q.m]},potOf:'w_'+CR[q.m].f,name:q.n,mode:'lair',open:1,wid:q.id,big:1,boss:1,a:{deck:o.deck,pot:o.me||LME,md:{},w:o.w},b:{deck:[],pot:q.hp,md:{hand:-9}},tiles:[null,null,null],rules:['lair'],tb:{h:q.h},lv:0,look:q.k,hi:q.hi,gcol:FAMS[CR[q.m].f].col}}
 // a horror somebody forged long ago, better than you could: it lies in the vault, and you see it through the bars
 const vaultOf=k=>{const w=WILD[k].v,m=w[1];return{id:k+'.v',k,n:w[0],line:w[2],c:{m:m.slice(),p:Math.round(partsPow(m)*.85/50)*50,name:w[0]}}};
 // ---------- how far you are beside the road ----------
@@ -136,4 +138,6 @@ const huntsOn=()=>!!META.beat.mossbeard,LAIRCLAWS=3,wayFrom=(k,id)=>wayRoads(k).
 const roomI=k=>ROOMS.findIndex(R=>R.k===k);
 // what stands in the way of a place, or '' when you can go there
 function wayShut(k,id){const R=ROOMS[roomI(k)],f=wayFrom(k,id);if(!huntsOn())return'Beat '+RIVALS.mossbeard.n+' first.';if(!roomOpen(roomI(k)))return'The gate to '+R.n+' is shut.';if(f[0]==='r'&&!META.beat[R.r[+f[1]]])return'Beat '+RIVALS[R.r[+f[1]]].n+' first.';if(f[0]==='h'&&!wayDid(k+'.'+f))return'Finish '+WILD[k].h[+f[1]][2]+' first.';if(id==='l'&&claws(k)<LAIRCLAWS)return`It takes ${LAIRCLAWS} claws from ${R.n}. You have ${claws(k)}.`;return''}
+// what claws open, one after the other
+const CMILES=[[12,'six relics fit into a deck'],[30,'a deck bears two apexes'],[50,'forging costs half as much'],[72,'your binder can burn white']];
 const wayLeft=k=>5-[0,1,2].filter(i=>wayDid(k+'.h'+i)).length-(wayDid(k+'.v')?1:0)-(wayDid(k+'.l')?1:0);

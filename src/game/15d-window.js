@@ -4,8 +4,6 @@ const visWon=i=>!!(tonight().w>>i&1),visN=()=>[0,1,2].filter(visWon).length;
 // who looks in through the window at home: the first one you haven't beaten, or all done and somebody wants to stay
 const atWindow=()=>{if(!visOn())return null;const q=tonight();if(q.st)return null;const i=[0,1,2].find(i=>!visWon(i));return visitors(q.d)[i==null?q.d%3:i]};
 const anA=n=>(/^[aeiou]/i.test(n)?'an ':'a ')+n;
-// the first room of the studio is the window
-function windowRoom(){if(!visOn())return'';const q=tonight(),n=visN();return`<section class="pap room win" id="roomw"><div class="rh"><h2>At the gate</h2><span class="cnt">${n}/3</span></div><p>${q.st?'The gate is quiet. Three others come tomorrow.':n===3?'You broke all three cores. One of them will serve you.':'Three hunters a night. Each leaves you a creature you can’t find anywhere else. Beat all three and one of them serves you for good.'}</p><div class="rvs r3">${visitors(q.d).map(v=>`<button class="rvb vis ${visWon(v.i)?'done':''}" data-a="visit" data-x="${v.i}">${fg(v.look,84,{wear:v.wear,live:1})}<span>${esc(v.full)}</span><em>${VTIME[v.i]}</em>${visWon(v.i)?`<i class="tick">${ic('ok')}</i>`:''}</button>`).join('')}</div>${n===3&&!q.st?`<div class="brow">${btn('Who will serve?','vstay','gold')}</div>`:''}</section>`}
 ACT.knock=()=>{V.toWin=1;screen('map')};
 ACT.visit=i=>{deckBack();visitSheet(+i)};
 ACT.vfill=i=>{const v=visitors(tonight().d)[+i];dareDeck(v.rule);visitSheet(+i)};

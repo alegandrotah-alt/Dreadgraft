@@ -1,4 +1,4 @@
-# Composes and renders the music of Dreadgraft: python3 tools/music.py [menu duel0 duel1 boss town]
+# Composes and renders the music of Dreadgraft: python3 tools/music.py [menu duel0 duel1 boss town wild iron high hunt lair]
 # Every instrument is worked out here (low strings, choir, brass, distorted guitars, machines, war drums, bells); nothing is sampled. Writes www/music/*.mp3 and loops.json
 import numpy as np, json, subprocess, sys, os, re, zlib
 from scipy.signal import lfilter, butter, sosfilt
@@ -99,10 +99,15 @@ def inst(k,m,d,v):
     elif k=='crash':n=int(2.6*SR);a=np.arange(n)/SR;y=hp(noise(n),3200)*np.exp(-a/.75)*np.minimum(a/.002,1)
     elif k=='rise':n=int(d*SR);u=np.arange(n)/n;y=sweep(noise(n)[::-1],5200,300,d/3)[::-1]*u**2.4+.35*saw(np.geomspace(60,240,n),u*d)*u**3;y=fade(y,.01,.01)
     elif k=='boom':t=T(2.4);p=2*np.pi*np.cumsum(38+70*np.exp(-t/.05))/SR;y=drive(np.sin(p)*1.4,2)*np.exp(-t/.60)+.25*lp(noise(len(t)),600)*np.exp(-t/.10);y=fade(y,.001,.2)
+    elif k=='lute':t=T(min(2.2,d+1.1));y=pluck(f,1.9,3300+1800*v,len(t)/SR+.01,.22)[:len(t)]+.45*pluck(f*2**(3/1200),1.5,2400,len(t)/SR+.01,.31)[:len(t)];y=y+.35*bp(y,180,420,1);y[:260]+=.10*bp(noise(260),900,3600)*np.exp(-np.arange(260)/60);y=fade(y*np.where(t>d+.7,np.exp(-(t-d-.7)/.12),1),.0008,.05)
+    elif k=='flute':
+        t=T(d+.22);vb=f*2**((16*np.sin(2*np.pi*4.7*t)*np.clip((t-.35)/.5,0,1)-45*np.exp(-t/.035))/1200);ph=2*np.pi*np.cumsum(vb)/SR;e=ad(t,d*.94,.07,.22)*(1+.08*np.sin(2*np.pi*4.7*t));y=(np.sin(ph)+.34*np.sin(2*ph+.4)+.16*np.sin(3*ph+1)+.05*np.sin(4*ph))*e+.16*bp(noise(len(t)),f*.8,f*3.2,1)*e*(1+1.6*np.exp(-t/.05));y=fade(y,.004,.04)
+    elif k=='glass':y=modal(f,[1,2.0,2.76,4.07,5.4],[1,.30,.42,.16*v,.10*v],[1.5,.9,.6,.35,.22],2.6);t=T(2.6);y=fade(y*np.clip(t/.006,0,1),.001,.25)
     else:raise KeyError(k)
     y=y/max(1e-9,np.abs(y).max());CACHE[key]=y;return y
 # loudness, place (-1 left, 1 right) and echo of each instrument
 MIX=dict(drone=(.20,0,.20),choir=(.15,0,.55),str=(.26,-.20,.26),strl=(.13,.18,.40),brass=(.26,.10,.34),braam=(.42,0,.40),chug=(.46,0,.06),gtr=(.20,0,.14),sbass=(.36,0,.05),reese=(.30,0,.08),arp=(.16,.25,.34),lead=(.17,-.05,.36),piano=(.30,-.10,.42),bell=(.20,.12,.60),
+ lute=(.27,-.22,.34),flute=(.15,.10,.52),glass=(.12,.22,.72),
  kick=(.50,0,.05),mkick=(.40,0,.05),snare=(.36,.04,.22),tai=(.46,-.10,.32),hat=(.058,.28,.06),ohat=(.058,.28,.10),tick=(.08,-.35,.22),clang=(.13,.32,.45),crash=(.09,.15,.35),rise=(.16,0,.30),boom=(.50,0,.30))
 class Song:
     def __init__(s,bpm,bars,swing=0,hum=.005):s.b=60/bpm;s.bars=bars;s.sw=swing;s.n=int(round(bars*4*s.b*SR));s.L=np.zeros(s.n);s.Rr=np.zeros(s.n);s.W=np.zeros(s.n);s.hum=hum;s.r=np.random.default_rng(3)
@@ -313,7 +318,124 @@ def town(): # the last city: neon in the ash
     s.line('brass',0,ma,.6,-1,.9);s.line('lead',8,mb,.8);s.line('brass',8,mb,.55,-1,.7);s.line('lead',16,ma,.85);s.line('strl',16,ma,.7,1,1.2);s.line('brass',16,ma,.6,-1,.8)
     return s.render('town',1.05,1.5,-18.8)
 
+def wild(): # the road through the old wood: plucked strings, a flute, somebody walking
+    A=bars('Dm Dm G G Bb C Dm Dm');B=bars('F C Gm Dm Bb F C A7');ch=A+B+A;s=Song(88,24,.02,.008)
+    ma='D4:1 F4:.5 G4:.5 A4:2 | A4:1 C5:.5 B4:.5 A4:2 | B4:1 D5:1 G4:2 | B4:1.5 A4:.5 G4:2 | F4:1 D4:1 Bb4:2 | G4:1 E4:1 C5:2 | A4:1 F4:.5 E4:.5 D4:2 | D4:3 r:1'
+    mb='C5:1 A4:1 F5:2 | E5:1.5 D5:.5 C5:2 | D5:1 Bb4:1 G4:2 | A4:1 F4:1 D5:2 | D5:1 F5:1 Bb4:2 | C5:1 A4:1 F4:2 | G4:1 A4:.5 Bb4:.5 C5:2 | A4:2 C#5:2'
+    check('wild A',ma,A);check('wild B',mb,B)
+    for b in range(24):
+        sec=b//8;c=at(ch,b,0);r=root(c,38);v=voice(c,50,5)
+        if b%2==0:s.hit('drone',b*4,'D2' if sec!=1 else(r-12 if r>43 else r),8,.6,g=.8)
+        # the hand goes up and comes back, never quite the same way
+        P=[(0,0),(.5,2),(1,3),(1.5,1),(2,4),(2.5,2),(3,3),(3.5,1)] if b%2==0 else [(0,0),(.5,2),(1,4),(1.75,3),(2,1),(2.5,3),(3,2),(3.25,3),(3.5,1)]
+        for t,k in P:s.hit('lute',b*4+t,v[k],.8,.80 if t==0 else .50+.12*(t==2),g=.85)
+        s.hit('lute',b*4,r-12 if r>43 else r,2.5,.8);
+        if b%2:s.hit('lute',b*4+2.5,r,1,.55)
+        s.hit('tai',b*4,'D2',1,.55 if sec else .40);s.hit('tai',b*4+2,'A2',1,.26)
+        if sec:s.hit('tai',b*4+1.5,'D2',1,.30);s.hit('tai',b*4+3.5,'F2',1,.34);s.hit('tick',b*4+1,0,1,.45);s.hit('tick',b*4+3,0,1,.5)
+        if sec==1 or b>=20:
+            for m in voice(c,55,3):s.hit('choir',b*4,m,4.05,.6,g=.75)
+        if b%4==3:s.hit('bell',b*4+2,r+24 if r<44 else r+12,2,.32)
+    s.line('flute',2,'r:3 A4:1 | G4:1 B4:1 D5:2 | F5:2 D5:2 | E5:2 C5:2 | D5:4 | r:4',.6,0,.9);s.line('strl',8,mb,.7,0,1.3);s.line('flute',8,mb,.75,0,1.0);s.line('flute',16,ma,.85,1,1.15);s.line('strl',16,ma,.6,0,1.1);s.line('brass',16,ma,.35,-1,.55)
+    s.hit('rise',28,0,4,.4);s.hit('boom',32,0,1,.5);s.hit('boom',64,0,1,.45)
+    return s.render('wild',1.05,1.6,-19.5)
+
+def iron(): # the road past furnaces and walls: anvils, chains, low brass
+    A=bars('Fm Fm Db Eb Fm Ab Db C');B=bars('Bbm Fm Gb Db Bbm Ab Gb C');ch=A+B+A;s=Song(100,24,0,.005)
+    ma='F4:2 Ab4:1 G4:1 | F4:3 C4:1 | Db4:1 F4:1 Ab4:2 | G4:2 Bb4:2 | C5:2 Ab4:1 F4:1 | Eb4:1 C4:1 Ab4:2 | Ab4:2 F4:1 Db4:1 | E4:2 G4:2'
+    mb='Db5:2 F5:2 | C5:3 Ab4:1 | Bb4:2 Gb4:2 | Ab4:1 Db5:1 F5:2 | F5:2 Db5:1 Bb4:1 | C5:2 Eb5:2 | Db5:2 Bb4:2 | G4:1 C5:1 E5:2'
+    check('iron A',ma,A);check('iron B',mb,B)
+    for b in range(24):
+        sec=b//8;c=at(ch,b,0);r=root(c,29);th=chord(c)[1][1];ff=fifth(c)
+        for t,n,g in((0,0,1),(.75,0,.6),(1.5,ff,.7),(2,0,.9),(2.75,12,.55),(3.5,th,.6)):s.hit('sbass',b*4+t,r+n,.45,g,g=.72)
+        s.hit('reese',b*4,r,3.8,.55,g=.7)
+        # a hammer, a second one that answers, and the chain
+        s.hit('clang',b*4+1,'F5' if b%2==0 else 'C5',1,.62);s.hit('clang',b*4+3,'C5' if b%4<2 else 'Ab4',1,.55)
+        if b%2:s.hit('clang',b*4+3.5,'F5',1,.34)
+        for t in(.5,1.25,1.5,2.5,3.25):s.hit('tick',b*4+t,0,1,.5)
+        s.hit('tai',b*4,'C2',1,.9);s.hit('tai',b*4+2,'C2',1,.6);s.hit('tai',b*4+2.75,'F2',1,.45)
+        if sec:
+            s.hit('kick',b*4,0,1,.7);s.hit('snare',b*4+3,0,1,.42)
+            for i in range(16):s.hit('str',b*4+i*.25,(r+24)+(0 if i%4 else 12 if i==8 else 0)+(th if i in(6,7) else 0),.25,.62 if i%4==0 else .38,-.3 if i%2 else -.1,.85)
+        if sec==1 or b>=20:
+            for m in voice(c,53,3):s.hit('choir',b*4,m,4,.55,g=.75)
+        if b%8==0:s.hit('boom',b*4,0,1,.7);s.hit('crash',b*4,0,1,.45)
+        if b%8==7:
+            for i in range(6):s.hit('tai',b*4+2.5+i*.25,['C2','F2'][i%2],1,.4+.07*i)
+    s.hit('rise',28,0,4,.6);s.hit('rise',60,0,4,.6);s.hit('braam',32,'Bb1',1,.55,g=.8);s.hit('braam',64,'F1',1,.6,g=.8)
+    s.line('brass',0,ma,.55,-1,.85);s.line('brass',8,mb,.7,-1,.95);s.line('strl',8,mb,.75,0,1.3);s.line('brass',16,ma,.85,0,.9);s.line('brass',16,ma,.7,-1,.85);s.line('strl',16,ma,.7,1,1.0)
+    return s.render('iron',.95,1.4,-19)
+
+def high(): # the road up: glass, a choir that holds its breath, a heartbeat
+    A=bars('C#m C#m A A F#m F#m G#7 G#7');B=bars('E B A E F#m A G#7 G#7');ch=A+B;s=Song(66,16,0,.012)
+    ma='C#5:3 E5:1 | E5:2 C#5:2 | A4:2 C#5:2 | E5:4 | F#5:2 A5:2 | C#5:4 | D#5:2 F#5:2 | C5:2 G#4:2'
+    mb='B4:2 E5:2 | F#5:3 D#5:1 | E5:2 C#5:2 | B4:4 | A4:1 C#5:1 F#5:2 | E5:2 C#5:2 | D#5:2 C5:2 | G#4:4'
+    check('high A',ma,A);check('high B',mb,B)
+    for b in range(16):
+        sec=b//8;c=at(ch,b,0);r=root(c,37);v=voice(c,69,5)
+        if b%2==0:s.hit('drone',b*4,r-12 if r>43 else r,8,.65);s.hit('bell',b*4,r+12,2,.42)
+        for i in range(8):s.hit('glass',b*4+i*.5,v[[0,2,4,1,3,2,4,3][i]]+(12 if(i*3+b)%7==0 else 0),1,.62 if i==0 else .34+.10*(i%2==0),-.5+.14*((i*3)%8),1)
+        if sec:
+            for i in range(8):s.hit('glass',b*4+i*.5+.25,v[[4,1,3,0,2,4,1,2][i]],1,.26,.5-.14*((i*3)%8),.8)
+        for m in voice(c,56,4):s.hit('choir',b*4,m,4.1,.55 if not sec else .75,g=.95)
+        s.hit('tai',b*4,'C#2',1,.50);s.hit('tai',b*4+.42,'C#2',1,.30)
+        if sec:s.hit('tai',b*4+2,'C#2',1,.42);s.hit('tai',b*4+2.42,'C#2',1,.26);s.hit('strl',b*4,voice(c,49)[0],4,.5,g=.9);s.hit('strl',b*4,voice(c,49)[2],4,.5,g=.8)
+    s.line('strl',2,'r:2 E5:2 | E5:2 A4:2 | A4:2 F#4:2 | C#5:4 | D#5:4 | C5:3 r:1',.5,0,.9);s.line('strl',8,mb,.8,0,1.5);s.line('choir',8,mb,.7,0,.7)
+    s.hit('rise',28,0,4,.5);s.hit('boom',32,0,1,.6);s.hit('boom',0,0,1,.4);s.hit('braam',32,'E2',1,.4,g=.45)
+    return s.render('high',1.2,2.1,-20)
+
+def hunt(): # drums in the dark, three and three and two
+    A=bars('Dm Dm Eb Dm Dm Dm Eb C');B=bars('Gm Gm Eb F Gm Gm A7 A7');ch=A+A+B+A;s=Song(142,32,0,.004)
+    ma='D4:1.5 A4:1.5 G4:1 | F4:1.5 E4:.5 D4:2 | Eb4:1.5 Bb4:1.5 G4:1 | A4:1 F4:1 D4:2 | D5:1.5 C5:.5 A4:2 | F4:1 G4:1 A4:2 | Bb4:1.5 G4:.5 Eb4:2 | E4:1 G4:1 C5:2'
+    mb='G4:1 Bb4:1 D5:2 | D5:1.5 C5:.5 Bb4:2 | Bb4:1 Eb5:1 G5:2 | F5:1.5 E5:.5 C5:2 | D5:1 G5:1 Bb5:2 | Bb5:1.5 A5:.5 D5:2 | C#5:2 E5:2 | A5:1 G5:1 E5:2'
+    check('hunt A',ma,A);check('hunt B',mb,B)
+    for b in range(32):
+        sec=b//8;c=at(ch,b,0);r=root(c,38);th=chord(c)[1][1];ff=fifth(c);v=voice(c,62,4)
+        for t,m,g in((0,'D2',1),(1.5,'D2',.85),(3,'F2',.75),(.75,'A2',.35),(2.25,'A2',.38),(3.5,'A2',.45)):s.hit('tai',b*4+t,m,1,g*(1 if sec or b>1 else .8))
+        if b%2:
+            for t in(2,2.5,2.75):s.hit('tai',b*4+t,'D3',1,.42)
+        for t in(0,1.5,3):s.hit('tick',b*4+t+.5,0,1,.6);s.hit('sbass',b*4+t,r-12 if r>40 else r,.6,.85,g=.66)
+        pat=[0,0,12,0,0,ff,0,0,12,0,ff,0,0,12,th,ff]
+        if sec or b>=4:
+            for i in range(16):s.hit('str',b*4+i*.25,r+pat[i],.25,.92 if i in(0,6,12) else .48,-.28 if i%2 else -.10,.95)
+        for i,(t,k) in enumerate(((0,0),(.5,2),(1,1),(1.5,3),(2,2),(2.5,1),(3,3),(3.5,2))):s.hit('lute',b*4+t,v[k]+(0 if sec!=2 else 12),.4,.72 if t in(0,1.5,3) else .42,.30,.62)
+        if sec:
+            s.hit('kick',b*4,0,1,.8);s.hit('kick',b*4+1.5,0,1,.6);s.hit('snare',b*4+3,0,1,.5)
+            if sec==3:s.hit('kick',b*4+3,0,1,.6);s.hit('snare',b*4+1,0,1,.4)
+        if sec>=2:
+            for m in voice(c,55,3):s.hit('choir',b*4,m,4 if sec==2 else 1.4,.65,g=.85)
+            if sec==3:
+                for m in voice(c,55,3):s.hit('choir',b*4+1.5,m,1.4,.55,g=.75)
+        if b%8==0:s.hit('crash',b*4,0,1,.75);s.hit('boom',b*4,0,1,.75)
+        if b%8==7:
+            for i in range(8):s.hit('tai',b*4+2+i*.25,['D2','F2','A2','D3'][i//2],1,.45+.07*i)
+    s.hit('rise',28,0,4,.7);s.hit('rise',60,0,4,.7);s.hit('rise',92,0,4,.8);s.hit('braam',64,'G1',1,.6);s.hit('braam',96,'D2',1,.75)
+    s.line('brass',8,ma,.8);s.line('brass',8,ma,.6,-1,.7);s.line('flute',4,'r:2 A4:.5 D5:1.5 | C5:1.5 A4:2.5 | r:2 G4:.5 Eb5:1.5 | C5:4',.8,0,1.2);s.line('strl',16,mb,.95,0,1.7);s.line('brass',16,mb,.6,-1,.8);s.line('brass',24,ma,1.0,0,1.05);s.line('brass',24,ma,.8,-1,.85);s.line('strl',24,ma,.8,1,1.3)
+    return s.render('hunt',.9,1.15,-18.2)
+
+def lair(): # something that doesn't have to hurry
+    A=bars('Cm Cm Db Db Cm Cm Gb G');B=bars('Fm Fm Db Db Ab Eb Gb G');ch=A+B;s=Song(76,16,0,.006)
+    ma='C4:3 Db4:1 | C4:2 G3:2 | Ab3:2 Db4:2 | F4:3 Eb4:1 | Eb4:2 G4:2 | C5:2 G4:2 | Gb4:2 Bb4:2 | B4:2 D4:2'
+    mb='Ab4:2 C5:2 | F5:3 Eb5:1 | Db5:2 Ab4:2 | F4:4 | C5:2 Eb5:2 | Bb4:2 G4:2 | Db5:2 Bb4:2 | B4:2 G4:2'
+    check('lair A',ma,A);check('lair B',mb,B)
+    for b in range(16):
+        sec=b//8;c=at(ch,b,0);r=root(c,29);th=chord(c)[1][1]
+        for p in(-.8,.8):s.hit('gtr',b*4,r+12,3.6,.85,p,1.0);s.hit('chug',b*4+3,r+12,.25,.9,p,.9);s.hit('chug',b*4+3.25,r+12,.25,.7,p,.8);s.hit('chug',b*4+3.5,r+12,.25,.95,p,.9)
+        s.hit('reese',b*4,r,3.6,.9,g=1.0);s.hit('sbass',b*4+3,r,.4,.9);s.hit('sbass',b*4+3.5,r,.4,.8)
+        s.hit('mkick',b*4,0,1,1);s.hit('tai',b*4,'C2',1,1);s.hit('tai',b*4+1.5,'C2',1,.55);s.hit('snare',b*4+2,0,1,.95);s.hit('tai',b*4+2,'F2',1,.8);s.hit('mkick',b*4+3,0,1,.8);s.hit('mkick',b*4+3.5,0,1,.9)
+        if sec:
+            for i in range(8):s.hit('hat' if i%2 else 'ohat',b*4+i*.5,0,1,.45)
+        for i in range(16):s.hit('str',b*4+i*.25,voice(c,60)[[0,1,0,2][(i//4)%4]],.25,.34+.14*(i%4==0)+.10*sec,.32 if i%2 else .12,.75)
+        for m in voice(c,53,4):s.hit('choir',b*4,m,4.05,.8,g=.95+.2*sec)
+        if b%2==0:s.hit('bell',b*4,'C4' if c!='Db' else 'Ab3',2,.7);s.hit('braam',b*4,r+12 if r<30 else r,1,.75,g=.75)
+        if b%4==0:s.hit('boom',b*4,0,1,.9);s.hit('crash',b*4,0,1,.6)
+        if b%8==7:
+            for i in range(8):s.hit('tai',b*4+2+i*.25,['C2','F2'][i%2],1,.5+.06*i)
+    s.hit('rise',28,0,4,.8);s.hit('rise',60,0,4,.8)
+    s.line('brass',0,ma,.75,0,.9);s.line('brass',0,ma,.65,-1,.85);s.line('brass',8,mb,.95,-1,1.1);s.line('strl',8,mb,.9,0,1.6);s.line('choir',8,mb,.8,0,.9)
+    return s.render('lair',.95,1.6,-17.8)
+
 if __name__=='__main__':
-    want=sys.argv[1:] or['menu','duel0','duel1','boss','town'];p=os.path.join(ROOT,'loops.json');o=json.load(open(p)) if os.path.exists(p) else{}
+    want=sys.argv[1:] or['menu','duel0','duel1','boss','town','wild','iron','high','hunt','lair'];p=os.path.join(ROOT,'loops.json');o=json.load(open(p)) if os.path.exists(p) else{}
     for w in want:o[w]=globals()[w]()
     json.dump(o,open(p,'w'))

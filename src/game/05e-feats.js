@@ -1,12 +1,12 @@
 // ---------- feats: things worth doing once ----------
 // tally() reads the events of a slam and remembers in D.ta what the player (side 0) has done in this duel. A feat looks at that, or at everything remembered in META.
-const newTally=()=>({hit:0,slam:0,burn:0,big:0,lost:0,mash:0,mash1:0,tools:0,mix:0,hurt:0,low:1e9,back:0,rev:0,three:0,four:0,tr:{},won:0,fin:0,tram:0,down:0});
-function tally(D,ev){const t=D.ta=D.ta||newTally(),pow={},lanes=new Set();let all=0,burn=0,mix=0,after=0,tram=0;const mx=(k,v)=>{if(v>t[k])t[k]=v};
+const newTally=()=>({hit:0,slam:0,burn:0,big:0,lost:0,mash:0,mash1:0,tools:0,mix:0,hurt:0,low:1e9,back:0,rev:0,three:0,four:0,tr:{},won:0,fin:0,tram:0,down:0,fed:0,eggs:0});
+function tally(D,ev){const t=D.ta=D.ta||newTally(),pow={},lanes=new Set();const egg=new Set();let all=0,burn=0,mix=0,after=0,tram=0,eggs=0;const mx=(k,v)=>{if(v>t[k])t[k]=v};
   for(const e of ev)switch(e.t){
-    case'up':if(e.rows)e.rows.forEach((R,s)=>R.forEach(c=>{if(!c)return;pow[c.id]=c.pow;if(!s){mx('big',c.pow);if(c.tr.length>3)t.four=1}}));break;
+    case'up':if(e.rows)e.rows.forEach((R,s)=>R.forEach(c=>{if(!c)return;if(c.egg)egg.add(c.id);pow[c.id]=c.pow;if(!s){mx('big',c.pow);if(c.tr.length>3)t.four=1}}));break;
     case'pow':pow[e.id]=e.v;if(e.s===0){mx('big',e.v);if(e.why==='swap'||e.why==='reflect')mx('rev',e.d)}break;
-    case'pot':if(e.s===1&&e.d<0){all-=e.d;if(e.why==='hit')mx('hit',-e.d);if(e.why==='burn')burn-=e.d}else if(e.s===0){if(e.d<0)t.hurt-=e.d;t.low=Math.min(t.low,e.v)}break;
-    case'splat':if(e.s===0)t.lost++;else if(tram&&pow[e.id]>=1500)t.tram=1;break;
+    case'pot':if(e.s===1&&e.d<0){if(e.why==='count')break;all-=e.d;if(e.why==='hit')mx('hit',-e.d);if(e.why==='burn')burn-=e.d}else if(e.s===0){if(e.d<0)t.hurt-=e.d;t.low=Math.min(t.low,e.v)}break;
+    case'gulp':mx('fed',e.n);break;case'splat':if(e.s===0)t.lost++;else if(egg.has(e.id))mx('eggs',++eggs);else if(tram&&pow[e.id]>=1500)t.tram=1;break;
     case'clash':if(e.win===0)lanes.add(e.l);break;case'hit':if(e.s===0&&!e.ghost)lanes.add(e.l);break;
     case'tram':tram=1;break;case'leave':if(e.s===1&&!e.q)t.back++;break;case'trick':if(e.s===0)t.tr[e.k]=(t.tr[e.k]||0)+1;break;
     case'mix':if(e.s===0)mix++;break;case'tool':if(e.s===0)t.tools++;break;case'wonder':if(e.s===0){t.won=1;t.wk=e.k;after=1}break;case'over':if(e.win===0&&after)t.fin=1;break}
@@ -17,8 +17,8 @@ const FEATS={
  clean:{n:'Untouched',d:'Win without your core losing anything.',r:40,c:q=>q.win&&!q.t.hurt},
  thread:{n:'By a thread',d:'Win with less than 500 left in your core.',r:40,c:q=>q.win&&q.D.side[0].pot<500},
  three:{n:'Nothing left standing',d:'Win all three lanes in one slam.',r:30,c:q=>q.t&&q.t.three},
- quick:{n:'Over before it began',d:'Break a core of 8,000 or more within three rounds.',r:40,c:q=>q.win&&q.D.round<=3&&q.D.side[1].max>=8000},
- blink:{n:'Blink',d:'Break a core of 8,000 or more within two rounds.',r:90,c:q=>q.win&&q.D.round<=2&&q.D.side[1].max>=8000},
+ quick:{n:'Over before it began',d:'Break a core of 8,000 or more within three rounds.',r:40,c:q=>q.win&&q.D.round<=3&&q.D.side[1].max>=8000&&!q.D.side[1].md.none},
+ blink:{n:'Blink',d:'Break a core of 8,000 or more within two rounds.',r:90,c:q=>q.win&&q.D.round<=2&&q.D.side[1].max>=8000&&!q.D.side[1].md.none},
  owl:{n:'Creature of the dark',d:'Win after the light has gone out.',r:40,c:q=>q.win&&q.D.round>=LATE_ROUND},
  down:{n:'Back from the dead',d:'Win although your core was under 1,500 while theirs still held 5,000.',r:60,c:q=>q.win&&q.t.down},
  hit3:{n:'That one hurt',d:'Hit the core for 3,000 at once.',r:30,c:q=>q.t&&q.t.hit>=3000},
@@ -56,6 +56,16 @@ const FEATS={
  fl20:{n:'Oathkeeper',d:'Have 20 flames.',r:60,c:()=>flames()>=20},
  fl60:{n:'Playing with fire',d:'Have 60 flames.',r:150,c:()=>flames()>=60},
  giant:{n:'Titan slayer',d:'Break the core of a titan.',r:80,c:()=>(META.stats.giants||0)>=1},
+ hunt1:{n:'First blood',d:'Win a hunt.',r:30,c:()=>clawsAll()>=1},
+ hunt9:{n:'Know your prey',d:'Win every kind of hunt there is.',r:80,c:()=>new Set(WK_.flatMap(k=>WILD[k].h.filter((h,i)=>wayDid(k+'.h'+i)).map(h=>h[0]))).size>=Object.keys(HK).length},
+ fed:{n:'It asked for seconds',d:'Feed a maw 3,000 at once.',r:40,c:q=>q.t&&q.t.fed>=3000},
+ eggs:{n:'Omelette',d:'Break three eggs in one slam.',r:40,c:q=>q.t&&q.t.eggs>=3},
+ claw24:{n:'A trail of claws',d:'Have 24 claws.',r:60,c:()=>clawsAll()>=24},
+ claw72:{n:'Nothing left to hunt',d:'Have all 72 claws.',r:200,c:()=>clawsAll()>=CLAWS},
+ lair1:{n:'Into the dark',d:'Empty a lair.',r:50,c:()=>WK_.some(k=>wayDid(k+'.l'))},
+ lair12:{n:'Top of the food chain',d:'Empty all twelve lairs.',r:250,c:()=>WK_.every(k=>wayDid(k+'.l'))},
+ vault3:{n:'Locksmith',d:'Open three vaults.',r:50,c:()=>WK_.filter(k=>wayDid(k+'.v')).length>=3},
+ vault12:{n:'Nine hundred years of dust',d:'Open every vault.',r:160,c:()=>WK_.every(k=>wayDid(k+'.v'))},
  mail:{n:'Signed in blood',d:'Finish a duel by letter.',r:40,c:()=>(META.stats.post||0)>=1},
  letgo:{n:'They let go',d:'Beat the Hands.',r:60,c:()=>!!META.beat.hands},
  mould:{n:'One of a kind',d:'Break the Template.',r:120,c:()=>!!META.beat.mould},
