@@ -25,5 +25,9 @@ c=$(born); pic 3-page-emptied; echo "after the page lost everything: game $c"
 [ "$a" = "$c" ] || die "Android's copy didn't bring the game back."
 echo "Progress survives the update, and an emptied page too."
 # the owner of the phone may have set large letters: a picture to look at, nothing that could stop a release.
-# The phone's own home screen starts anew with them and came to lie in front of the game once (build 10): wait for it first. tools/letters_test.sh looks closer
-$ADB shell am force-stop $PKG; $ADB shell settings put system font_scale 1.3; sleep 10; start; sleep 16; pic 4-large-letters; $ADB shell settings put system font_scale 1.0
+# The phone's own home screen starts anew with them and lay in front of the game in builds 10 and 12, however long one waits: so look who is in front, and start the game again if it isn't.
+# tools/letters_test.sh looks closer
+front(){ [[ "$($ADB shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep ResumedActivity | head -1)" == *"$PKG/"* ]]; }
+$ADB shell am force-stop $PKG; $ADB shell settings put system font_scale 1.3; sleep 10
+for _ in 1 2 3 4; do start; sleep 16; if front; then break; fi; echo "something lies in front of the game: once more"; done
+pic 4-large-letters; $ADB shell settings put system font_scale 1.0
