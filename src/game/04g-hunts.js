@@ -60,7 +60,7 @@ const WILD={
  sill:{h:[['swarm','mole','The Buried Rows','They were planted here, in rows. They’re coming up.','The soil closes again.','Nothing moves in the rows now.'],
   ['nest','snail','The Soft Clutch','Something turns over inside them.','They found their way out.','Wet shells. Nothing else.'],
   ['stalk','moth','The Pale Visitor','It only lands where nobody’s looking.','You didn’t hear the wings.','Dust, and a wing as long as your arm.']],
-  v:['The Gravekeeper',['sloth','mole'],'He dug every grave in the wood. The last one was too small for him.'],l:['elder',['nest','swarm','brute'],'The Root of It All','The whole wood is one tree. You’ve been walking on it.','Roots close over the place where you stood.','For the first time in nine hundred years, the wood is quiet.']},
+  v:['The Gravekeeper',['sloth','mole'],'He dug every grave in the wood. The last one was too small for him.'],l:['elder',['swarm','nest','brute'],'The Root of It All','The whole wood is one tree. You’ve been walking on it.','Roots close over the place where you stood.','For the first time in nine hundred years, the wood is quiet.']},
  sink:{h:[['prey','ray','The Glass Below','There, a shadow under the marble. Now it’s somewhere else.','The water is still again.','It breaks like a window.'],
   ['swarm','frog','The Choir Stalls','Every seat in the choir is taken. They open their mouths.','They sing you under.','The last note takes a while to die.'],
   ['maw','whale','The Cistern','The floor of the cistern has teeth.','It closes over you.','It ate more than it could hold.']],
@@ -68,15 +68,15 @@ const WILD={
  pantry:{h:[['skin','blob','The Borrower','It has no shape of its own. It likes yours.','It wears you well.','It has forgotten what it was.'],
   ['nest','koala','The Cradle Ward','Shh. They’re nearly ready.','They call it mother. It wasn’t.','The ward is quiet. Good.'],
   ['brute','ape','Old Seamstress','Every arm belonged to somebody.','It takes two of yours.','It comes apart at the seams.']],
-  v:['Nine Stitches',['pig','ape'],'The tenth would have closed it. Somebody stopped at nine.'],l:['hydra',['swarm','skin','brute'],'Every Mouth','Cut off a head. Go on.','They argue over who gets what.','The last head looks at the others, and closes its eyes.']},
+  v:['Nine Stitches',['pig','ape'],'The tenth would have closed it. Somebody stopped at nine.'],l:['hydra',['maw','swarm','skin'],'Every Mouth','Cut off a head. Go on.','They argue over who gets what.','The last head looks at the others, and closes its eyes.']},
  kiln:{h:[['stand','imp','The Shift Bell','The bell rings. They pour out of the ducts.','Nobody clocks out.','The bell rings again. They’re gone.'],
   ['brute','newt','Number Four Boiler','Somebody chained it to the boiler. A long time ago.','The chain is loose now.','The pressure drops.'],
   ['prey','hound','The Runaway','It slipped its chain and took the key along.','A spark in the dark, and then none.','It still smells of smoke.']],
-  v:['The Arsonist',['bat','imp'],'He burned the plans, the workshop and the town. In that order.'],l:['slag',['swarm','brute','maw'],'The Furnace Walks','They stopped feeding it. So it got up.','It throws your core on the pile.','It cools for eleven days. People come to warm their hands.']},
+  v:['The Arsonist',['bat','imp'],'He burned the plans, the workshop and the town. In that order.'],l:['slag',['swarm','maw','brute'],'The Furnace Walks','They stopped feeding it. So it got up.','It throws your core on the pile.','It cools for eleven days. People come to warm their hands.']},
  fuse:{h:[['mirror','fish','The Afterimage','It shows you what you did a moment ago.','You lost to somebody very like you.','The screen goes black.'],
   ['swarm','bee','The Live Swarm','The wires hum. No, that isn’t the wires.','Every one of them stung.','Now it’s only the wires.'],
   ['stalk','gecko','The Arc Walker','It runs down whichever line is weakest.','You were the way to the ground.','The line holds.']],
-  v:['The Short Circuit',['bee','hare'],'It was built to work once. It has worked four hundred times.'],l:['orb',['prey','mirror','swarm'],'The Thunderhead','They built it to catch a storm. It caught one.','The light reaches you before the sound does.','It goes out from the inside. The air smells of rain.']},
+  v:['The Short Circuit',['bee','hare'],'It was built to work once. It has worked four hundred times.'],l:['orb',['swarm','mirror','stalk'],'The Thunderhead','They built it to catch a storm. It caught one.','The light reaches you before the sound does.','It goes out from the inside. The air smells of rain.']},
  cellar:{h:[['stand','chick','The Night Watch','They were told to hold this door. Hold it yourself.','Relieved of duty.','Morning. They lower their shields and don’t move again.'],
   ['brute','rhino','The Ram','They built the wall after it got in.','It leaves by another wall.','The wall can stay now.'],
   ['maw','golem','The Crusher','Scrap goes in. Nothing has ever come out.','You go in.','Its teeth stop turning.']],
@@ -128,8 +128,8 @@ const HU={swarm:600,nest:700,stand:1000,maw:1};
 function huntDuel(q,o){const h={...q.h},B=HK[q.kind],u=HU[q.kind],hp=u?h.n*u:h.hp;if(u&&u>1)h.u=u;return{rival:null,who:{parts:[q.m]},potOf:'w_'+CR[q.m].f,name:q.n,mode:'hunt',open:1,wid:q.id,wa:q.a,unit:u||0,last:h.r||0,a:{deck:o.deck,pot:o.me||HME,md:{},w:o.w},b:{deck:[],pot:hp,md:{hand:-9,none:u?1:0}},tiles:[null,null,null],rules:['h_'+q.kind],tb:{h},lv:0,look:q.k,hi:q.hi,big:q.kind==='brute'||q.kind==='maw'?1:0,gcol:FAMS[CR[q.m].f].col}}
 // a lair: the apex itself and, at first, whatever it can call. LHARD: how much stronger than that each one is. Three kinds in a row are worth more or less than the three alone, so every lair was measured by itself (tools/hunts.js --lairs)
 const LAIR=(t,k,i)=>({swarm:{p:1000+80*t,g:50},nest:{n:4,p:700+60*t,g:50,c:1600+140*t},stalk:{p:1200+120*t,g:100},brute:{q:.30+.03*i},prey:{p:1000+120*t,g:50},mirror:{z:.3},maw:{p:800+60*t,g:50,b:1400},skin:{p:1300+100*t,z:250}})[k];
-const LHARD=[1.7,1.4,1.5,1.45,1.9,1.28,1.2,1.2,1.3,1.05,1.25,1.28];
-function lairOf(k){const w=WILD[k].l,t=wayT(k),hard=LHARD[t],kids=WILD[k].h.map(q=>q[1]);return{id:k+'.l',k,m:w[0],n:w[2],hi:w[3],win:w[4],lose:w[5],hp:r50((14000+1000*t)*(1+(hard-1)*.5)),h:{ph:w[1].map((f,i)=>{const h={k:f,m:['swarm','nest','maw','prey','skin'].includes(f)?kids[i%3]:w[0],...LAIR(t,f,i)};for(const q of['p','c'])if(h[q])h[q]=r50(h[q]*hard);if(h.q)h.q=Math.round(h.q*hard*100)/100;if(f==='stalk'||f==='brute')h.b=[w[0]];return h})}}}
+const LHARD=[1.6,1.4,1.62,1.67,1.47,1.28,1.2,1.22,1.17,1.05,1.3,1.3];
+function lairOf(k){const w=WILD[k].l,t=wayT(k),hard=LHARD[t],kids=WILD[k].h.map(q=>q[1]);return{id:k+'.l',k,m:w[0],n:w[2],hi:w[3],win:w[4],lose:w[5],hp:r50((14000+1000*t)*(1+(hard-1)*.5)),h:{ph:w[1].map((f,i)=>{const h={k:f,m:['swarm','nest','maw','prey','skin'].includes(f)?(WILD[k].h.find(q=>q[0]===f)||[0,kids[i%3]])[1]:w[0],...LAIR(t,f,i)};for(const q of['p','c'])if(h[q])h[q]=r50(h[q]*hard);if(h.q)h.q=Math.round(h.q*hard*100)/100;if(f==='stalk'||f==='brute')h.b=[w[0]];return h})}}}
 function lairDuel(q,o){return{rival:null,who:{parts:[q.m]},potOf:'w_'+CR[q.m].f,name:q.n,mode:'lair',open:1,wid:q.id,big:1,boss:1,a:{deck:o.deck,pot:o.me||LME,md:{},w:o.w},b:{deck:[],pot:q.hp,md:{hand:-9}},tiles:[null,null,null],rules:['lair'],tb:{h:q.h},lv:0,look:q.k,hi:q.hi,gcol:FAMS[CR[q.m].f].col}}
 // a horror somebody forged long ago, better than you could: it lies in the vault, and you see it through the bars
 const vaultOf=k=>{const w=WILD[k].v,m=w[1];return{id:k+'.v',k,n:w[0],line:w[2],c:{m:m.slice(),p:Math.round(partsPow(m)*.85/50)*50,name:w[0]}}};
