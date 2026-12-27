@@ -34,6 +34,8 @@ function layout(){const p=H>=W*1.02;const st=SAFE.t,sb=SAFE.b;let q;
       pot:[{x:l+left*.52,y:st+h*.935,h:h*.185},{x:l+left*.52,y:st+h*.602,h:h*.155}],
       hand:{x:rx,y:st+h*.375,w:Math.min(right*.31,h*.27),gap:right*.014,max:right-12},slam:{x:rx-right*.10,y:st+h*.80,w:Math.min(right*.52,h*.44)},deck:{x:rx+right*.34,y:st+h*.84,w:Math.min(right*.17,h*.16)},
       undo:{x:rx+right*.34,y:st+h*.655},lean:0,name:{x:l+10,y:st+h*.03},menu:{x:0,y:0},strip:{x:rx,y:st+h*.80,w:right*.97,h:h*.32}}}
+  // on short phones the last card's corner lay under the undo button: the pile gets smaller and goes down, the cards go up by what is left
+  const over=()=>q.hand.y+q.hand.w*.68+3-(q.undo.y-22);if(p&&over()>0){const h=H-st-sb,d=q.deck,low=d.y+d.w*.66+h*.008;d.w*=.87;d.y=low-d.w*.66;q.undo.y=d.y-d.w*.68-25;q.hand.y-=Math.max(0,over())}
   // with a wonder in play the pots move over, and its stand gets a place beside them
   if(G&&G.D&&G.D.side.some(S=>S.wn)){const L=SAFE.l;if(p){const h=H-st-sb,a=q.pot[0],b=q.pot[1],z=Math.min(W*.145,h*.066),z1=Math.min(W*.112,h*.052),dl=q.deck.x-q.deck.w*.5;a.x=Math.max(W*.112,a.h*.52)+L;const wx=a.x+a.h*.47+z*.5;b.x=W-Math.max(b.h*.50,W*.09);q.won=[{x:wx,y:a.y-1,h:z},{x:b.x-b.h*.45-z1*.52,y:b.y,h:z1}];const x0=wx+z*.5+4,x1=dl-6;q.slam.x=(x0+x1)/2;q.slam.w=Math.min(q.slam.w,(x1-x0)*1.02)}
     else{const w=W-L-SAFE.r,right=Math.min(w*.34,H*.86,430),left=Math.min(w*.155,(H-st-sb)*.36,190),z=Math.min(left*.37,(H-st-sb)*.13);q.pot[0].x=q.pot[1].x=L+Math.max(left*.36,30);q.won=q.pot.map(P=>({x:P.x+P.h*.45+z*.52,y:P.y,h:Math.min(z,P.h*.8)}))}}
