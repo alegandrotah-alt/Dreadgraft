@@ -13,6 +13,8 @@ const LOOK=`(()=>{const out=[],W=innerWidth,H=innerHeight,vis=e=>{const r=e.getB
    if(r.left<-3||r.right>W+3)out.push('off the side: '+n);if(!sc&&(r.top<-3||r.bottom>H+3))out.push('off the screen: '+n);
    if(cx>0&&cy>0&&cx<W&&cy<H){const t=document.elementFromPoint(cx,cy);if(t&&t!==b&&!b.contains(t)){const br=t.closest('.brow,.nav,.tb,.pm');if(!br)out.push('covered: '+n+' by '+(t.className||t.id||t.tagName))}}
    if(Math.min(r.width,r.height)<33&&!b.classList.contains('pm')&&!b.classList.contains('lnk')&&!b.classList.contains('knk'))out.push('small: '+n+' '+Math.round(r.width)+'x'+Math.round(r.height))}
+ // no words under the cross of a sheet
+ const cross=layer.querySelector('.shx');if(cross&&vis(cross)){const x=cross.getBoundingClientRect(),w=document.createTreeWalker(layer,4);for(let t;t=w.nextNode();){if(!t.nodeValue.trim())continue;const g=document.createRange();g.selectNodeContents(t);for(const r of g.getClientRects())if(Math.min(r.right,x.right-3)-Math.max(r.left,x.left+3)>2&&Math.min(r.bottom-3,x.bottom-4)-Math.max(r.top+3,x.top+4)>1){out.push('words under the cross: '+t.nodeValue.trim().slice(0,40));break}}}
  // the button you need next should be on screen without scrolling
  for(const b of layer.querySelectorAll('.b.red,.b.green')){if(!vis(b)||b.closest('[hidden]')||layer===document.body&&(b.closest('#sheet')||b.closest('#talk')))continue;const r=b.getBoundingClientRect();if(r.top+r.height*.6>H)out.push('below the edge: '+(b.dataset.a||b.textContent).slice(0,18)+' by '+Math.round(r.bottom-H))}
  // words wider than their box

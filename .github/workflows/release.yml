@@ -120,8 +120,8 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           chmod +x gradlew
           for i in 1 2 3; do ./gradlew assembleRelease --no-daemon && break; sleep 20; done
-          cp app/build/outputs/apk/release/app-release.apk ../Claymash-$BUILD_NUMBER.apk
-          ls -la ../Claymash-*.apk
+          cp app/build/outputs/apk/release/app-release.apk ../Dreadgraft-$BUILD_NUMBER.apk
+          ls -la ../Dreadgraft-*.apk
 
       - name: Fetch the app that phones have now
         env:
@@ -133,11 +133,11 @@ jobs:
           if [ -n "$URL" ]; then gh api -H "Accept: application/octet-stream" "$URL" > old/old.apk; ls -la old; fi
 
       - name: The new app must go over the old one (same key, higher number)
-        run: bash tools/ci_same_app.sh Claymash-$BUILD_NUMBER.apk old/old.apk
+        run: bash tools/ci_same_app.sh Dreadgraft-$BUILD_NUMBER.apk old/old.apk
 
       - run: |
           mkdir -p apks
-          cp Claymash-$BUILD_NUMBER.apk apks/
+          cp Dreadgraft-$BUILD_NUMBER.apk apks/
           if [ -f old/old.apk ]; then cp old/old.apk apks/old.apk; fi
       - uses: actions/upload-artifact@v4
         with:
@@ -164,7 +164,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           # the very first release has no older one: then the same app goes over itself
-          [ -f apks/old.apk ] || cp apks/Claymash-${{ needs.checks.outputs.no }}.apk apks/old.apk
+          [ -f apks/old.apk ] || cp apks/Dreadgraft-${{ needs.checks.outputs.no }}.apk apks/old.apk
 
       - id: once
         continue-on-error: true
@@ -175,7 +175,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/update_test.sh apks/old.apk apks/Claymash-${{ needs.checks.outputs.no }}.apk update-test
+          script: bash tools/update_test.sh apks/old.apk apks/Dreadgraft-${{ needs.checks.outputs.no }}.apk update-test
 
       # emulators have bad days: one more try before it counts
       - if: steps.once.outcome == 'failure'
@@ -186,7 +186,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/update_test.sh apks/old.apk apks/Claymash-${{ needs.checks.outputs.no }}.apk update-test
+          script: bash tools/update_test.sh apks/old.apk apks/Dreadgraft-${{ needs.checks.outputs.no }}.apk update-test
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -212,8 +212,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NO: ${{ needs.checks.outputs.no }}
         run: |
-          { echo "Tap **Claymash-$NO.apk** to download it, then open it on your phone. If you already have Claymash, tap Update: your progress stays. Don't remove the old app first."; echo; echo "New in this version:"; echo; cat NEWS.md; } > notes.md
-          gh release create "build-$NO" "apks/Claymash-$NO.apk" --title "Claymash build $NO" --notes-file notes.md --latest
+          { echo "Tap **Dreadgraft-$NO.apk** to download it, then open it on your phone. If you already have the game (it was called Claymash before), tap Update: your progress stays. Don't remove the old app first."; echo; echo "New in this version:"; echo; cat NEWS.md; } > notes.md
+          gh release create "build-$NO" "apks/Dreadgraft-$NO.apk" --title "Dreadgraft build $NO" --notes-file notes.md --latest
 
   web:
     name: Web version (GitHub Pages)

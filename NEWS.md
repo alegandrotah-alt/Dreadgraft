@@ -1,6 +1,5 @@
-- Into town: the window opens after the Hands. Sixteen new rivals at four tables with a will of their own, fourteen new creatures and a second ending.
-- Wonders: every deck can work on one, right beside your pot. Bosses hand them over.
-- The giant of the week: what you break of its pot stays broken.
-- Duel by post: play a friend, each on your own phone, through any app that can send text.
-- 45 feats on the shelf, and a new tune for the street.
-- Results are easier to read, the market's lanterns cost your phone less, and feats wait until you know the ropes.
+- Claymash is now called Dreadgraft: monsters, bone and machines under a black sun instead of clay. Rules, cards and your progress stay the same.
+- All 63 creatures, 47 rivals and 12 arenas are new, and so are the relics, engines and cores, with new names and a new story.
+- New lettering, buttons, effects, sounds and music.
+- Grafts are forged four times faster on your phone.
+- Cards you keep move out of the way during a slam, so every number stays readable.

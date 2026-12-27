@@ -19,7 +19,7 @@ moss Blight #86e01e | ember Inferno #ff5a1f | tide Abyss #1fb6ff | volt Storm #f
 
 ## Creatures (key a+b)
 moss: snail Rot+crawler, hog Thorn+beast, bear Bog+hulk, moth Death+moth, mole Seed+husk, sloth Root+warden, toad Plague+toad, grub Brood+spawn, stag Mire+stag
-ember: bat Ash+wing, hound Hell+hound, newt Pyre+drake, crab Slag+claw, imp Cinder+imp, rooster Flame+priest, dillo Scorch+back, dragon Wrath+wyrm, ant Sear+locust
+ember: bat Ash+wing, hound Hell+hound, newt Pyre+drake, crab Magma+claw, imp Cinder+imp, rooster Flame+priest, dillo Scorch+back, dragon Wrath+wyrm, ant Sear+locust
 tide: frog Brine+lurker, whale Flood+maw, snake Drown+serpent, penguin Frost+reaver, clam Abyss+jaw, ray Glass+manta, walrus Chain+tusk, otter Mist+stalker, shark Razor+fin
 volt: bee Volt+hornet, gecko Coil+raptor, goat Storm+ram, hare Bolt+blade, fish Beacon+angler, beetle Doom+scarab, owl Surge+seer, eel Arc+lash, mantis Shock+mantis
 gloom: crow Dusk+raven, cat Grave+panther, worm Bone+worm, spider Mask+weaver, wisp Veil+wraith, squid Murk+kraken, fox Pact+demon, mimic Coffin+mimic, raccoon Tomb+thief
