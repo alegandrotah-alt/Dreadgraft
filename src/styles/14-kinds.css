@@ -7,7 +7,7 @@
 .dks{display:block;width:100%;text-align:left;margin:0 0 6px;padding:2px;font-weight:600;font-size:14.5px;color:#dcd3ee}.dks.bad{color:#ff9a84}.dks u,.goal u{text-underline-offset:3px;color:#fff}button.dks,button.goal{min-height:30px}button.goal{display:block;text-align:left;width:100%}
 .pm.chg{background:#0d1e30;color:#8fd0ff;box-shadow:0 0 0 1px #3f8fd0,0 2px 6px rgba(0,0,0,.6)}
 .kdl{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14.5px;line-height:1.35}.kdl+.kdl{margin-top:5px}.kdl+.sml{margin-top:5px}.kdl .ks{margin-top:1px}
-.rmh{display:flex;align-items:center;gap:8px;font-weight:600;margin:8px 0}.rmh b{font:700 20px/1 Petch}
+.rmh{display:flex;align-items:center;gap:8px;font-weight:600;margin:8px 0}.rmh b{font:700 20px/1 Petch;white-space:nowrap}
 .rmc{display:flex;flex-wrap:wrap;gap:10px 14px;margin:14px 4px 4px}
 .rms{display:grid;grid-template-columns:22px 1fr auto;gap:2px 9px;align-items:center;margin-top:9px;font-weight:600;font-size:15px;line-height:1.25;color:var(--ink2)}.rms i{display:grid;place-items:center;color:#8f86a8}.rms i svg{width:18px;height:18px}.rms b{color:var(--ink)}.rms u{grid-column:2/4;height:5px;border-radius:2px;background:#0c0a12;box-shadow:inset 0 0 0 1px var(--edge);overflow:hidden;text-decoration:none}.rms s{display:block;height:100%;background:linear-gradient(#ffd98a,#b87a20)}.rms.on{color:var(--ink)}.rms.on i{color:#6be89a}
 .trd{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin:12px 0 4px 4px}.trd .sml svg{display:inline;width:15px;height:15px;vertical-align:-3px}.trh{font-weight:600;margin:10px 0 0}
@@ -50,3 +50,5 @@
 @media (max-height:520px){.land .cdw{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}.land .cdx{padding:30px 0 0}.land .cdx .kdl:first-child,.land .cdx .plan:first-child{margin-top:0!important}
  .land .sh.bk.tl{height:100%}.land .bkb.tlb{grid-template-columns:minmax(190px,30%) 1fr;gap:0 18px}.land .tlb .tlks{grid-template-columns:1fr;align-content:start;position:sticky;top:10px}.land .tll .tl3:first-child{border-top:0;margin-top:0}}
 .nwc{display:grid;grid-template-columns:26px 26px;gap:3px;justify-content:center}.nwc .ks:last-child{grid-column:1/3;justify-self:center}
+/* menus that are a list of buttons: two columns on a phone held sideways, so the last one is in sight */
+@media (max-height:520px){.land .sh>.col1{grid-template-columns:1fr 1fr;gap:12px 16px}.land .sh>.col1 .b{padding-left:12px;padding-right:12px}}

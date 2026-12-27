@@ -1,6 +1,6 @@
 - Every card says what it is: creatures, relics, forged ones and apexes each have a frame and a sign of their own.
-- Your deck shows how much room is left for each of them. Tap a number for its rule, and for what makes more room.
-- A card that doesn't fit says why, and one tap swaps it in for another.
+- Your deck shows how much room is left for each of them. Tap a number for its rule. A card that doesn't fit says why and offers a swap.
 - After a slam, the eye above your pile tells you what happened: lane by lane, who gained what, and why.
 - A rule book with pictures and your own numbers, on the start screen, in your deck and in every duel.
 - Every apex has a plan, a deck the game builds around it, and an entrance.
+- "Fill it for me" builds better decks. And Swap trades 1,000 at most now: two Maskweavers won far too much.

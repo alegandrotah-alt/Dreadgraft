@@ -1,0 +1,14 @@
+// What a creature is worth in a deck, and which bloodline wins how often. The numbers in FILLV (15-screens.js) come from here.
+// node tools/worth.js [--n 240] [--only spider,ray] [--part 0/2]      two copies of a creature added to the same ordinary decks, against the same rivals
+// node tools/worth.js --blood [--n 100] [--only gloom]                nine or so of a bloodline and six of another, against every other bloodline
+// Always from the player's seat: whoever lays second sees more, and a table that mixed the two seats once made the Void look 20 points worse than it is.
+const g=require('./engine.js')('15');const arg=(n,d)=>{const i=process.argv.indexOf('--'+n);return i<0?d:process.argv[i+1]};
+const BL=process.argv.includes('--blood'),N=+arg('n',BL?100:240),only=arg('only',''),[pt,of]=arg('part','0/1').split('/').map(Number);
+g(`globalThis.__W=(()=>{const R=rng32(31337);Math.random=R;META=freshMeta();Object.keys(RIVALS).forEach(k=>META.beat[k]=1);CK.concat(TK).forEach(k=>META.own[k]=mostOf(k));CA.forEach(q=>delete META.own[q]);
+ const fill=pl=>{const D={n:'x',c:[]};autoFill(D,null,pl);return D.c},other=f=>FK.filter(q=>q!==f)[Math.floor(R()*6)],blood=f=>fill({f:[f,other(f)],fit:{}}).map(card);
+ const duel=(a,b,sd)=>{const D=newDuel({seed:sd,a:{deck:a,pot:10000},b:{deck:b,pot:10000}});while(D.over==null&&D.round<20){aiTurn(D,1,{lv:2,sees:1,max:80});aiTurn(D,0,{lv:2,sees:1,max:80});slam(D,null);if(D.over==null)startRound(D)}return D.over===0?1:0};
+ const foes=[],shells=[];for(let i=0;i<${BL?0:N};i++){foes.push(fill().map(card));const c=fill();for(let n=0;n<2;n++){const L=c.map((k,j)=>j).filter(j=>CR[c[j]]);c.splice(L[Math.floor(R()*L.length)],1)}shells.push(c.slice(0,13))}
+ return{one:k=>{let w=0;for(let i=0;i<${N};i++)w+=duel(shells[i].concat([k,k]).map(card),foes[i],70000+i);return w},pair:(a,b)=>{let w=0;for(let i=0;i<${N};i++)w+=duel(blood(a),blood(b),5000+i);return w}}})()`);
+const pc=v=>(100*v/N).toFixed(0).padStart(5)+'%',noise=(100*1.96*Math.sqrt(.25/N)).toFixed(0);
+if(BL){const F=g('FK.join()').split(',');console.log(`${N} duels a pair, noise about ±${noise} points; the row sits in the player's seat\n${''.padEnd(9)}${F.map(f=>f.padStart(6)).join('')}   all`);for(const a of F){if(only&&!only.split(',').includes(a))continue;const r=F.map(b=>b===a?null:g(`__W.pair('${a}','${b}')`)),v=r.filter(x=>x!=null);console.log(a.padEnd(9)+r.map(x=>x==null?'     -':pc(x)).join('')+pc(v.reduce((x,y)=>x+y,0)/v.length))}}
+else{const L=(only?only.split(','):g("CK.filter(k=>CR[k].v!==3).join()").split(',')).filter((k,i)=>i%of===pt);console.log(`two copies in ${N} ordinary decks, noise about ±${noise} points\ncreature   wins   the filler thinks (power and FILLV)`);for(const k of L)console.log(k.padEnd(9)+pc(g(`__W.one('${k}')`))+String(g(`CR['${k}'].p+(FILLV[CR['${k}'].t]||170)`)).padStart(8)+'  '+g(`CR['${k}'].f+' '+CR['${k}'].t`))}
