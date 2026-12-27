@@ -49,7 +49,7 @@ const TRICKS={
  steal:{at:'up',n:'Siphon',d:n=>`Takes ${n} from the creature opposite.`},
  back:{at:'splat',n:'Undying',nn:1,d:()=>'When it’s slain, it comes back to your hand.'},
  feast:{at:'up',n:'Feast',d:n=>`Gains ${n} for every creature slain so far.`},
- swap:{at:'up',n:'Swap',nn:1,d:()=>'Trades power with the creature opposite.'},
+ swap:{at:'up',n:'Swap',d:n=>`Trades power with the creature opposite, up to ${n>1?n.toLocaleString('en-US'):'all'} of it.`},
  ghost:{at:'on',n:'Ghost',nn:1,d:()=>'Nobody can block it, and it blocks nobody.'},
  wail:{at:'on',n:'Wail',d:n=>`Gains ${n} whenever another creature of yours is slain.`},
  swirl:{at:'mash',n:'Mutate',d:n=>`Gains ${n} more every time it’s grafted.`},
@@ -132,7 +132,7 @@ beetle Doom scarab volt 450 fuse 500
 crow Dusk raven gloom 500 steal 250
 cat Grave panther gloom 400 back 1
 worm Bone worm gloom 450 feast 100
-spider Mask weaver gloom 250 swap 1
+spider Mask weaver gloom 250 swap 1000
 wisp Veil wraith gloom 650 ghost 1
 squid Murk kraken gloom 600 wail 250
 pig Gore butcher sugar 450 swirl 150

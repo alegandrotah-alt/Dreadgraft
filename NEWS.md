@@ -1,6 +1,6 @@
-- The road is a land now: twelve painted regions that you walk through, with new music along the way.
-- Hunts: 36 beasts beside the road, nine ways to fight that no duel has. What you beat serves you, and then its alpha comes.
-- Lairs: twelve apexes, one in every region. The strongest creatures there are, and a deck bears only one.
-- Vaults: twelve locks that open to a single slam, with an old horror behind each.
-- Claws from your hunts open more: a sixth relic, a second apex, a cheaper crucible.
-- Steadier: menus stay open and no longer blink, decks answer at once, and a win counts even if the app closes during the last slam.
+- Every card says what it is: creatures, relics, forged ones and apexes each have a frame and a sign of their own.
+- Your deck shows how much room is left for each of them. Tap a number for its rule, and for what makes more room.
+- A card that doesn't fit says why, and one tap swaps it in for another.
+- After a slam, the eye above your pile tells you what happened: lane by lane, who gained what, and why.
+- A rule book with pictures and your own numbers, on the start screen, in your deck and in every duel.
+- Every apex has a plan, a deck the game builds around it, and an entrance.

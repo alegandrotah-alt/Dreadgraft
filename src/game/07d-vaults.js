@@ -5,7 +5,7 @@ sink:{"a":[[["spider"],150],0,[["hog"],750]],"b":[[["walrus","bear"],1700],0,[["
 pantry:{"a":[[["turtle"],450],[["golem"],450],0],"b":[[["duck"],450],[["ape"],550],[["panda"],350]],"t":[null,null,null],"sp":4,"h":["duck","sheep","clam","golem"],"pot":3100,"w":"0,0,1,1"},
 kiln:{"a":[[["crow"],650],[["pig"],600],0],"b":[0,[["rooster"],650],[["newt"],550]],"t":["echo",null,null],"h":["hound","bat","dragon","sponge"],"pot":4100,"w":"0,0,1,1"},
 fuse:{"a":[[["crow"],450],[["mantis"],550],[["bear"],800]],"b":[0,0,0],"t":["ice",null,null],"sp":2,"h":["bee","wisp","owl","timer"],"pot":7400,"w":"1,2,2,2"},
-cellar:{"a":[0,0,[["elephant"],1250]],"b":[[["elephant","fish"],1650],[["lion","frog"],1500],0],"t":[null,null,null],"h":["ox","spider","frog","thumb"],"pot":4200,"w":"2,0,2,2"},
+cellar:{"a":[[["rhino"],550],0,0],"b":[[["rhino","chick"],1100],[["boar"],950],[["lion"],750]],"t":[null,null,null],"h":["dino","golem","gecko","wire"],"pot":3700,"w":"0,1,0,0"},
 attic:{"a":[0,0,[["hound"],550]],"b":[[["wisp"],1200],0,[["worm"],650]],"t":[null,null,"echo"],"h":["spider","bat","wisp","mirror"],"pot":4000,"w":"0,2,2,2"},
 wheel:{"a":[0,[["gargoyle"],400],0],"b":[0,[["panda","blob"],800],[["raccoon"],700]],"t":["upside",null,null],"sp":3,"h":["ant","mimic","shark","blob"],"pot":3200,"w":"1,2,2,2"},
 yard:{"a":[0,[["ant"],600],[["grub"],400]],"b":[0,[["sheep"],700],[["stag"],850]],"t":[null,null,"hot"],"h":["stag","clam","lion","sponge"],"pot":3400,"w":"2,2,1,2"},

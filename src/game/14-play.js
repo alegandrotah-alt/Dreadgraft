@@ -88,7 +88,7 @@ async function afterSlam(g){const D=g.D;V.hand=[];if(g.mode==='puz'&&D.over==nul
   syncFigs(0);syncFigs(1);for(const f of V.fig.values()){f.sx=f.sy=1;f.hop=0;f.a=1;f.fr=null;f.pin=0;f.sp=f.cr.pow;const p=plateAt(f.s,f.l);f.x=p.x;f.y=p.y}for(let s=0;s<2;s++)V.pots[s].sv=D.side[s].pot;
   const ev=[];g.kept=D.side[0].hand.length;g.fill=drawsNext(D.side[0]);startRound(D,ev);g.round=D.round;if(ev.length)await show(ev);if(G!==g)return;lean(0);await nextRound()}
 // what the slam did, kept for whoever wants to read it: during the duel, and once it is over
-function tellTale(g,ev,round){try{const o=g.o,r=RIVALS[g.rival];g.tale=V.tale=tale(ev,round||g.D.round);g.tale.foe=g.D.tb&&g.D.tb.h?'Its core':o.name?'Their core':r?r.n:'Their core'}catch(e){oops(e)}}
+function tellTale(g,ev,round){try{const o=g.o,r=RIVALS[g.rival];g.tale=V.tale=tale(ev,round||g.D.round);g.tale.foe=g.D.tb&&g.D.tb.h?'Its core':o.name?'Their core':r?r.n:'Their core';/* two players on one phone: each reads it from their own side */if(g.hot){g.taleB=tale(ev.map(flipEv),g.D.round);g.taleB.foe='Their core'}}catch(e){oops(e)}}
 function quitDuel(){G=null;resetView();V.phase='off';hud();hideCoach()}
 // another duel takes the place of the one that was kept
 function setAside(g){const d=META.duel;if(!d||d.k===g.k)return;if(d.o.mode==='night'&&g.mode!=='night'&&META.run&&META.run.step==='duel')META.run.duel=d;else if(d.o.mode==='giant'&&typeof giantKeep==='function')giantKeep(d)}
