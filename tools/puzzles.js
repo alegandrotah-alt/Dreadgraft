@@ -1,8 +1,9 @@
 // Makes the "one slam" tables: node tools/puzzles.js [count] [seed]  ->  src/game/07-puzzles.js
 // and the locks of the twelve vaults: node tools/puzzles.js vaults [seed]  ->  src/game/07d-vaults.js
+// one lock alone, the others stay: node tools/puzzles.js vaults [seed] attic      are all of them still what they should be? node tools/puzzles.js check
 // It invents a table, plays every way to lay down the hand, and keeps those where only a few ways do the most damage.
-const fs=require('fs'),path=require('path');const g=require('./engine.js')();const VA=process.argv[2]==='vaults',N=VA?12:+(process.argv[2]||60),seed=+(process.argv[3]||7);
-const out=g(`(()=>{const VAULT=${VA?1:0},R=rng32(${seed}),P=[];const noCard=new Set(['pony','koala','imp','mole','cat','snail','sloth','moth','beetle','squid','crab']),noTool=new Set(['box','bag','glue','table','magnet']);
+const fs=require('fs'),path=require('path');const g=require('./engine.js')('07');const VA=process.argv[2]==='vaults',CHECK=process.argv[2]==='check',ONE=VA&&process.argv[4]||'',N=VA||CHECK?12:+(process.argv[2]||60),seed=+(process.argv[3]||7);
+const out=g(`(()=>{const VAULT=${VA?1:0},CHECK=${CHECK?1:0},ONE='${ONE}',R=rng32(${seed}),P=[];const noCard=new Set(['pony','koala','imp','mole','cat','snail','sloth','moth','beetle','squid','crab']),noTool=new Set(['box','bag','glue','table','magnet']);
 const set=(p,hand)=>{const D=newDuel({seed:1,a:{deck:[],pot:9000,bonus:{}},b:{deck:[],pot:99999,bonus:{}},tiles:p.t});D.round=1;const mk=c=>{const n=born(c[0].length>1?{m:c[0].slice(),p:c[1]}:card(c[0][0]));n.pow=c[1];n.fresh=0;n.age=1;return n};p.a.forEach((c,l)=>{if(c)D.side[0].row[l]=mk(c)});p.b.forEach((c,l)=>{if(c)D.side[1].row[l]=mk(c)});D.side[0].hand=hand.map(k=>card(k));D.splats=p.sp||0;return D};
 const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.filter((_,j)=>j!==i)).map(r=>[x,...r]));
 // all ways: each card gets a lane or stays; the order matters for creatures on the same plate
@@ -19,7 +20,8 @@ const lock=(k,t)=>{const f=ROOMS[t].f,own=f?CK.filter(c=>CR[c].f===f&&CR[c].v!==
   const all=r.filter(x=>x[1].split(',').every(v=>v!=='-1')),tall=all.filter(x=>new Set(hand.map((k,i)=>TOOLS[k]?null:x[1].split(',')[i]).filter(v=>v!==null)).size===1);if(ways.size>1||wins>(hard?.005:.025)||tall.some(x=>x[0]>=pot))continue;
   // the way that looks best and isn't: everything that can go on an altar at once, without a thought
   const bl=r[0][1].split(',');if(bl.filter(v=>v!=='-1').length<(hard?3:2)||hard&&new Set(bl).size<2)continue;return{a:p.a,b:p.b,t:p.t,sp:p.sp,h:hand,pot,w:r[0][1]}}return null};
-if(VAULT){const V={};Object.keys(WAY).forEach((k,t)=>{V[k]=lock(k,t)});return JSON.stringify({V,tries})}
+if(CHECK){const o=[];PUZZLES.map((p,i)=>['table '+(i+1),p,0]).concat(Object.entries(VAULTS).map(([k,p])=>['lock '+k,p,1])).forEach(([n,p,v])=>{const r=solve(p,p.h).filter(x=>x[0]>=p.pot),w=new Set(r.map(x=>x[1]));if(!w.has(p.w)||v&&w.size!==1)o.push(n+': '+w.size+' ways'+(w.has(p.w)?'':', the one written down is not among them'))});return JSON.stringify({check:o})}
+if(VAULT){const V={};Object.keys(WAY).forEach((k,t)=>{V[k]=ONE&&k!==ONE?VAULTS[k]:lock(k,t)});return JSON.stringify({V,tries})}
 const want=[Math.round(${N}*.3),Math.round(${N}*.4),${N}-Math.round(${N}*.3)-Math.round(${N}*.4)],cnt=[0,0,0];const rid=Object.keys(RIVALS).filter(k=>k!=='hands');
 while(P.length<${N}&&tries<60000){tries++;const lv=cnt[0]<want[0]&&R()<.5?0:cnt[1]<want[1]&&R()<.6?1:2;if(cnt[lv]>=want[lv])continue;const nh=[3,3,4][lv]+(lv===1&&R()<.5?1:0),nt=R()<.8?1:R()<.5?2:0,hand=[];const C=CB.filter(k=>!noCard.has(k)),TT=TK.filter(k=>!noTool.has(k));while(hand.length<nh-nt){const k=pick(C,R);if(!hand.includes(k))hand.push(k)}for(let i=0;i<nt;i++){const k=pick(TT,R);if(!hand.includes(k))hand.push(k)}
   const own=()=>{const k=pick(C,R);return[[k],Math.max(150,CR[k].p+50*Math.floor((R()-.6)*8))]},opp=()=>{if(R()<.25){const a=pick(C,R),b=pick(C,R);return[[a,b],50*Math.round((CR[a].p+CR[b].p)*(.6+R()*.5)/50)]}const k=pick(C,R);return[[k],50*Math.round(CR[k].p*(.7+R()*.8)/50)]};
@@ -30,6 +32,6 @@ while(P.length<${N}&&tries<60000){tries++;const lv=cnt[0]<want[0]&&R()<.5?0:cnt[
   // the obvious ways must fail: everything on one plate, or one on each
   const all=r.filter(x=>x[1].split(',').every(v=>v!=='-1'));const tall=all.filter(x=>{const L=hand.map((k,i)=>TOOLS[k]?null:x[1].split(',')[i]).filter(v=>v!==null);return new Set(L).size===1});if(ways.size>2||wins>[.09,.045,.02][lv])continue;if(lv>0&&tall.some(x=>x[0]>=pot))continue;
   const bl=r[0][1].split(',');if(bl.filter(v=>v!=='-1').length<2)continue;P.push({r:pick(rid,R),a:p.a,b:p.b,t:p.t,sp:p.sp,h:hand,pot,lv:lv+1,w:r[0][1]});cnt[lv]++}
-P.sort((a,b)=>a.lv-b.lv);return JSON.stringify({P,tries})})()`);const o=JSON.parse(out);
+P.sort((a,b)=>a.lv-b.lv);return JSON.stringify({P,tries})})()`);const o=JSON.parse(out);if(CHECK){console.log(o.check.length?o.check.join('\n'):'every table and every lock is what it should be');process.exit(o.check.length?1:0)}
 if(VA){const L=Object.entries(o.V);fs.writeFileSync(path.join(__dirname,'../src/game/07d-vaults.js'),'// made by tools/puzzles.js vaults: the lock of every vault. The same writing as in 07-puzzles.js; there is only one way to open each\nconst VAULTS={\n'+L.map(([k,p])=>k+':'+JSON.stringify(p)).join(',\n')+'};\n');console.log(L.filter(q=>q[1]).length,'of',L.length,'locks after',o.tries,'tries');L.forEach(([k,p])=>console.log(k,p&&p.pot,p&&p.h.join(' '),p&&p.w));process.exit(0)}
 fs.writeFileSync(path.join(__dirname,'../src/game/07-puzzles.js'),'// made by tools/puzzles.js: tables that can be won in one slam. a, b: what stands on your side and theirs; h: the hand; w: a winning way (kept for the checks)\nconst PUZZLES='+JSON.stringify(o.P).replace(/\},\{/g,'},\n{')+';\n');console.log(o.P.length,'tables after',o.tries,'tries; levels',[1,2,3].map(l=>o.P.filter(p=>p.lv===l).length).join('/'));

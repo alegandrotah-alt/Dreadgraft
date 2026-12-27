@@ -145,7 +145,7 @@ function slam(D,ev){
         case'wash':if(op&&A[o].row[l]===op&&op.pow<=n)bounce(o,l,s);break;case'reflect':if(here&&his>c.pow)gain(s,l,his-c.pow,k);break;
         case'spark':if(l<2)gain(s,l+1,n,k);break;case'zap':{const j=least(o);if(j>=0)lose(o,j,n,s,k);break}case'charge':if(here)gain(s,l,n*A[s].played,k);break;case'lead':if(l===0&&here)gain(s,l,n,k);break;
         case'steal':if(op&&A[o].row[l]===op){const g=lose(o,l,n,s,k);if(here)gain(s,l,g,k)}break;case'feast':if(here)gain(s,l,n*D.splats,k);break;
-        case'swap':if(op&&here&&A[o].row[l]===op){if(safe(o,l)){say('safe',{s:o,l,id:op.id});break}const a=c.pow,b=op.pow;if(a===b)break;c.pow=b;op.pow=a;say('pow',{s,l,id:c.id,d:b-a,v:b,why:'swap'});say('pow',{s:o,l,id:op.id,d:a-b,v:a,why:'swap'})}break;
+        case'swap':if(op&&here&&A[o].row[l]===op){if(safe(o,l)){say('safe',{s:o,l,id:op.id});break}const a=c.pow,b=op.pow,d=Math.sign(b-a)*Math.min(Math.abs(b-a),n>1&&D.rv!==2?n:1e9);if(!d)break;c.pow=a+d;op.pow=b-d;say('pow',{s,l,id:c.id,d,v:c.pow,why:'swap'});say('pow',{s:o,l,id:op.id,d:-d,v:op.pow,why:'swap'})}break;
         case'stretch':if(here)gain(s,l,n*LN.filter(j=>!A[s].row[j]).length,k);break;case'share':for(const j of[l-1,l+1])if(j>=0&&j<3)gain(s,j,n,k);break;
         case'layers':if(here)gain(s,l,n*(c.parts.length-1),k);break;case'surprise':if(here)gain(s,l,50*Math.floor(rnd(D)*(n/50+1)),k);break;case'proud':if(!A[s].mashed&&here)gain(s,l,n,k);break;
         case'grow':if(here)gain(s,l,n,k);break;case'tend':for(let j=0;j<3;j++)if(j!==l)gain(s,j,n,k);break;case'mend':heal(s,n);break;

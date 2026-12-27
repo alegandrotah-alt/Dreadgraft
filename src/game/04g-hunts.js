@@ -141,5 +141,5 @@ const roomI=k=>ROOMS.findIndex(R=>R.k===k);
 // what stands in the way of a place, or '' when you can go there
 function wayShut(k,id){const R=ROOMS[roomI(k)],f=wayFrom(k,id);if(!huntsOn())return'Beat '+RIVALS.mossbeard.n+' first.';if(!roomOpen(roomI(k)))return'The gate to '+R.n.replace(/^The /,'the ')+' is shut.';if(f[0]==='r'&&!META.beat[R.r[+f[1]]])return'Beat '+RIVALS[R.r[+f[1]]].n.replace(/^The /,'the ')+' first.';if(f[0]==='h'&&!wayDid(k+'.'+f))return'Finish '+WILD[k].h[+f[1]][2].replace(/^The /,'the ')+' first.';if(id==='l'&&claws(k)<LAIRCLAWS)return`It takes ${LAIRCLAWS} claws from ${R.n.replace(/^The /,'the ')}. You have ${claws(k)}.`;return''}
 // what claws open, one after the other
-const CMILES=[[12,'six relics fit into a deck'],[30,'a deck bears two apexes'],[50,'forging costs half as much'],[72,'your binder can burn white']];
+const CMILES=[[12,'six relics fit into a deck','relic'],[30,'a deck bears two apexes','apex'],[50,'forging costs half as much'],[72,'your binder can burn white']];
 const wayLeft=k=>5-[0,1,2].filter(i=>wayDid(k+'.h'+i)).length-(wayDid(k+'.v')?1:0)-(wayDid(k+'.l')?1:0);

@@ -2,11 +2,11 @@
 // G: the duel on the table. {D, mode, rival, lv, onEnd, undo:[], hot (two players on one phone), sees}
 let G=null;
 const DROP_MS=260;
-function resetView(){V.fig.clear();V.parts.length=V.fly.length=V.tags.length=0;V.tw.length=0;V.decals=[];V.shards=null;V.cardFx=[];V.toolFx=null;V.ptool=[null,null,null];V.rtool=[0,0,0];V.focus=null;V.actor=null;V.dim=0;V.shake=0;V.white=0;V.slow=0;V.drag=null;V.sel=null;V.over=null;V.hand=[];V.riv={fr:null,until:0,hop:0};V.speed=1;V.info=null;V.hint=null;V.lean=null;V.boss=null;V.hurry=1;V.fast=0;V.ball=null;V.balls=[];V.won=null;V.wcut=null;V.town=null;V.hunt=null;V.tramFx=V.waveFx=V.boltFx=V.findFx=V.fistFx=null}
+function resetView(){V.fig.clear();V.parts.length=V.fly.length=V.tags.length=0;V.tw.length=0;V.decals=[];V.shards=null;V.cardFx=[];V.toolFx=null;V.ptool=[null,null,null];V.rtool=[0,0,0];V.focus=null;V.actor=null;V.dim=0;V.shake=0;V.white=0;V.slow=0;V.drag=null;V.sel=null;V.over=null;V.hand=[];V.riv={fr:null,until:0,hop:0};V.speed=1;V.info=null;V.hint=null;V.lean=null;V.boss=null;V.hurry=1;V.fast=0;V.ball=null;V.balls=[];V.won=null;V.wcut=null;V.acut=null;V.town=null;V.hunt=null;V.tramFx=V.waveFx=V.boltFx=V.findFx=V.fistFx=null}
 function setPot(s,id,D){V.pots[s]={id,img:'p_'+id,sv:D.side[s].pot,max:D.side[s].max,cr:D.side[s].cr||0,dx:0,rot:0,sq:0,flash:0,pk:1,gone:0}}
 // o: {rival (id or null), a:{deck,pot,md}, b:{deck,pot,md}, tiles, rules, lv, mode, look, onEnd(win), name, seed, resume}
 async function startDuel(o){if(DOM&&$('talk'))$('talk').hidden=true;const seed=o.seed||(Math.random()*4e9>>>0);const D=o.resume?o.resume.D:newDuel({seed,a:o.a,b:o.b,tiles:o.tiles,rules:o.rules,blind:o.blind,tb:o.tb});
-  G={D,o,mode:o.mode||'story',rival:o.rival,lv:o.lv??2,undo:[],best:[],round:0,hot:!!o.hot,turn:0,busy:true,id:uid(),k:o.resume&&o.resume.k||Math.random().toString(36).slice(2,10)};resetView();layout();setWon(D);V.look=o.look||'sill';V.tiles=D.tiles;V.bg=null;V.scene='duel';setPot(0,o.myPot||META.pot||'me',D);setPot(1,o.potOf||o.rival||'me',D);V.phase='intro';screen('duel');hud();music(D.tb&&D.tb.h?o.mode==='lair'?'lair':'hunt':o.boss?'boss':ROOMS.findIndex(r=>r.k===V.look)>=TOWN0?'town':'duel'+(ROOMS.findIndex(r=>r.k===V.look)%2));
+  V.tale=null;G={D,o,mode:o.mode||'story',rival:o.rival,lv:o.lv??2,undo:[],best:[],round:0,hot:!!o.hot,turn:0,busy:true,id:uid(),k:o.resume&&o.resume.k||Math.random().toString(36).slice(2,10)};resetView();layout();setWon(D);V.look=o.look||'sill';V.tiles=D.tiles;V.bg=null;V.scene='duel';setPot(0,o.myPot||META.pot||'me',D);setPot(1,o.potOf||o.rival||'me',D);V.phase='intro';screen('duel');hud();music(D.tb&&D.tb.h?o.mode==='lair'?'lair':'hunt':o.boss?'boss':ROOMS.findIndex(r=>r.k===V.look)>=TOWN0?'town':'duel'+(ROOMS.findIndex(r=>r.k===V.look)%2));
   const g=G;whenImg(['tools','things','num','badges',...(V.won.some(Boolean)||o.rules&&o.rules.some(k=>k==='finds'||k==='colossus')?['wonders']:[]),...(o.rules&&o.rules.some(k=>k==='tram'||k==='line9')?['r_line9','x_tramsign']:[]),...(o.rival||o.face?['r_'+(o.rival||o.face)]:[]),...(D.tb&&D.tb.h?['x_maw','c_egg','thumbs']:[]),...(o.vk?['x_vault']:[]),'p_'+V.pots[0].id,'p_'+V.pots[1].id]);
   const pre=new Set();for(const S of D.side)for(const c of S.deck.concat(S.hand))for(const k of c.m||[c.c])if(CR[k])pre.add(k);trimArt(new Set([...pre].map(k=>'c_'+k).concat('r_'+(o.rival||o.face),'c_me')));[...pre].slice(0,16).forEach(k=>img('c_'+k));
   V.riv={fr:null,until:0,hop:0,y:1};if(o.boss&&!o.resume&&!RM()){await bossArrives(o.rival,o);if(G!==g)return;V.riv.y=0}else{tw(V.riv,{y:0},520,'back',120);sfx('cloth',{r:.7})}
@@ -49,6 +49,7 @@ function up(x,y){V.fast=0;if(V.press){V.press=0;if(inBox(x,y,Q.slam,Q.slam.w,Q.s
   if(V.sel){const l=laneUnder(x,y);if(l>=0){const h=V.sel;V.sel=null;putCard(h,l);strip(null);return}if(inBox(x,y,Q.deck,Q.deck.w*1.6,Q.deck.w*1.9)){const h=V.sel;V.sel=null;strip(null);doSwap(h);return}V.sel=null;strip(null);return}
   tapInfo(x,y)}
 function tapInfo(x,y){for(let s=0;s<2;s++){const q=Q.won&&Q.won[s];if(q&&V.won&&V.won[s]&&Math.abs(x-q.x)<Math.max(22,q.h*.56)&&y<q.y+14&&y>q.y-q.h*1.1){wonInfo(s);return}}
+  for(const q of V.laneAt||[])if(Math.abs(x-q.x)<Math.max(20,q.w/2+4)&&Math.abs(y-q.y)<q.h/2+5){noteInfo(q);return}
   if(V.town&&(V.town.find||(V.town.rails||[]).length||(V.town.vane||[]).length))for(const l of V.town.find?[V.town.find.l]:(V.town.rails||[]).concat(V.town.vane||[])){const p=sideAt(l);if(Math.hypot(x-p.x,y-p.y)<Q.S*.55){sfx('press',{v:.4});signTap();return}}
   for(let s=0;s<2;s++)for(let l=0;l<3;l++){const p=plateAt(s,l);if(Math.abs(x-p.x)<Q.cw*.5&&y<p.y+Q.S*.7&&y>p.y-Q.S*2){const c=G.D.side[s].row[l],t=G.D.side[s].tool[l],hid=s===1&&!openNow()&&c&&c.fresh;info({s,l,c,t,hid});return}}
   for(let s=0;s<2;s++)if(inBox(x,y-0,{x:Q.pot[s].x,y:Q.pot[s].y-Q.pot[s].h*.5},Q.pot[s].h,Q.pot[s].h*1.2)){potInfo(s);return}
@@ -81,11 +82,13 @@ function lean(on){if(!Q.lean||!!Q.leaned===!!on)return;Q.leaned=on?1:0;const d=o
 const unlaid=(g,S,t)=>{if(g.sure===1||S.played||!S.hand.length||!S.row.some(c=>!c))return false;const n=performance.now();if(g.sure&&n-g.sure>450)return false;if(!g.sure){g.sure=n;toast(t)}return true};
 async function pressSlam(){const g=G;if(!g||V.phase!=='plan')return;if(V.ball){g.want=1;return}g.want=0;if(g.hot||g.o.post){const S=g.D.side[0];if(g.o.post&&unlaid(g,S,'Nothing on your altars. Press again if you mean it.'))return;g.sure=0;hideCoach();V.sel=null;strip(null);infoClose();g.turnDone&&g.turnDone();return}const S=g.D.side[0];if(unlaid(g,S,'Nothing on your altars. Press again to slam.'))return;g.sure=0;hideCoach();V.sel=null;strip(null);infoClose();V.phase='slam';V.hit=1;META.stats.slams++;sfx('slam');shake(.8);buzz(60);tw(V,{hit:0},420,'el');for(const f of V.fig.values()){tw(f,{hop:Q.S*.25},90).then(()=>tw(f,{hop:0},130,'in'))}
   if(g.o.peek){hud();aiTurn(g.D,1,{lv:g.lv,max:140,sees:2});rivalDo('i3',900);await wait(380);if(G!==g)return;syncFigs(1);lumps();await wait(820);if(G!==g)return}
-  lean(1);hud();const ev=[];slam(g.D,ev);g.log=ev;tally(g.D,ev);if(g.mode!=='hot')stash();await wait(270);if(G!==g)return;await show(ev);if(G!==g)return;await afterSlam(g)}
+  lean(1);hud();const ev=[];slam(g.D,ev);g.log=ev;tellTale(g,ev);tally(g.D,ev);if(g.mode!=='hot')stash();await wait(270);if(G!==g)return;await show(ev);if(G!==g)return;await afterSlam(g)}
 async function afterSlam(g){const D=g.D;V.hand=[];if(g.mode==='puz'&&D.over==null){V.phase='over';hud();await wait(300);if(G===g)g.o.onEnd(false,g);return}if(D.over!=null){V.phase='over';hud();await wait(200); /* whoever gives what it brings also clears META.duel: another one may be waiting there */ if(G===g)g.o.onEnd(D.over===0,g);return}
   // whatever the rules say is what stands on the table
   syncFigs(0);syncFigs(1);for(const f of V.fig.values()){f.sx=f.sy=1;f.hop=0;f.a=1;f.fr=null;f.pin=0;f.sp=f.cr.pow;const p=plateAt(f.s,f.l);f.x=p.x;f.y=p.y}for(let s=0;s<2;s++)V.pots[s].sv=D.side[s].pot;
-  const ev=[];startRound(D,ev);g.round=D.round;if(ev.length)await show(ev);if(G!==g)return;lean(0);await nextRound()}
+  const ev=[];g.kept=D.side[0].hand.length;g.fill=drawsNext(D.side[0]);startRound(D,ev);g.round=D.round;if(ev.length)await show(ev);if(G!==g)return;lean(0);await nextRound()}
+// what the slam did, kept for whoever wants to read it: during the duel, and once it is over
+function tellTale(g,ev,round){try{const o=g.o,r=RIVALS[g.rival];g.tale=V.tale=tale(ev,round||g.D.round);g.tale.foe=g.D.tb&&g.D.tb.h?'Its core':o.name?'Their core':r?r.n:'Their core';/* two players on one phone: each reads it from their own side */if(g.hot){g.taleB=tale(ev.map(flipEv),g.D.round);g.taleB.foe='Their core'}}catch(e){oops(e)}}
 function quitDuel(){G=null;resetView();V.phase='off';hud();hideCoach()}
 // another duel takes the place of the one that was kept
 function setAside(g){const d=META.duel;if(!d||d.k===g.k)return;if(d.o.mode==='night'&&g.mode!=='night'&&META.run&&META.run.step==='duel')META.run.duel=d;else if(d.o.mode==='giant'&&typeof giantKeep==='function')giantKeep(d)}
@@ -115,21 +118,38 @@ function drawDuel(c){if(!V.bg)buildBG();if(V.lean)V.lean.step();const sh=V.shake
   c.restore();
   if(V.phase!=='intro')drawControls(c);
   for(const k of V.cardFx||[])drawCard(c,k.c,k.x,k.y,k.w,{rot:k.rot,a:k.a});
-  if(V.boss)drawBoss(c);if(V.wcut)drawWcut(c);
+  if(V.boss)drawBoss(c);if(V.wcut)drawWcut(c);if(V.acut)drawAcut(c);
   drawTags(c);
   if(V.white>0){V.white=Math.max(0,V.white-DT*1.6);c.fillStyle=`rgba(255,255,255,${V.white})`;c.fillRect(0,0,W,H)}}
+// The small plate between two altars: one arrow is what somebody is ahead by, two arrows go straight through to a core. The rule book draws the same ones
+const NCOL={'?':'#c9c0de',x:'#ff6a52',pot:'#6ff08a',up:'#6ff08a',dn:'#ff6a52',eq:'#ffcf5a',egg:'#ffcf5a',crk:'#6ff08a'};
+const noteLab=(k,n)=>k==='?'?'?':k==='eq'?'=':k==='egg'?n+' left':k==='crk'?'Breaks':k?String(n):null;
+const noteW=(c,k,lab,px)=>{const h=px*1.9;c.font=font(px,700);return!lab?0:k==='?'||k==='eq'?h*1.05:c.measureText(lab).width+h*(k==='egg'||k==='crk'?.8:1.2)};
+function noteBox(c,x,y,k,lab,px,w){const h=px*1.9,col=NCOL[k];c.save();c.fillStyle='#0d0b13';cutR(c,x-w/2,y-h/2,w,h,h*.30);c.fill();c.lineWidth=1.4;c.strokeStyle=col;c.stroke();
+  if(k==='pot'||k==='x'){const ax=x-w/2+h*.52,d=k==='pot'?-1:1;c.lineWidth=h*.12;for(const o of[-.13,.15]){const z=y+o*h;c.beginPath();c.moveTo(ax-h*.21,z-d*h*.10);c.lineTo(ax,z+d*h*.11);c.lineTo(ax+h*.21,z-d*h*.10);c.stroke()}say(c,lab,x+h*.28,y+.5,px,col,{w:700})}
+  else if(k==='up'||k==='dn'){const ax=x-w/2+h*.52,d=k==='up'?-1:1;c.fillStyle=col;c.beginPath();c.moveTo(ax,y+d*h*.24);c.lineTo(ax-h*.22,y-d*h*.10);c.lineTo(ax-h*.08,y-d*h*.10);c.lineTo(ax-h*.08,y-d*h*.26);c.lineTo(ax+h*.08,y-d*h*.26);c.lineTo(ax+h*.08,y-d*h*.10);c.lineTo(ax+h*.22,y-d*h*.10);c.fill();say(c,lab,x+h*.28,y+.5,px,col,{w:700})}
+  else say(c,lab,x,y+.5,px*1.1,col,{w:700});c.restore()}
 // between the rows: who is ahead, as far as you can see. The lane's special plate has its name under your plate, or beside the note when the phone lies on its side
-function laneNotes(c){V.notes=(V.fixed||[]).slice();if(V.phase!=='plan'&&V.phase!=='slam')return;const D=G.D,px=clamp(Q.S*.235,10.5,15),h=px*1.9,y=Q.row[1]+Q.S*.36+Q.pill*.5+h*.5+3;
+function laneNotes(c){V.notes=(V.fixed||[]).slice();V.laneAt=[];if(V.phase!=='plan'&&V.phase!=='slam')return;const D=G.D,px=clamp(Q.S*.235,10.5,15),h=px*1.9,y=Q.row[1]+Q.S*.36+Q.pill*.5+h*.5+3;
   for(let l=0;l<3;l++){const t=V.tiles[l],x0=Q.cxs[l];let lab=null,k=null,n=0,w2=0;
     if(V.phase==='plan'){const a=D.side[0].row[l],b=D.side[1].row[l];if(a||b||D.tb.h){const hid=b&&b.fresh&&!openNow();if(D.tb.h){const q=huntNote(D,l,a,b);if(q){k=q[0];n=q[1]}}else if(!a){k=hid?'?':'x';n=b.pow}else if(!b){k=G.o.peek?'?':'pot';n=a.pow}else if(hid)k='?';else{n=a.pow-b.pow;if(t==='upside')n=-n;k=n>0?'up':n<0?'dn':'eq';n=Math.abs(n)}
-      lab=k==='?'?'?':k==='eq'?'=':k==='egg'?n+' left':k==='crk'?'Breaks':k?String(n):null;c.font=font(px,700);w2=!lab?0:k==='?'||k==='eq'?h*1.05:c.measureText(lab).width+h*(k==='egg'||k==='crk'?.8:1.2)}}
+      lab=noteLab(k,n);w2=noteW(c,k,lab,px)}}
     let x=x0;if(t){const tn=TILES[t].n;c.font=font(px,600);const w=c.measureText(tn).width+14;let tx=x0,ty=Q.row[0]+Q.S*.36+Q.pill*.5+px+4;if(!Q.port){ty=y;if(w+w2+4<=Q.cw*.98){const all=w+(w2?w2+4:0);tx=x0-all/2+w/2;x=x0+all/2-w2/2}else tx=null}if(tx!=null){V.notes.push({x:tx,y:ty,w,h:px*1.8,k:1});paper(c,tx-w/2,ty-px*.9,w,px*1.8,PAPER,{sh:2,edge:TILECOL[t]});say(c,tn,tx,ty+.5,px,blend(TILECOL[t],'#ffffff',.45),{w:600})}}
-    if(!lab)continue;const col={'?':'#c9c0de',x:'#ff6a52',pot:'#6ff08a',up:'#6ff08a',dn:'#ff6a52',eq:'#ffcf5a',egg:'#ffcf5a',crk:'#6ff08a'}[k];V.notes.push({x,y,w:w2,h,k:1});c.save();c.fillStyle='#0d0b13';cutR(c,x-w2/2,y-h/2,w2,h,h*.30);c.fill();c.lineWidth=1.4;c.strokeStyle=col;c.stroke();if(k!=='egg'&&k!=='crk'&&(lab.length>1||k==='pot')){const ax=x-w2/2+h*.52,d=k==='up'||k==='pot'?-1:1;c.fillStyle=col;c.beginPath();c.moveTo(ax,y+d*h*.24);c.lineTo(ax-h*.22,y-d*h*.10);c.lineTo(ax-h*.08,y-d*h*.10);c.lineTo(ax-h*.08,y-d*h*.26);c.lineTo(ax+h*.08,y-d*h*.26);c.lineTo(ax+h*.08,y-d*h*.10);c.lineTo(ax+h*.22,y-d*h*.10);c.fill();say(c,lab,x+h*.28,y+.5,px,col,{w:700})}else say(c,lab,x,y+.5,px*1.1,col,{w:700});c.restore()}}
+    if(!lab)continue;V.notes.push({x,y,w:w2,h,k:1});V.laneAt.push({l,x,y,w:w2,h,k,n});noteBox(c,x,y,k,lab,px,w2)}}
+// what such a plate means, for whoever taps it
+const NSAY={'?':()=>['Still hidden','A shell shows how big the creature in it is and which blood burns there. The rest you find out at the slam.'],
+ x:n=>['Your core is open here',`Nothing of yours stands in this lane, so all ${n} go straight for your core.`],pot:n=>['Straight at the core',`Nobody stands in the way as far as you can see: all ${n} go through to the core.`],
+ up:n=>[`${n} ahead`,`Yours would crush the one opposite, and ${n} would go on to the core. Skills and relics can still change that.`],dn:n=>[`${n} behind`,`Yours would be crushed, and ${n} would go on to your core. Graft something onto it, or lay a relic.`],
+ eq:()=>['Just as strong','They would crush each other, and no core would be hit.'],egg:n=>['An egg',`After this slam it still holds out ${n}. Break it before it hatches.`],crk:()=>['An egg','Yours is strong enough to break it at this slam.']};
+const noteInfo=q=>{const[h,t]=NSAY[q.k](q.n);sfx('press',{v:.4});showStrip(`<div class="hd"><b>${h}</b></div><div class="tr">${t}</div>`,1)};
+// what the next round brings: the hand is filled up to three (more after a crack or some skills), so a card that is kept takes the place of a new one
+const drawsNext=S=>Math.max(0,Math.max(1,HAND+S.extra+(S.md.hand||0))-S.hand.length);
 function drawControls(c){const plan=V.phase==='plan',D=G.D;
   // the big button
   const b=Q.slam,on=plan,p=V.press||V.hit>.3||G.want,sd=G.opening,n=p?sd?'send1':'slam1':on?sd?'send0':'slam0':'slam2',a=img(n);const k=1-(V.hit||0)*.06;const strip0=stripOn();if(a.ok&&!(strip0&&stripCovers)){const w=b.w*k,h=w*430/460;c.fillStyle='rgba(0,0,0,.55)';c.beginPath();c.ellipse(b.x,b.y+h*.24,w*.52,h*.26,0,0,7);c.fill();if(on)glow(c,b.x,b.y,w*.80,sd?'#3aa0ff':'#ff3a1c',.32+(RM()?0:.10*Math.sin(NOW/330)));if(k===1)putKept(c,atSize(n,w,h,q=>q.drawImage(a.im,0,0,w,h)),b.x-w/2,b.y-h/2);else c.drawImage(a.im,b.x-w/2,b.y-h/2,w,h)}
   // the pile
   const d=Q.deck,left=D.side[0].deck.length;if(!(strip0&&stripCovers&&!V.overDeck&&!(V.drag&&V.drag.moved&&Q.port&&0))){c.save();if(V.overDeck){c.translate(d.x,d.y);c.scale(1.14,1.14);c.translate(-d.x,-d.y)}drawBack(c,d.x,d.y,d.w,Math.max(1,left));if(V.overDeck){c.lineWidth=3;c.strokeStyle='#fff';cutR(c,d.x-d.w*.58,d.y-d.w*.74,d.w*1.16,d.w*1.48,d.w*.12);c.stroke()}c.restore();const h=clamp(d.w*.34,15,24);c.fillStyle='#0d0b13';cutR(c,d.x+d.w*.12,d.y+d.w*.40,d.w*.56,h,h*.28);c.fill();c.lineWidth=1.2;c.strokeStyle='#8a80a6';c.stroke();say(c,String(left),d.x+d.w*.40,d.y+d.w*.40+h*.54,h*.72,'#fff',{w:700});
+    const dn=plan&&!V.overDeck&&G.mode!=='puz'?drawsNext(D.side[0]):null;if(dn!=null){const px=clamp(d.w*.30,12,19);say(c,'+'+dn,d.x,d.y-d.w*.43,px,dn?'#7fe89a':'#8d86a0',{w:700,st:'#0a080f',lw:3})}
     if(V.drag&&V.drag.moved&&D.side[0].swap>0&&!V.over){const px=clamp(d.w*.24,11,15);c.font=font(px,600);const w=c.measureText('Swap here').width+14;paper(c,Math.min(d.x-w/2,W-w-6),d.y-d.w*1.06,w,px*1.7,'#ffc04a',{sh:2});say(c,'Swap here',Math.min(d.x,W-w/2-6),d.y-d.w*1.06+px*.88,px,INK,{w:600})}}
   // cards
   moveHand();const dim=!plan;for(const h of V.hand){if(V.drag&&V.drag.h===h&&V.drag.moved)continue;const aw=handAway()?clamp((Math.abs(h.x-Q.deck.x)+Math.abs(h.y-Q.deck.y)-6)/(Q.hand.w*.9),0,1):1;if(aw>.02)drawCard(c,h.c,h.x,h.y,h.w,{rot:h.r,a:(dim?.6:1)*aw,k:1+(V.sel===h?.05:0)});if(V.sel===h){c.save();c.lineWidth=3;c.strokeStyle='#fff';c.translate(h.x,h.y);c.scale(1.05,1.05);cutR(c,-h.w/2-3,-h.w*.68-3,h.w+6,h.w*1.36+6,h.w*.10);c.stroke();c.restore()}}
