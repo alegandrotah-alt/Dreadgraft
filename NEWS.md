@@ -3,3 +3,4 @@
 - Lairs: twelve apexes, one in every region. The strongest creatures there are, and a deck bears only one.
 - Vaults: twelve locks that open to a single slam, with an old horror behind each.
 - Claws from your hunts open more: a sixth relic, a second apex, a cheaper crucible.
+- Steadier: menus stay open and no longer blink, decks answer at once, and a win counts even if the app closes during the last slam.

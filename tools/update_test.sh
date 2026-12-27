@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # On an Android device or emulator with root: installs the old app, starts it, puts the new one over it and looks whether the player's game is still the same one.
-# Then it empties the page's own storage and looks whether the game comes back from Android's copy.
+# Then it empties the page's own storage and looks whether the game comes back from Android's copy. The last picture shows the app with large letters.
 # usage: tools/update_test.sh old.apk new.apk [folder for pictures]
 set -uo pipefail
 PKG=com.claymash.game; DATA=/data/data/$PKG; KEPT=$DATA/shared_prefs/keep.xml; OUT="${3:-update-test}"; WAIT="${WAIT:-90}"; mkdir -p "$OUT"
@@ -24,3 +24,5 @@ $ADB shell am force-stop $PKG; $ADB shell rm -rf $DATA/app_webview; start; sleep
 c=$(born); pic 3-page-emptied; echo "after the page lost everything: game $c"
 [ "$a" = "$c" ] || die "Android's copy didn't bring the game back."
 echo "Progress survives the update, and an emptied page too."
+# the owner of the phone may have set large letters: a picture to look at, nothing that could stop a release
+$ADB shell settings put system font_scale 1.3; $ADB shell am force-stop $PKG; start; sleep 14; pic 4-large-letters; $ADB shell settings put system font_scale 1.0

@@ -30,7 +30,8 @@ node tools/build.js            # assemble www/index.html from src/ (--page: a ve
 node tools/rules-check.js      # sets up a small arena for every skill, relic, reaction, bonus, altar, brand, boss rule and oath and compares it with its text
 node tools/fuzz.js 9000         # thousands of random duels with random rules, engines and brands: does anything throw or never end
 node tools/browser-check.js    # first duel, resume, a duel by letter between two phones, oaths, hunters, executions, friend codes, two players, back button (needs playwright)
-node tools/tour.js 390 844 out rest|story|town|night|wild   # plays by itself, photographs every kind of screen, reports what lies on what
+node tools/tour.js 390 844 out rest|story|town|night|wild|turn [--letters 1.3]   # plays by itself, photographs every kind of screen, reports what lies on what
+node tools/monkey.js --w 390 --h 844 --secs 120 --from fresh|mid|full   # taps and drags at random, turns the phone, types, closes the app at bad moments: what should no player ever see
 node tools/story.js --runs 20 --lv 2     # a player goes through the whole story: win rate per rival (lv n = a beginner)
 node tools/tune.js --only pip,twig       # which core gives a rival the win rate it should have
 node tools/night.js --runs 60            # how far do long nights get

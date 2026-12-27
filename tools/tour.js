@@ -1,9 +1,12 @@
 // Plays the game by itself in a browser, photographs every kind of screen and reports errors and things that lie on each other.
-// node tools/tour.js <width> <height> <out dir> [mode: story|town|night|rest|wild|turn] [seconds]   (turn: every screen and a duel, each opened upright, turned on its side and back; wild: every kind of hunt, three lairs and a vault)      needs playwright and Chrome (CHROME_PATH)
+// node tools/tour.js <width> <height> <out dir> [mode: story|town|night|rest|wild|turn] [seconds] [--letters 1.3]   (turn: every screen and a duel, each opened upright, turned on its side and back; wild: every kind of hunt, three lairs and a vault)      needs playwright and Chrome (CHROME_PATH)
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const root=path.join(__dirname,'../www');
-const [,,w=390,h=844,out='/tmp/tour',mode='story',secs=150]=process.argv;fs.mkdirSync(out,{recursive:true});
+const li=process.argv.indexOf('--letters'),K=li<0?1:+process.argv.splice(li,2)[1]||1;const [,,w=390,h=844,out='/tmp/tour',mode='story',secs=150]=process.argv;fs.mkdirSync(out,{recursive:true});
+// the owner of a phone may have set larger letters: Android then enlarges those of the page and leaves the canvas alone (the app follows up to 130%, MainActivity.java)
+const bigger=t=>t.replace(/font-size:([^;}"$]*?(?:px|vw|vh)[^;}"$]*)/g,`font-size:calc(($1)*${K})`).replace(/(\bfont:(?:[a-z0-9 ]*? )?)(\d+(?:\.\d+)?px)/g,`$1calc($2*${K})`),
+ letters=h=>K===1?h:h.replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/g,(_,a,b,c)=>a+bigger(b)+c).replace(/fontSize=([\w.]+)\+'px'/g,`fontSize=($1)*${K}+'px'`).replace(/font-size:\$\{([^}]*)\}px/g,(_,x)=>'font-size:calc(${'+x+'}px*'+K+')');
 const types={html:'text/html',webp:'image/webp',png:'image/png',js:'text/javascript',mp3:'audio/mpeg',json:'application/json',webmanifest:'application/json'};
-const srv=http.createServer((q,a)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]));const p=f.endsWith('/')?f+'index.html':f;fs.readFile(p,(e,b)=>{if(e){a.writeHead(404);a.end();return}a.writeHead(200,{'content-type':types[p.split('.').pop()]||'application/octet-stream'});a.end(b)})});
+const srv=http.createServer((q,a)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]));const p=f.endsWith('/')?f+'index.html':f;fs.readFile(p,(e,b)=>{if(e){a.writeHead(404);a.end();return}a.writeHead(200,{'content-type':types[p.split('.').pop()]||'application/octet-stream'});a.end(p.endsWith('index.html')?letters(String(b)):b)})});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // what lies on what: every button on the top layer must be reachable, nothing may stick out of the screen
 const LOOK=`(()=>{const out=[],W=innerWidth,H=innerHeight,vis=e=>{const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden'};

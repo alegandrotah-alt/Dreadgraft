@@ -36,7 +36,7 @@ const SEE=`(()=>{const c=window.__cm,vis=e=>{const r=e.getBoundingClientRect(),s
    const a=JSON.parse(await ev('save(1);'+o));await pg.reload();await ready();await ev('SET.speed=5');const b=JSON.parse(await ev(o));ev.errs=0;if(a.w?b.w||!(b.n===a.n+1||a.w==='ghost'||b.r!==a.r):['p','s','d','n','k','r'].some(q=>a[q]!==b[q]))say('starting again changed the game',JSON.stringify(a)+' '+JSON.stringify(b));prog=0;continue}
   if(s.g&&s.scene==='duel'&&!s.sheet&&!s.talk){ // on the table
    if(s.ph!=='plan'){if(u<.10){log.push('tap table');await pg.touchscreen.tap(20+R()*(w-40),20+R()*(h-40)).catch(()=>{})}await sleep(110);continue}
-   if(u<.10){log.push('pause');await pg.click('#bPause',{timeout:600}).catch(()=>say('the pause button can’t be tapped',''));await sleep(80);continue}
+   if(u<.10){log.push('pause');await pg.click('#bPause',{timeout:600}).catch(async()=>{const z=await pg.evaluate(SEE).catch(()=>null);if(z&&z.g&&z.scene==='duel'&&!z.sheet&&!z.talk&&!z.boss)say('the pause button can’t be tapped','')});await sleep(80);continue}
    if(u<.15){log.push('undo');await pg.click('#bUndo',{timeout:250}).catch(()=>{});continue}
    if(u<.28){log.push('tap table');await pg.touchscreen.tap(10+R()*(w-20),10+R()*(h-20)).catch(()=>{});await sleep(50);continue}
    const q=await ev("({hand:V.hand.map(h=>[h.x,h.y]),slam:[Q.slam.x,Q.slam.y],deck:[Q.deck.x,Q.deck.y],row:[0,1,2].map(l=>[Q.cxs[l],Q.row[0]-20]),free:G.D.side[0].row.filter(c=>!c).length})");

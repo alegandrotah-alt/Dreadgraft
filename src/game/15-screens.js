@@ -45,7 +45,7 @@ const nav=on=>`<nav class="nav">${[['home','home','Home'],['cards','cards','Card
 const tokens=()=>ROOMS.map(R=>last(R.r)).filter(id=>META.beat[id]&&RIVALS[id].look).map(id=>RIVALS[id].look[0]).slice(0,4);
 VIEW.home=()=>{const id=nextRival(),d=META.duel,r=id&&RIVALS[id];return`<button class="o grape gear" data-a="settings" aria-label="Settings">${ic('gear')}</button>${shardIc(META.shards)}
  <h1 class="logo"><img src="${(GFX.src&&GFX.src.logo)||artBase+'logo.webp'}" alt="Dreadgraft" width="1500" height="520"></h1>${peekTag()}
- <div class="menu">${btn(d?`Continue<small>${esc((RIVALS[d.o.rival]||{}).n||d.o.name||'Your duel')}, round ${d.D.round}</small>`:r?`Play<small><i>${esc(ROOMS[r.room].n)}: </i>${esc(r.n)}</small>`:'Play<small>The throne is yours</small>','play','red big wide')}
+ <div class="menu">${btn(d?`Continue<small>${esc((RIVALS[d.o.rival]||{}).n||d.o.name||'Your duel')}, round ${d.D.round+(d.plan?0:1)}</small>`:r?`Play<small><i>${esc(ROOMS[r.room].n)}: </i>${esc(r.n)}</small>`:'Play<small>The throne is yours</small>','play','red big wide')}
  <div class="mrow">${btn('The road','go','blue sm','map')}${btn('Long night','go','grape sm','night')}${btn('One slam','go','green sm','puz')}<span class="dw">${btn('A friend','go','pink sm wide','friend')}${postCall()?'<i class="dot"></i>':''}</span></div></div>${nav('home')}`};
 ACT.play=()=>{if(META.duel){resumeDuel();return}const id=nextRival();if(!id){screen('map');return}if(!META.stats.duels){storyDuel(id);return}V.arg=id;screen('map');rivalSheet(id)};
 // the little stage behind the menu
