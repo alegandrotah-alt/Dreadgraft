@@ -8,7 +8,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));let bad=0;const ok=(n,c,x='')=>
    const until=async(e,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){if(await ev(e))return true;await sleep(60)}return false};return{cx,pg,ev,until,click:s=>pg.click(s,{timeout:5000}),close:()=>cx.close()}};
  const part=async(n,f)=>{if(only&&!n.includes(only))return;try{await f()}catch(e){ok(n,false,String(e).split('\n')[0])}};
  const plan="V.phase==='plan'&&!V.ball&&!V.drag&&$('talk').hidden";
+ // cards fly in for a third of a second: a finger that reads their place before that misses them (only slow machines noticed)
+ const rest="V.hand.every((h,i)=>{const s=handSpots()[i];return Math.hypot(h.x-s.x,h.y-s.y)<2})";
  await part('first duel',async()=>{const p=await open();await p.click('[data-a=play]');await p.pg.waitForSelector('#talk .b');await p.click('#talk .b');ok('first duel starts',await p.until(plan));ok('a hint shows',await p.until("!$('coach').hidden"));
+   // one first hand in forty has a single creature, and this needs two
+   for(let t=0;t<9&&await p.ev("V.hand.filter(h=>!isTool(h.c)).length<2");t++){await p.ev("quitDuel();META.duel=null;storyDuel('pip')");await p.pg.waitForSelector('#talk .b');await p.click('#talk .b');await p.until(plan)}
+   await p.until(rest,4000);
    const h=await p.ev('[V.hand[0].x,V.hand[0].y,Q.cxs[1],Q.row[0]-20]');await p.pg.mouse.move(h[0],h[1]);await p.pg.mouse.down();for(let i=1;i<=6;i++)await p.pg.mouse.move(h[0]+(h[2]-h[0])*i/6,h[1]+(h[3]-h[1])*i/6);await p.pg.mouse.up();ok('a card can be dragged onto a plate',await p.until('G.D.side[0].row[1]||G.D.side[0].tool[1]',2000));
    await p.ev('undo()');ok('undo takes it back',await p.ev('G.D.side[0].hand.length===3&&!G.D.side[0].row[1]'));
    await p.ev("(()=>{const c=V.hand.filter(h=>!isTool(h.c));putCard(c[0],1);putCard(c[1],1);void pressSlam()})()");ok('SLAM waits until a mash is done',await p.ev("V.phase==='plan'&&!!V.ball"));await p.until(plan);ok('and the ball of clay is gone then',await p.ev('!V.ball&&G.D.side[0].row[1].parts.length===2'));await p.ev('undo();undo()');await p.until(plan);
