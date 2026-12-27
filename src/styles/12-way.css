@@ -45,4 +45,4 @@
 /* on its side: the road on the left, what it is about on the right */
 @media (max-height:520px){.land .wmain{flex-direction:row-reverse;align-items:stretch;max-width:1100px;width:100%;margin:0 auto}.land .wside{flex:1 1 0;width:auto;max-width:none;margin:0;display:flex;flex-direction:column;gap:8px;padding:2px 14px 12px 16px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y}.land .wchips{padding:0;flex-wrap:wrap}.land .wchip{flex:1 1 104px}.land .winfo{display:block;padding:12px 15px 14px}.land .winfo h2{font-size:23px}.land .winfo p{font-size:14.5px;line-height:1.32;margin-top:4px}.land .scroll.way{flex:0 0 auto;width:calc(var(--w) + 8px)}}
 @media (max-width:350px){.wchips{gap:6px;padding:4px 8px 6px}.wchip{gap:5px;padding:5px 4px 6px;font-size:14.5px}.wchip>svg{width:20px;height:20px}.wchip em{font-size:12px}}
-@media (prefers-reduced-motion:reduce){.wst.next::before,.wtok::before{animation:none;opacity:.5}}
+@media (prefers-reduced-motion:reduce){.wst.next::before,.wtok::before{animation:none!important;opacity:.5}}.calm .wst.next::before,.calm .wtok::before{animation:none!important;opacity:.5}
