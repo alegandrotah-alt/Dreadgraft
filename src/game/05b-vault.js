@@ -2,7 +2,8 @@
 // The page keeps two copies in the browser's storage (05-save.js). In the app there are two more, outside the page: one with Android itself
 // (on disk at once, and the phone's own backup takes it along) and a text file in Documents/Dreadgraft (build 7 and before: Documents/Claymash), which stays when the app is removed.
 // Anybody can also save a copy by hand and load it on another device.
-const REPO='alegandrotah-alt/claymash';
+// (the repository was called claymash until build 7: GitHub forwards the old name, which is what older apps ask for)
+const OWNER='alegandrotah-alt',REPO=OWNER+'/Dreadgraft';
 const VAULT={p:null,t:0,due:0,doc:0,dp:-1,nw:null};
 const keepPlugin=()=>{const C=DOM&&window.Capacitor;return C&&C.Plugins&&C.Plugins.Keep||null};
 // how far a game has come: used only to choose between two copies
@@ -29,7 +30,9 @@ async function readSave(t){t=String(t||'');const q=t.replace(/\s+/g,'').match(/C
 function takeSave(m){store.set('claymash-old',JSON.stringify(META));const t=Date.now();META=cleanMeta(m);META.t=t;STAGE.key='';RES=null;save(1);if(G)quitDuel();closeSheet(1);screen('home');toast('There it is. Your game goes on.')}
 // ---------- a newer app ----------
 const REL=`https://github.com/${REPO}/`;
-async function newerApp(asked){if(!VAULT.p||!+BUILD_NO)return null;if(!asked&&Date.now()-(+store.get('claymash-upd')||0)<4*36e5)return null;try{const r=await soon(fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{cache:'no-store'}),8000);if(!r||!r.ok)return null;const j=await r.json(),no=+String(j.tag_name||'').replace(/\D/g,''),a=(j.assets||[]).find(a=>/\.apk$/.test(a.name));store.set('claymash-upd',String(Date.now()));if(!(no>+BUILD_NO)){VAULT.nw=null;return 0}const url=a&&a.browser_download_url||'';VAULT.nw={no,url:url.startsWith(REL)?url:REL+'releases/latest',news:String(j.body||'').split('\n').filter(l=>/^[-*] /.test(l)).map(l=>l.slice(2).trim()).slice(0,6)};return VAULT.nw}catch(e){return null}}
+// what a release has to offer: its number, the file (only one of ours, whatever the repository is called by then; otherwise the page it's on) and what is new
+const offerOf=j=>{const a=(j.assets||[]).find(a=>/\.apk$/.test(a.name)),url=a&&a.browser_download_url||'';return{no:+String(j.tag_name||'').replace(/\D/g,''),url:url.toLowerCase().startsWith(`https://github.com/${OWNER}/`)?url:REL+'releases/latest',news:String(j.body||'').split('\n').filter(l=>/^[-*] /.test(l)).map(l=>l.slice(2).trim()).slice(0,6)}};
+async function newerApp(asked){if(!VAULT.p||!+BUILD_NO)return null;if(!asked&&Date.now()-(+store.get('claymash-upd')||0)<4*36e5)return null;try{const r=await soon(fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{cache:'no-store'}),8000);if(!r||!r.ok)return null;const n=offerOf(await r.json());store.set('claymash-upd',String(Date.now()));VAULT.nw=n.no>+BUILD_NO?n:null;return VAULT.nw||0}catch(e){return null}}
 // a file for the player, whatever the game runs in: the phone's share sheet, Claude's downloads, or a plain download
 async function giveFile(name,text,blob){try{if(VAULT.p){await VAULT.p.share(blob?{name,data:b64(new Uint8Array(await blob.arrayBuffer()))}:{name,text});return true}
     const f=blob?new File([blob],name,{type:blob.type}):new File([text],name,{type:'text/plain'});if(CLOUD.dl){await CLOUD.dl.save({filename:name,data:f});return true}

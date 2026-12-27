@@ -1,5 +1,5 @@
 - Claymash is now called Dreadgraft: monsters, bone and machines under a black sun instead of clay. Rules, cards and your progress stay the same.
 - All 63 creatures, 47 rivals and 12 arenas are new, and so are the relics, engines and cores, with new names and a new story.
 - New lettering, buttons, effects, sounds and music.
-- Grafts are forged four times faster on your phone.
+- A new graft starts moving a little sooner.
 - Cards you keep move out of the way during a slam, so every number stays readable.

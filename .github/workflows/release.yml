@@ -141,7 +141,7 @@ jobs:
           if [ -f old/old.apk ]; then cp old/old.apk apks/old.apk; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: claymash-apk
+          name: dreadgraft-apk
           path: apks/
           retention-days: 30
 
@@ -155,7 +155,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: claymash-apk
+          name: dreadgraft-apk
           path: apks
 
       - name: Let the emulator use the machine's own speed
@@ -204,7 +204,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: claymash-apk
+          name: dreadgraft-apk
           path: apks
 
       - name: Publish to Releases (direct download link for your phone)
@@ -247,8 +247,8 @@ jobs:
 
       - name: Stamp the offline cache with this build
         run: |
-          sed -i -E "s/const CACHE='claymash-[^']*'/const CACHE='claymash-$BUILD_NUMBER'/" www/sw.js
-          grep -q "claymash-$BUILD_NUMBER'" www/sw.js
+          sed -i -E "s/const CACHE='[^']*'/const CACHE='dreadgraft-$BUILD_NUMBER'/" www/sw.js
+          grep -q "const CACHE='dreadgraft-$BUILD_NUMBER'" www/sw.js
 
       - uses: actions/configure-pages@v5
         if: steps.pages.outputs.on

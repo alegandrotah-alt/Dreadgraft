@@ -2,6 +2,8 @@
 
 Quick three-lane duels with monsters you graft together yourself. Lay your cards, hit the big button, break the core. (It was called Claymash until build 7: same rules, another world.)
 
+**Play it on Android:** open [the newest version](https://github.com/alegandrotah-alt/Dreadgraft/releases/latest) on your phone and tap the `.apk`. An update goes over the app you have, and your progress stays.
+
 The sun has been a black hole in the sky for nine hundred years. You wake up in a grave without a name, with a cracked core in your chest, and somebody is digging towards you. A duel takes about two minutes: both sides lay cards on three altars, the rival's under black shells that only show how big something is and which bloodline it has. Then you slam: the shells break, skills go off lane by lane, the bigger creature crushes the smaller one, and the difference hits the core.
 
 - **Graft anything.** Any two creatures become one new one: power adds up, both skills stay (four at most) and all of them go off again. Two bloodlines also set off one of 28 reactions. Whatever you make is forged on your phone in under a second, in six poses: a flesh-hulk with a hellhound's head on its shoulder, a coffin with a shark's jaws and an owl's halo.
@@ -37,6 +39,7 @@ node tools/giant.js                      # how much of a titan one try breaks
 node tools/visitors.js --show            # which hunters come; without --show: how hard they are after each arena
 node tools/sim.js --mode cards|levels|family   # which cards, how sharp opponents, which bloodlines win
 node tools/puzzles.js 60 7               # invents the executions again
+node tools/perf.js ../old/www www        # how long a frame and a new graft take, here and in another version
 node tools/bake.js creatures|me|rivals|tools|things|pots|props|wonders|letters|logo|ui|thumbs   # forges the pictures in www/gfx (minutes)
 python3 tools/arenas.py                  # paints the arenas (floors in C, skies in Python; needs opencv and pillow)
 python3 tools/music.py                   # composes and renders the music in www/music
