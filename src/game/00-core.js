@@ -1,5 +1,5 @@
 (()=>{'use strict';
-// Claymash. All files in src/game are joined in name order into this one function: they share its scope.
+// Dreadgraft (Claymash until build 7). All files in src/game are joined in name order into this one function: they share its scope.
 const DOM=typeof document!=='undefined'&&!!document.getElementById,$=id=>DOM?document.getElementById(id):null;
 const BUILD_NO='';/*@@BUILD@@*/
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,sum=a=>a.reduce((p,c)=>p+c,0),last=a=>a[a.length-1];

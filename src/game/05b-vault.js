@@ -1,6 +1,6 @@
 // ---------- the game, kept in more than one place ----------
 // The page keeps two copies in the browser's storage (05-save.js). In the app there are two more, outside the page: one with Android itself
-// (on disk at once, and the phone's own backup takes it along) and a text file in Documents/Claymash, which stays when the app is removed.
+// (on disk at once, and the phone's own backup takes it along) and a text file in Documents/Dreadgraft (build 7 and before: Documents/Claymash), which stays when the app is removed.
 // Anybody can also save a copy by hand and load it on another device.
 const REPO='alegandrotah-alt/claymash';
 const VAULT={p:null,t:0,due:0,doc:0,dp:-1,nw:null};

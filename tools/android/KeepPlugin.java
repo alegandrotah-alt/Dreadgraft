@@ -24,7 +24,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * Keeps the player's game outside the web page, so that no update, cleared page or new phone loses it:
  * get/put: a copy in the app's own settings file, written to disk at once. Android's backup takes that file along.
- * copy: a text file in Documents/Claymash, which stays on the phone when the app is removed (Android 10 and up).
+ * copy: a text file in Documents/Dreadgraft, which stays on the phone when the app is removed (Android 10 and up).
  * share, picture: hands a file to another app, puts a picture in the gallery.
  * "shared" is sent to the page when another app shares text with the game (a friend's duel by post).
  */
@@ -62,9 +62,9 @@ public class KeepPlugin extends Plugin {
         }
         try {
             String text = call.getString("text", "");
-            String name = call.getString("name", "Claymash progress.txt");
+            String name = call.getString("name", "Dreadgraft progress.txt");
             JSObject r = new JSObject();
-            r.put("ok", writeShared("copy:" + name, name, "text/plain", Environment.DIRECTORY_DOCUMENTS + "/Claymash",
+            r.put("ok", writeShared("copy:" + name, name, "text/plain", Environment.DIRECTORY_DOCUMENTS + "/Dreadgraft",
                     MediaStore.Files.getContentUri("external"), text.getBytes(StandardCharsets.UTF_8)));
             call.resolve(r);
         } catch (Exception e) {
@@ -81,7 +81,7 @@ public class KeepPlugin extends Plugin {
         try {
             byte[] b = Base64.decode(call.getString("data", ""), Base64.DEFAULT);
             JSObject r = new JSObject();
-            r.put("ok", writeShared(null, call.getString("name", "claymash.png"), "image/png", Environment.DIRECTORY_PICTURES + "/Claymash",
+            r.put("ok", writeShared(null, call.getString("name", "dreadgraft.png"), "image/png", Environment.DIRECTORY_PICTURES + "/Dreadgraft",
                     MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), b));
             call.resolve(r);
         } catch (Exception e) {
@@ -139,7 +139,7 @@ public class KeepPlugin extends Plugin {
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_TEXT, text);
             }
-            getActivity().startActivity(Intent.createChooser(i, call.getString("title", "Claymash")));
+            getActivity().startActivity(Intent.createChooser(i, call.getString("title", "Dreadgraft")));
             call.resolve();
         } catch (Exception e) {
             call.reject(String.valueOf(e.getMessage()));

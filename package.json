@@ -2,7 +2,7 @@
   "name": "claymash",
   "version": "1.0.0",
   "private": true,
-  "description": "Claymash packaged as an Android app with Capacitor",
+  "description": "Dreadgraft packaged as an Android app with Capacitor",
   "scripts": {
     "build": "node tools/build.js",
     "rules": "node tools/rules-check.js",

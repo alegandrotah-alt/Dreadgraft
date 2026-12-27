@@ -175,10 +175,11 @@ const zig=(x0,y0,x1,y1,w=22,n=7)=>{const p=[[x0,y0]];for(let i=1;i<n;i++)p.push(
 const NUMS=new Map();function numPic(t,h,col){const k=t+'|'+Math.round(h*DPR)+col;let q=NUMS.get(k);if(q)return q;if(!img('num').ok)return null;const e=h*.10,w=numWidth(t,h)+e*4,H1=h*1.5,cc=mkCanvas(w*DPR,H1*DPR),c=cc.getContext('2d');c.scale(DPR,DPR);c.translate(w/2,H1/2);for(const[a,b]of[[-e,0],[e,0],[0,-e],[0,e*1.5],[-e*.7,-e*.7],[e*.7,-e*.7],[-e*.7,e],[e*.7,e]])drawNum(c,t,a,b,h,INK);drawNum(c,t,0,0,h,col);q={c:cc,w,h:H1};NUMS.set(k,q);if(NUMS.size>70)NUMS.delete(NUMS.keys().next().value);return q}
 // every note looks for a free place when it appears: up first, then aside
 function tagSize(g){const o=g.o;if(!cx)return[60,24];if(o.num!=null){const h=o.h||24;return[numWidth((o.num>0?'+':'-')+Math.abs(o.num),h)+8,h*1.15]}const px=o.px||(o.big?30:13);cx.font=o.big?font(px,400,DISP):font(px,600);const w=cx.measureText(g.t).width;return o.big?[w+px*.5,px*1.25]:[w+20+(o.f?16:0),px*1.9]}
-const tagY=g=>g.y-g.b/g.l*(g.o.up??22);
+const tagY=g=>g.y-g.b/g.l*(g.up??g.o.up??22);
 function tag(t,x,y,o={}){const g={t,x,y,o,b:0,l:o.l||.95};const[w,h]=tagSize(g);g.w=w;g.h=h;const lo=SAFE.t+h*.5+4,X=v=>clamp(v,w/2+5+SAFE.l,W-w/2-5-SAFE.r);g.x=X(x);const live=V.tags.filter(q=>q.b/q.l<.86),hit=(a,b)=>(V.notes||[]).some(q=>Math.abs(q.x-a)<(q.w+w)*.5&&Math.abs(q.y-b)<(q.h+h)*.5)||live.some(q=>Math.abs(q.x-a)<(q.w+w)*.5-2&&Math.abs(tagY(q)-b)<(q.h+h)*.5-1);
   if(hit(g.x,y)){let best=null;for(const[dx,dy]of[[0,-1],[0,-2],[1,0],[-1,0],[0,1],[1,-1],[-1,-1],[0,-3],[1,1],[-1,1],[0,2],[0,-4]]){const a=X(x+dx*(w*.55+34)),b=y+dy*(h*.62+9);if(b<lo||b>H-20||hit(a,b))continue;best=[a,b];break}if(best){g.x=best[0];g.y=best[1]}}
-  if(g.y<lo)g.y=lo;V.tags.push(g);if(V.tags.length>12)V.tags.shift()}
+  if(g.y<lo)g.y=lo;g.up=Math.min(o.up??22,g.y-lo);V.tags.push(g); // it never rises out of the screen
+ if(V.tags.length>12)V.tags.shift()}
 function drawTags(c){for(let i=V.tags.length-1;i>=0;i--){const g=V.tags[i];g.b+=DT*Math.max(1,V.speed*.8);if(g.b>g.l){V.tags.splice(i,1);continue}const u=g.b/g.l,k=u<.16?1.25*Math.sin(u/.16*1.571)*(1-.2*u/.16):1,a=u>.78?(1-u)/.22:1;c.save();c.globalAlpha=a;c.translate(g.x,tagY(g));c.scale(k,k);
     if(g.o.num!=null){const q=numPic((g.o.num>0?'+':'-')+Math.abs(g.o.num),g.o.h||24,g.o.col);if(q)c.drawImage(q.c,-q.w/2,-q.h/2,q.w,q.h)}
     else if(g.o.big){const px=g.o.px||30;c.rotate(-.05);say(c,g.t,0,0,px,g.o.col||'#fff',{f:DISP,w:400,st:INK,lw:px*.30})}

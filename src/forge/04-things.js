@@ -6,8 +6,10 @@ function thing(name,o={}){const T=THING[name],S=new Forge(),M=hides(S,o.fam||'st
 const altar=(g,trim)=>(S,o,M)=>{const gl=S.mat(g,{e:1.6,g});S.turn([0,0,0],[[0,-.30],[.70,-.30],[.82,-.24],[.86,-.13],[1.0,-.08],[1.02,.0],[.97,.05],[.88,.05],[.85,.025],[.40,.025],[.38,.04],[0,.04]],M.stone,{round:.008});
   S.seam(()=>S.cyl([0,.03,0],.70,.05,0,gl),.020,.020,gl);S.seam(()=>S.cyl([0,.04,0],.33,.05,0,gl),.014,.014,gl);const mt=S.mat(trim,{r:.30,m:1,bump:[4,.4,6],worn:.9,dirt:.5});
   round(8,(x,z,a,i)=>{if(i%2)S.gem([x*.93,.05,z*.93],.05,.02,.13,mt);else{S.block([x*.95,-.02,z*.95],[.10,.10,.075],.03,mt,{rot:[0,a,0]});horn(S,[[x*.98,.05,z*.98],[x*1.13,.12,z*1.13],[x*1.10,.30,z*1.10]],.06,mt)}});
-  // signs between the two rings
-  const R=rng32(o.seed||4);round(10,(x,z,a)=>S.in([x*.515,.03,z*.515],[0,a,0],1,()=>{const n=2+(R()*2|0);for(let i=0;i<n;i++){const u=(R()-.5)*.13,v=(R()-.5)*.13;S.seam(()=>S.box([u,0,v],R()<.5?[.052,.03,.004]:[.004,.03,.052],0,gl,{rot:[0,R()<.35?45:0,0]}),.012,.012,gl)}}),18);
+  // our own signs between the two rings: a pierced ring, two arrowheads, a watched triangle (never letters or runes that exist)
+  round(9,(x,z,a,i)=>S.in([x*.515,.030,z*.515],[0,a,0],1,()=>{if(i%3===0){S.ring([0,0,0],.056,.010,gl,{rot:[90,0,0]});S.ell([0,0,0],[.018,.009,.018],gl)}
+    else if(i%3===1)for(const v of[.040,-.028])both(q=>S.box([q*.031,0,v],[.044,.008,.010],0,gl,{rot:[0,q*38,0]}));
+    else{for(let j=0;j<3;j++){const b=(j*120+60)*D2R;S.box([Math.sin(b)*.038,0,Math.cos(b)*.038],[.066,.008,.010],0,gl,{rot:[0,j*120+60,0]})}S.ell([0,0,0],[.015,.009,.015],gl)}}),20);
   S.lamp([0,.35,0],g,.7,.9)};
 T_('plateA',{yaw:0,pitch:31,floor:-9,fade:[0,0,1]},altar('#bfe4ff','#7d8794'));
 T_('plateB',{yaw:0,pitch:31,floor:-9,fade:[0,0,1]},altar('#ff3524','#6b4038'));
