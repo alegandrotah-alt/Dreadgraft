@@ -21,7 +21,8 @@ const backed=(sh,r,soft,lift=1)=>{const{w,h,b}=sh,n=w*h,run=(A,R,f)=>{let T=new 
   for(let i=0;i<n;i++){const a=b[i*4+3]/255,k=Math.max(Math.min(1,D[i])*.94,Math.min(1,S[i]*1.15)*.72),o=a+k*(1-a);if(o<=0)continue;for(let c=0;c<3;c++){const v=A[i]?255*Math.pow(b[i*4+c]/255,lift):b[i*4+c];b[i*4+c]=Math.min(255,(v*a+[7,4,9][c]*k*(1-a))/o)}b[i*4+3]=Math.round(o*255)}};
 const mine=(k,i)=>i%of===part&&(!only||only.includes(k));
 const jobs={
- creatures(){Object.keys(CR).concat('egg').filter(k=>K.MON[k]).forEach((k,i)=>{if(!mine(k,i))return;const figs=FR.map(p=>K.figure([{k}],p).S);figs.hit=4;put('creatures',{[k]:strip('c_'+k,figs,K.MON[k].view,CN)});process.stdout.write(k+' ')})},
+ // an apex has two bodies: in chains, and free (name:u)
+ creatures(){Object.keys(CR).concat('egg',Object.keys(CR).filter(k=>CR[k].v===3).map(k=>k+':u')).filter(k=>K.MON[k.split(':')[0]]).forEach((k,i)=>{if(!mine(k,i))return;const figs=FR.map(p=>K.figure([{k}],p).S);figs.hit=4;put('creatures',{[k]:strip('c_'+k.replace(':','_'),figs,K.MON[k.split(':')[0]].view,CN)});process.stdout.write(k+' ')})},
  me(){const L=FR.map(p=>K.figure([{k:'me'}],p).S);L.hit=4;put('creatures',{me:strip('c_me',L,K.MON.me.view,CN)})},
  // rivals down to the hips: they loom over the far edge of the arena, and fade out below
  rivals(){Object.values(RIV).forEach((r,i)=>{if(!mine(r.id,i)||!K.MON['r_'+r.id])return;const F=['i0','i1','hit','ow'],figs=F.map(p=>K.figure([{k:'r_'+r.id}],p).S),v=bust(figs,K.MON['r_'+r.id]),N=Math.round(CN*Math.min(1.42,Math.max(1,v.half/.95))/16)*16,sh=K.sheet(N*4,N);figs.forEach((S,j)=>sh.put(mist(whole(shot(S,v,N),N,r.id,j,N*.8|0),N),N,N,j*N,0));sh.save(path.join(out,'r_'+r.id+'.webp'),82);put('rivals',{[r.id]:{...mt(v),w:r3(v.near)}});process.stdout.write(r.id+' ')})},

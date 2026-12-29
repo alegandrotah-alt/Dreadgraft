@@ -100,6 +100,19 @@ const TRICKS={
  glass:{at:'slam',n:'Last light',d:n=>`While it stands, you see what’s under the rival’s shells. Whatever wakes opposite loses ${n}.`},
  trophy:{at:'win',n:'Trophies',nn:1,d:()=>'When it slays the creature opposite, it takes over its skills, up to four.'},
  clone:{at:'end',n:'Assembly',nn:1,d:()=>'At the end of every round, a copy of it, half as big and without skills, rises on a free altar of yours.'},
+ // and what the same twelve do once they have broken their chains (01c-chains.js)
+ symb2:{at:'slam',n:'World heart',d:n=>`At every slam your other creatures gain ${n}. Whatever they gain, it gains as well, all of it.`},
+ toll2:{at:'end',n:'Drowned bell',d:n=>`At the end of every second round it tolls: every rival creature goes back to the hand, and the rival’s core loses ${n} for each.`},
+ heads2:{at:'splat',n:'Undying',d:n=>`When it’s slain, heads of ${n} rise on all your free altars, and it comes back to your hand.`},
+ melt2:{at:'end',n:'Core breach',nn:1,d:()=>'At the end of every round, the rival’s core burns for half of its power.'},
+ surge2:{at:'slam',n:'Open storm',d:n=>`At every slam, for each card you played this round, the biggest rival creature loses ${n}. If there is none, the rival’s core does.`},
+ cleave2:{at:'win',n:'Beheading',nn:1,d:()=>'When it wins, all of its power hits the core, and it takes no wound.'},
+ nil2:{at:'on',n:'Verdict',nn:1,d:()=>'While it stands, no skill of a rival creature works. Yours do.'},
+ tyranny2:{at:'slam',n:'Dominion',d:n=>`At every slam every other creature in the arena loses ${n}, theirs too, and it gains all of that.`},
+ stride2:{at:'on',n:'Full sail',nn:1,d:()=>'At every slam it steps to a free altar of yours where nobody stands opposite, and it hits the core twice as hard.'},
+ glass2:{at:'slam',n:'Great lamp',d:n=>`While it stands, you see what’s under the rival’s shells. Every rival creature that wakes loses ${n}.`},
+ trophy2:{at:'win',n:'Debt paid',nn:1,d:()=>'When it slays the creature opposite, it takes over its skills, up to four, and half of its power.'},
+ clone2:{at:'end',n:'Mass production',nn:1,d:()=>'At the end of every round, a copy of it, just as big but without skills, rises on a free altar of yours.'},
 };
 const ATN={up:'When it wakes',slam:'At every slam',splat:'When it’s slain',win:'When it wins',end:'End of the round',on:'Always',mash:'When it’s grafted','':''};
 // The key never changes (saves, friend codes and letters hold it). a: first half of the name, b: second half, f bloodline, p power, t skill, n its number
