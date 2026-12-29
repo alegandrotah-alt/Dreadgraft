@@ -42,7 +42,7 @@ function layout(){const p=H>=W*1.02;const st=SAFE.t,sb=SAFE.b;let q;
   q.pill=clamp(q.S*.48,19,38);
   // upright there is always room for a plate's name between your plates and your cards
   if(q.port)q.row[0]=Math.min(q.row[0],q.hand.y-q.hand.w*.68-(q.S*.36+q.pill*.5+clamp(q.S*.235,10.5,15)*1.9+8));
-  Q=q;Q.cards=n=>{const g=Q.hand,mx=Q.port?W-16:g.max,W1=n>3?Math.min(g.w,Math.max(g.w*.78,(mx-g.gap*(n-1))/n)):g.w,step=n>1?Math.min(W1+g.gap,(mx-W1)/(n-1)):0;return Array.from({length:n},(_,i)=>({x:g.x+(i-(n-1)/2)*step,y:g.y+(n>3?Math.abs(i-(n-1)/2)*2:0),w:W1,h:W1*1.36,r:(i-(n-1)/2)*.022}))};V.bg=null;return q}
+  q.row0=q.row[0];Q=q;Q.cards=n=>{const g=Q.hand,mx=Q.port?W-16:g.max,W1=n>3?Math.min(g.w,Math.max(g.w*.78,(mx-g.gap*(n-1))/n)):g.w,step=n>1?Math.min(W1+g.gap,(mx-W1)/(n-1)):0;return Array.from({length:n},(_,i)=>({x:g.x+(i-(n-1)/2)*step,y:g.y+(n>3?Math.abs(i-(n-1)/2)*2:0),w:W1,h:W1*1.36,r:(i-(n-1)/2)*.022}))};V.bg=null;return q}
 const plateAt=(s,l)=>({x:Q.cxs[l],y:Q.row[s]});
 // a tool waits at the right of its plate, never off the screen
 const toolX=l=>Math.min(Q.cxs[l]+Q.S*.90,(Q.port?W-SAFE.r:Q.hand.x-Q.strip.w*.5)-Q.S*.46),toolAt=l=>({x:toolX(l),y:Q.row[0]-Q.S*.18});
@@ -67,15 +67,16 @@ function wrap(c,t,w){const out=[];let l='';for(const q of t.split(' ')){const n=
 const fit=(c,t,w,px,wt,f)=>{c.font=font(px,wt,f);const m=c.measureText(t).width;return m>w?px*w/m:px};
 
 // ---------- the arena ----------
-const BGM=8,ARENA={p:[800,1732,.148],l:[1500,694,.12],v:[1200,800,.56]};
+const BGM=8,ARENA={p:.148,l:.12,v:.56}; // where the floor begins, in shares of the picture's height
 // draws an arena so that the edge of its floor lies at e: the sky keeps to the edge from above, the floor from below
 // kind: one letter for both, or one for the sky and one for the floor
-function drawArena(c,name,kind,w,h,e,again){let ok=true;const[s,f=s]=kind,part=(q,go)=>{const a=img('b_'+name+'_'+q);if(a.ok)go(a.im,...ARENA[q]);else{ok=false;if(!a.bad)(a.wait=a.wait||[]).push(again||(()=>{V.bg=null}))}};
+function drawArena(c,name,kind,w,h,e,again){let ok=true;const[s,f=s]=kind,part=(q,go)=>{const a=img('b_'+name+'_'+q);if(a.ok)go(a.im,a.w,a.h,ARENA[q]);else{ok=false;if(!a.bad)(a.wait=a.wait||[]).push(again||(()=>{V.bg=null}))}};
   part(s,(im,iw,ih,q)=>{const ie=Math.round(ih*q),k=Math.max(w/iw,e/ie),sw=w/k,sh=e/k;c.drawImage(im,(iw-sw)/2,Math.max(0,ie-sh),sw,Math.min(sh,ie),0,0,w,e+.5)});part(f,(im,iw,ih,q)=>{const ie=Math.round(ih*q),k=Math.max(w/iw,(h-e)/(ih-ie)),sw=w/k,sh=(h-e)/k;c.drawImage(im,(iw-sw)/2,ie,sw,sh,0,e,w,h-e)});return ok}
 function buildBG(){const L=LOOK[V.look]||LOOK.sill,b=mkCanvas(W*DPR,H*DPR),c=b.getContext('2d');c.scale(DPR,DPR);c.imageSmoothingQuality='high';const e=Q.edge;V.bgKey=W+'x'+H+V.look;
   let g=c.createLinearGradient(0,0,0,e*1.2);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,H);g=c.createLinearGradient(0,e,0,H);g.addColorStop(0,blend(L.sky[1],'#000000',.35));g.addColorStop(1,'#08070b');c.fillStyle=g;c.fillRect(0,e,W,H);drawArena(c,V.look,Q.port?'p':'l',W,H,e);
   // the arena steps back, so that whatever stands on it comes forward; a pool of light lies between the altars
-  c.save();c.globalCompositeOperation='multiply';c.fillStyle='#a8a2b2';c.fillRect(0,e,W,H);c.fillStyle='#cfcad8';c.fillRect(0,0,W,e);const lx=Q.cxs[1],ly=(Q.row[0]+Q.row[1])/2;g=c.createRadialGradient(lx,ly,Q.cw*.7,lx,ly,Q.cw*2.6);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#4c4858');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();
+  c.save();c.globalCompositeOperation='multiply';const lx=Q.cxs[1],sw=Q.cw*2.3;g=c.createLinearGradient(0,e,0,H);g.addColorStop(0,'#ffffff');g.addColorStop(.16,'#d2cdda');g.addColorStop(.5,'#aaa5b6');g.addColorStop(1,'#77728a');c.fillStyle=g;c.fillRect(0,e,W,H-e);g=c.createLinearGradient(lx-sw,0,lx+sw,0);g.addColorStop(0,'#6e6a7e');g.addColorStop(.30,'#e4e0ea');g.addColorStop(.5,'#ffffff');g.addColorStop(.70,'#e4e0ea');g.addColorStop(1,'#6e6a7e');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();
+  V.fm=LQ()?floorMap(Q.port?'p':'l',e,()=>{V.bg=null}):null;groundAltars(c);
   // darker where cards and buttons lie
   if(Q.port){g=c.createLinearGradient(0,Q.row[0]+Q.S*.2,0,H);g.addColorStop(0,'rgba(6,4,10,0)');g.addColorStop(.35,'rgba(6,4,10,.56)');g.addColorStop(1,'rgba(6,4,10,.86)');c.fillStyle=g;c.fillRect(0,Q.row[0],W,H)}
   else{const x=Q.hand.x-Q.strip.w*.5;g=c.createLinearGradient(x-Q.cw*.35,0,x+Q.cw*.3,0);g.addColorStop(0,'rgba(6,4,10,0)');g.addColorStop(1,'rgba(6,4,10,.72)');c.fillStyle=g;c.fillRect(x-Q.cw*.35,0,W,H);g=c.createLinearGradient(0,0,Q.cxs[0]-Q.cw*.4,0);g.addColorStop(0,'rgba(6,4,10,.70)');g.addColorStop(1,'rgba(6,4,10,0)');c.fillStyle=g;c.fillRect(0,0,Q.cxs[0],H)}
@@ -110,13 +111,17 @@ const sizeFor=p=>clamp(.60+.42*Math.pow(Math.max(0,p)/900,.62),.58,Q.port?1.30:1
 function pill(c,x,y,h,n,cols,o={}){const t=String(n),w=Math.max(h*1.75,numWidth(t,h*.62)+h*.80),k=h*.30;c.save();c.translate(x,y);if(o.k)c.scale(o.k,o.k);c.fillStyle='rgba(0,0,0,.55)';cutR(c,-w/2,-h/2+2.5,w,h,k);c.fill();const g=c.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,'#2b2836');g.addColorStop(.5,'#15121c');g.addColorStop(1,'#0a080f');c.fillStyle=g;cutR(c,-w/2,-h/2,w,h,k);c.fill();
   const m=cols.length;c.lineWidth=Math.max(1.6,h*.085);cols.forEach((q,i)=>{c.save();if(m>1){c.beginPath();c.rect(-w/2-4+(w+8)*i/m,-h/2-4,(w+8)/m,h+8);c.clip()}c.strokeStyle=q;c.globalAlpha*=.35;c.lineWidth=h*.24;cutR(c,-w/2,-h/2,w,h,k);c.stroke();c.globalAlpha/=.35;c.lineWidth=Math.max(1.6,h*.085);c.strokeStyle=blend(q,'#ffffff',.22);c.stroke();c.restore()});drawNum(c,t,0,h*.01,h*.62,o.col||'#ffffff');c.restore();return w}
 // ---------- one creature on the table ----------
-function drawFigure(c,f){const S=Q.S*f.k*sizeFor(f.sp),bob=RM()?0:Math.sin(NOW/520+f.id*1.7)*.016,y=f.y-f.hop;
-  if(f.shadow!==0){c.fillStyle='rgba(0,0,0,'+(.52*clamp(1-f.hop/(Q.S*2.4),.25,1)*f.a)+')';c.beginPath();c.ellipse(f.x,f.y+Q.S*.03,S*.74*(1-f.hop/(Q.S*7)),S*.26*(1-f.hop/(Q.S*7)),0,0,7);c.fill()}
-  if(!f.cloth&&f.a>.6)glow(c,f.x,f.y,Q.S*1.05,f.cols[0],.26*f.a);
+// what the back row's altars keep the light from (your own row moves during a slam, so it brings its shadow along)
+function groundAltars(c){if(!LQ())return;const r=Q.S*.98,s=sunAt();for(let l=0;l<3;l++){const p=plateAt(1,l),k=clamp((p.x-s.x)/Math.max(40,p.y-s.y),-.9,.9),y=p.y+r*.62;c.save();c.translate(p.x+k*r*.5,y);c.scale(1,.52);const g=c.createRadialGradient(0,0,r*.5,0,0,r*1.75);g.addColorStop(0,'rgba(2,1,5,.80)');g.addColorStop(.5,'rgba(2,1,5,.42)');g.addColorStop(1,'rgba(2,1,5,0)');c.fillStyle=g;c.fillRect(-r*2,-r*2,r*4,r*4);c.restore()}
+}
+function drawFigure(c,f){const S=Q.S*f.k*sizeFor(f.sp),bob=RM()?0:Math.sin(NOW/520+f.id*1.7)*.016,y=f.y-f.hop;let fr=f.fr;if(!fr){const t=(NOW/190+f.id*3)|0,m=t%24;fr=m===17?'shut':RM()?'i0':['i0','i0','i1','i1','i0','i0','i3','i3'][t%8]}
+  const lq=LQ(),q=lq?f.cloth&&!f.under&&f.cloth.y<Q.S*.4?thingSrc('cloth'+f.cloth.z):figSrc(f.sprite,fr):null,flip=f.s===1,v=[f.x+f.ox-(f.px??f.x+f.ox),y-(f.py??y)];f.px=f.x+f.ox;f.py=y;
+  if(q&&f.shadow!==0){const cl=f.cloth&&!f.under;c.fillStyle='rgba(0,0,0,'+(.40*clamp(1-f.hop/(Q.S*2.4),.2,1)*f.a)+')';c.beginPath();c.ellipse(f.x,f.y+Q.S*.03,S*.60*(1-f.hop/(Q.S*7)),S*.20*(1-f.hop/(Q.S*7)),0,0,7);c.fill();castShadow(c,q,f.x,f.y+Q.S*.05,cl?Q.S*.86:S,flip&&!cl,.95*f.a*(cl?f.cloth.a:1),f.hop);if(lq>1&&!f.dead){const p=plateAt(f.s,f.l),d=(Math.abs(f.x-p.x)+Math.abs(f.y-p.y))/(Q.S*.5)+f.hop/(Q.S*.9);if(d<1)glassMirror(c,q,p,cl?Q.S*.86:S,flip&&!cl,.80*f.a*(1-d))}}
+  else if(f.shadow!==0){c.fillStyle='rgba(0,0,0,'+(.52*clamp(1-f.hop/(Q.S*2.4),.25,1)*f.a)+')';c.beginPath();c.ellipse(f.x,f.y+Q.S*.03,S*.74*(1-f.hop/(Q.S*7)),S*.26*(1-f.hop/(Q.S*7)),0,0,7);c.fill()}
+  if(!f.cloth&&f.a>.6)glow(c,f.x,f.y,Q.S*1.05,f.cols[0],(lq?.17:.26)*f.a);
   if(f.mat&&!f.cloth)drawThing(c,'mat',f.x,f.y+1,Q.S*.92,{col:f.mat,a:.95*f.a,keep:1});
   if(f.cloth){const z=f.cloth.z,cl=f.cloth;c.save();if(cl.a>.5)glow(c,f.x,f.y-Q.S*(.5+.3*z)-cl.y,Q.S*(1.2+.35*z),cl.col,(.34+(RM()?0:.10*Math.sin(NOW/420+f.id)))*cl.a);drawThing(c,'cloth'+z,f.x,f.y+Q.S*.06-cl.y,Q.S*.86,{col:cl.col,a:cl.a,rot:cl.r||0,keep:1});c.restore();if(cl.y<Q.S*.4&&!f.under)return}
-  let fr=f.fr;if(!fr){const t=(NOW/190+f.id*3)|0,m=t%24;fr=m===17?'shut':RM()?'i0':['i0','i0','i1','i1','i0','i0','i3','i3'][t%8]}
-  drawFig(c,f.sprite,fr,f.x+f.ox,y,S,{flip:f.s===1,sx:f.sx*(1-bob*.7),sy:f.sy*(1+bob),rot:f.rot,a:f.a,flash:f.flash});
+  const o={flip,sx:f.sx*(1-bob*.7),sy:f.sy*(1+bob),rot:f.rot,a:f.a,flash:f.flash,side:1-f.l,far:f.s===1,v},q2=lq?figSrc(f.sprite,fr):null;if(q2)drawLit(c,q2,f.x+f.ox,y,S,o);else drawFig(c,f.sprite,fr,f.x+f.ox,y,S,o);
   if(f.pin){c.save();c.globalAlpha=f.a;c.lineCap='round';for(let i=0;i<3;i++){const g=NOW/500+i*2.09,px=f.x+Math.cos(g)*S*.6,py=y-S*1.9+Math.sin(g)*S*.16,q=S*.12;for(const[w,k]of[[S*.11,INK],[S*.055,'#c79bff']]){c.strokeStyle=k;c.lineWidth=w;c.beginPath();c.moveTo(px-q,py-q);c.lineTo(px+q,py+q);c.moveTo(px+q,py-q);c.lineTo(px-q,py+q);c.stroke()}}c.restore()}}
 function figPill(c,f){if(f.a<.5||(f.cloth&&!f.under)||f.nopill)return;const h=Q.pill,n=Math.round(f.sp);(V.notes=V.notes||[]).push({x:f.x,y:f.y+Q.S*.36,w:h*2.5,h});pill(c,f.x+f.ox*.6,f.y+Q.S*.36,h,Math.max(0,n),f.cols,{k:f.pk||1,col:f.numCol});
   if(f.cr&&!f.cr.copy&&f.cr.parts.some(p=>CA.includes(p))){const r=h*.46,w=Math.max(h*1.75,numWidth(String(Math.max(0,n)),h*.62)+h*.80);putKept(c,atSize('apexpin',r*3,r*3,q=>seal(q,'apex',r*1.5,r*1.5,r)),f.x+f.ox*.6-w/2-r*1.75,f.y+Q.S*.36-r*1.5)}}

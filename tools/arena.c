@@ -1,6 +1,6 @@
 // The floors of the arenas, lit from behind by the eclipse. Runs only here, never on the phone.
 //   gcc -O3 -march=native -ffast-math -o /tmp/arena tools/arena.c -lm     (tools/arenas.py does it)
-//   arena <name> <w> <h> <zoom> <seed> <out>   -> h rows of w pixels, 6 floats each: light and glow, linear
+//   arena <name> <w> <h> <zoom> <seed> <out> <sky> <sky w> <sky h> <sun x> <stretch> <gaps>   -> h rows of w pixels, 9 floats each: light and glow (linear), then the slope across and towards you, and how well it mirrors
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -81,8 +81,8 @@ static void vault(F x,F z,S*s){uint32_t id;F lx,ly;F d=slab(x,z,.62f,.62f,seed,&
   s->h=(h1(id,1,1)-.5f)*.014f+dents*.0045f+n*.0006f-ss(.012f,.003f,d)*.03f;F bev=ss(.05f,.012f,d);s->h-=bev*.008f;for(int i=0;i<8;i++){F a=i<4?(i-1.5f)*.26f:(i&1?.44f:-.44f),b=i<4?(h1(id,7,7)<.5f?.44f:-.44f):((i>>1)&1?.2f:-.2f);F q=hypotf(lx-a,ly-b)*.62f;s->h+=sqrtf(mx(0,1-q*q/(.015f*.015f)))*.013f;}
   if(h1(id,9,9)<.30f){F q=hypotf(lx,ly),a=atan2f(ly,lx);F tooth=.27f+.045f*ss(-.2f,.2f,sinf(a*12));s->h-=ss(tooth+.012f,tooth-.004f,q)*.022f;s->h+=ss(.17f,.155f,q)*.022f-ss(.07f,.055f,q)*.03f;s->e=vs(hex(0xbfe2ff),ss(.055f,.04f,q)*.8f);}}
 // 7. the hollow spire: black glass, broken like ice, with stars under it
-static void spire(F x,F z,S*s){F e,e2;uint32_t id,i2;F w=fbm(x*3,z*3,2,seed)*.16f;vor(x*2.3f+w,z*2.3f-w,1.0f,seed+2,&e,&id,0,0);vor(x*8.5f+w*3,z*8.5f,1.0f,seed+5,&e2,&i2,0,0);F br=ss(.05f,.35f,noise(x*1.5f,z*1.5f+4,seed+7));F tiltx=(h1(id,1,1)-.5f),tilty=(h1(id,2,2)-.5f);
-  s->h=(h1(id,3,3)-.5f)*.022f+tiltx*.02f*(x*2.3f-floorf(x*2.3f)-.5f)+tilty*.02f*(z*2.3f-floorf(z*2.3f)-.5f)-ss(.055f,.0f,e)*.03f-br*(ss(.10f,0,e2)*.007f+h1(i2,1,1)*.008f);s->c=vm(hex(0x120e1c),hex(0x241a38),h1(id,4,4));s->ro=.10f+.12f*grime(x,z,6);s->me=.25f;s->wet=.35f;
+static void spire(F x,F z,S*s){F e,e2,cx,cy;uint32_t id,i2;F w=fbm(x*3,z*3,2,seed)*.16f;vor(x*2.3f+w,z*2.3f-w,1.0f,seed+2,&e,&id,&cx,&cy);vor(x*8.5f+w*3,z*8.5f,1.0f,seed+5,&e2,&i2,0,0);F br=ss(.05f,.35f,noise(x*1.5f,z*1.5f+4,seed+7));F tiltx=(h1(id,1,1)-.5f),tilty=(h1(id,2,2)-.5f);
+  s->h=(h1(id,3,3)-.5f)*.022f+tiltx*.02f*cx+tilty*.02f*cy-ss(.055f,.0f,e)*.03f-br*(ss(.10f,0,e2)*.007f+h1(i2,1,1)*.008f);s->c=vm(hex(0x120e1c),hex(0x241a38),h1(id,4,4));s->ro=.10f+.12f*grime(x,z,6);s->me=.25f;s->wet=.35f;
   F v=ss(-.25f,.25f,noise(x*1.9f+2,z*1.9f,seed+9));s->e=vs(hex(0xa04bff),(ss(.030f,.004f,e)*1.1f+ss(.10f,.0f,e)*.06f)*v);F st=h1((int)floorf(x*60),(int)floorf(z*60),seed);if(st>.985f){F fx=x*60-floorf(x*60)-.5f,fz=z*60-floorf(z*60)-.5f;s->e=vadd(s->e,vs(hex(0xd9c2ff),ss(.30f,.0f,hypotf(fx,fz))*(st-.985f)*45*(1-ss(.0f,.05f,-e+.05f))));}}
 // 8. the black throne: polished stone with rings of gold laid into it
 static void throne(F x,F z,S*s){F r=hypotf(x,z-.02f),a=atan2f(z-.02f,x);uint32_t id;F lx,ly;F d;int ring=(int)floorf(r/.21f);F fr=r-ring*.21f;F cells=ring<1?1:floorf(ring*5.5f+3);F an=(a+3.14159f+h1(ring,1,seed)*6)/(6.28318f)*cells;F ia=floorf(an),fa=an-ia;F arc=mn(fa,1-fa)*6.28318f/cells*r;d=ring<1?.21f-r:mn(arc,mn(fr,.21f-fr));id=hs((int)ia,ring,seed);(void)lx;(void)ly;
@@ -110,52 +110,79 @@ static void works(F x,F z,S*s){F k=4.4f;F u=x*k,v=z*k;F iu=floorf(u),iv=floorf(v
   if(t==0){F a=fabsf(q-.29f);s->h-=ss(.030f,.018f,a)*.006f;s->e=vadd(s->e,vs(hex(0x3f95ff),ss(.020f,.008f,a)*1.0f));F g=glyph(fu/.30f,fv/.30f,id);s->c=vm(s->c,hex(0x26334a),ss(.10f,.06f,g));}
   else if(t==1){for(int i=-3;i<=3;i++){F a=fabsf(fu-i*.095f);F h=ss(.026f,.016f,a)*ss(.36f,.33f,fabsf(fv));s->h-=h*.02f;s->c=vm(s->c,hex(0x1a2230),h*.9f);}}}
 
-typedef struct{const char*n;Fn f;uint32_t sun,sky,l,r,fog;F sunk,skyk,sidek,fogk,relief,floorh;}A;
+// rain: how much water stands about. damp: how much darker and smoother everything is
+typedef struct{const char*n;Fn f;uint32_t sun,sky,l,r,fog;F sunk,skyk,sidek,fogk,relief,floorh;F rain,damp,refl;}A;
 static const A L_[]={
- {"sill",rotwood,0xe6ff9a,0x31553a,0x2fd0a0,0xc8d43a,0x4f7a24,3.4f,.55f,1.1f,.62f,1.f,0},
- {"sink",nave,0xbdf4ff,0x1c4d66,0x2fb8ff,0x6fe8d0,0x1b7190,4.2f,.60f,1.0f,.60f,1.f,0},
- {"pantry",pits,0xffb09a,0x4a1622,0xff2f5a,0xb03cff,0x7a1626,3.2f,.55f,1.2f,.60f,1.f,0},
- {"kiln",foundry,0xffc27a,0x3a1a16,0xff6a22,0x5a78ff,0x8a3010,3.0f,.50f,1.3f,.60f,1.f,0},
- {"fuse",array_,0xfff0b0,0x2a3a5c,0x4aa2ff,0xffc62a,0x6a6a44,3.4f,.60f,1.2f,.52f,1.f,0},
- {"cellar",vault,0xe2f0ff,0x33404f,0x7fb8ff,0xffb070,0x5a6c80,3.0f,.55f,1.3f,.52f,1.f,0},
- {"attic",spire,0xe0c2ff,0x2c1c58,0xb04cff,0x3f7dff,0x4a2a90,3.8f,.65f,1.2f,.60f,1.f,0},
- {"wheel",throne,0xffc08a,0x35161c,0xff3a22,0xffb23a,0x7a1c14,4.6f,.55f,1.1f,.58f,1.f,0},
- {"yard",wastes,0xffd9a0,0x4a4450,0xff9a4a,0x5f8fd0,0x9a7350,3.6f,.70f,1.0f,.72f,1.f,0},
- {"tram",deadline,0xd8fff0,0x1c4048,0x18e0b0,0xff4a6a,0x2f7a74,3.2f,.65f,1.2f,.58f,1.f,0},
- {"market",market,0xffd0b0,0x3a1f4c,0xff8a2a,0xd03cff,0x7a3560,3.2f,.60f,1.4f,.55f,1.f,0},
- {"works",works,0xffffff,0xaec6e8,0xcfe4ff,0x9fc4ff,0xc4d8f0,1.9f,1.15f,.5f,.70f,1.f,0}};
+ {"sill",rotwood,0xe6ff9a,0x31553a,0x2fd0a0,0xc8d43a,0x4f7a24,3.0f,.50f,.95f,.55f,1.f,0, .42f,.50f,1.1f},
+ {"sink",nave,0xbdf4ff,0x1c4d66,0x2fb8ff,0x6fe8d0,0x1b7190,2.9f,.50f,.85f,.55f,1.f,0, .92f,.60f,1.15f},
+ {"pantry",pits,0xffb09a,0x4a1622,0xff2f5a,0xb03cff,0x7a1626,2.8f,.50f,1.0f,.55f,1.f,0, .36f,.60f,.95f},
+ {"kiln",foundry,0xffc27a,0x3a1a16,0xff6a22,0x5a78ff,0x8a3010,2.8f,.45f,1.1f,.52f,1.f,0, .40f,.50f,1.0f},
+ {"fuse",array_,0xfff0b0,0x2a3a5c,0x4aa2ff,0xffc62a,0x6a6a44,3.0f,.55f,1.0f,.46f,1.f,0, .62f,.60f,1.05f},
+ {"cellar",vault,0xe2f0ff,0x33404f,0x7fb8ff,0xffb070,0x5a6c80,2.6f,.50f,1.1f,.46f,1.f,0, .46f,.50f,1.05f},
+ {"attic",spire,0xe0c2ff,0x2c1c58,0xb04cff,0x3f7dff,0x4a2a90,3.0f,.60f,1.0f,.52f,1.f,0, .34f,.40f,1.1f},
+ {"wheel",throne,0xffc08a,0x35161c,0xff3a22,0xffb23a,0x7a1c14,3.2f,.50f,.95f,.52f,1.f,0, .38f,.45f,1.0f},
+ {"yard",wastes,0xffd9a0,0x4a4450,0xff9a4a,0x5f8fd0,0x9a7350,3.4f,.62f,.95f,.66f,1.f,0, .0f,.0f,.8f},
+ {"tram",deadline,0xd8fff0,0x1c4048,0x18e0b0,0xff4a6a,0x2f7a74,2.9f,.58f,1.0f,.50f,1.f,0, .70f,.65f,1.15f},
+ {"market",market,0xffd0b0,0x3a1f4c,0xff8a2a,0xd03cff,0x7a3560,2.9f,.55f,1.15f,.50f,1.f,0, .48f,.65f,1.15f},
+ {"works",works,0xffffff,0xaec6e8,0xcfe4ff,0x9fc4ff,0xc4d8f0,1.7f,1.0f,.45f,.62f,1.f,0, .40f,.25f,1.0f}};
 static const A*ar;static int W,H;static F zoom;static F*out;static V sun,sky,sl,sr,fog;
 static F*TH;static uint8_t*TC;static uint16_t*TE;static int TW,TT;static F TX0,TZ0,TK;static F hlo=9,hhi=-9;
+// the sky as it is painted (linear, far brighter than white where the sun is), for everything that mirrors it, and how much light comes past the towers in each direction
+static F*SK;static int SW,SH;static F SVX,SVY,SST;static F*GAP;
 static F hat(F x,F z){F u=cl((x-TX0)*TK,0,TW-1.01f),v=cl((z-TZ0)*TK,0,TT-1.01f);int i=(int)u,j=(int)v;u-=i;v-=j;const F*p=TH+(size_t)j*TW+i;F a=p[0]+(p[1]-p[0])*u,b=p[TW]+(p[TW+1]-p[TW])*u;return a+(b-a)*v;}
 static void fetch(F x,F z,S*s){F u=cl((x-TX0)*TK,0,TW-1.01f),v=cl((z-TZ0)*TK,0,TT-1.01f);int i=(int)u,j=(int)v;u-=i;v-=j;F w[4]={(1-u)*(1-v),u*(1-v),(1-u)*v,u*v};F q[9]={0};s->h=0;for(int k=0;k<4;k++){size_t o=(size_t)(j+(k>>1))*TW+i+(k&1);s->h+=TH[o]*w[k];for(int c=0;c<6;c++)q[c]+=TC[o*6+c]*w[k];for(int c=0;c<3;c++)q[6+c]+=TE[o*3+c]*w[k];}
   s->c=v3(q[0]*q[0],q[1]*q[1],q[2]*q[2]);s->c=vs(s->c,1/65025.f);s->ro=q[3]/255;s->me=q[4]/255;s->wet=q[5]/255;s->e=vs(v3(q[6],q[7],q[8]),1/4096.f);}
 static pthread_mutex_t mu=PTHREAD_MUTEX_INITIALIZER;
-static void*bake(void*a){F lo=9,hi=-9;for(int j=(int)(intptr_t)a;j<TT;j+=2)for(int i=0;i<TW;i++){S s;ar->f(TX0+(i+.5f)/TK,TZ0+(j+.5f)/TK,&s);size_t o=(size_t)j*TW+i;TH[o]=s.h;lo=mn(lo,s.h);hi=mx(hi,s.h);F*c=&s.c.x,*e=&s.e.x;for(int k=0;k<3;k++){TC[o*6+k]=(uint8_t)(sqrtf(cl(c[k],0,1))*255+.5f);TE[o*3+k]=(uint16_t)(cl(e[k],0,15.9f)*4096);}TC[o*6+3]=(uint8_t)(cl(s.ro,0,1)*255);TC[o*6+4]=(uint8_t)(cl(s.me,0,1)*255);TC[o*6+5]=(uint8_t)(cl(s.wet,0,1)*255);}pthread_mutex_lock(&mu);hlo=mn(hlo,lo);hhi=mx(hhi,hi);pthread_mutex_unlock(&mu);return 0;}
+// water runs to where the floor is low; what isn't under water is damp round it
+static void drench(F x,F z,S*s){if(ar->rain<=0&&ar->damp<=0)return;F n=fbm(x*1.35f+20,z*1.35f+4,4,seed+60),m=fbm(x*5.5f,z*5.5f,3,seed+61);F lev=(ar->rain-.5f)*.75f+n*1.15f+m*.16f-s->h*5.5f;F pool=ss(.02f,.16f,lev),near_=ss(-.42f,.10f,lev);
+  F d=ar->damp*(.35f+.65f*near_);s->c=vs(s->c,1-.42f*d);s->ro=mixf(s->ro,s->ro*.40f+.05f,d);if(pool>s->wet)s->wet=pool;}
+static void*bake(void*a){F lo=9,hi=-9;for(int j=(int)(intptr_t)a;j<TT;j+=2)for(int i=0;i<TW;i++){S s;F X=TX0+(i+.5f)/TK,Z=TZ0+(j+.5f)/TK;ar->f(X,Z,&s);drench(X,Z,&s);size_t o=(size_t)j*TW+i;TH[o]=s.h;lo=mn(lo,s.h);hi=mx(hi,s.h);F*c=&s.c.x,*e=&s.e.x;for(int k=0;k<3;k++){TC[o*6+k]=(uint8_t)(sqrtf(cl(c[k],0,1))*255+.5f);TE[o*3+k]=(uint16_t)(cl(e[k],0,15.9f)*4096);}TC[o*6+3]=(uint8_t)(cl(s.ro,0,1)*255);TC[o*6+4]=(uint8_t)(cl(s.me,0,1)*255);TC[o*6+5]=(uint8_t)(cl(s.wet,0,1)*255);}pthread_mutex_lock(&mu);hlo=mn(hlo,lo);hhi=mx(hhi,hi);pthread_mutex_unlock(&mu);return 0;}
 static F ggx(V n,V v,V l,F ro,F f0,F*fr){V h=vn(vadd(l,v));F nl=mx(vd(n,l),0),nv=mx(vd(n,v),.04f),nh=mx(vd(n,h),0),vh=mx(vd(v,h),0),a=ro*ro,a2=a*a+1e-4f,D=nh*nh*(a2-1)+1;D=a2/(3.14159f*D*D);F k=(ro+1)*(ro+1)*.125f,g=1/((nl*(1-k)+k)*(nv*(1-k)+k)*4),q=1-vh;*fr=f0+(1-f0)*q*q*q*q*q;return mn(D*g*nl,14);}
 #define T0 (21*.0174533f)
 #define T1 (57*.0174533f)
+static __thread uint32_t rs=1;static inline F rnd(void){rs^=rs<<13;rs^=rs>>17;rs^=rs<<5;return (rs&0xffffff)/16777216.f;}
+static F CP,SP,KK; // the camera's tilt, and a pixel's size
+// what somebody sees who looks along r after it bounced: the painted sky, upside down below the edge of the floor
+static F*SB;static V mirror(V r,int rough){if(r.y<.004f)r.y=.004f;F w=SP*r.y-CP*r.z;if(w<.05f)w=.05f;F u=r.x/w/KK+W*.5f,v=(CP*r.y+SP*r.z)/w/KK+H*.5f;F x=cl((u/W-.5f)*(.96f)+.5f,0,1)*(SW-1.01f),y=SH-1-v*SVY;F top=0;if(y<0){top=cl(-y/(SH*.8f),0,1);y=0;}y=cl(y,0,SH-1.01f);int i=(int)x,j=(int)y;x-=i;y-=j;const F*p=(rough?SB:SK)+(j*SW+i)*3,*q=p+SW*3;F o[3];for(int k=0;k<3;k++){F a=p[k]+(p[k+3]-p[k])*x,b=q[k]+(q[k+3]-q[k])*x;o[k]=mn(a+(b-a)*y,16.f)*(1-top*.75f);}return v3(o[0],o[1],o[2]);}
 static void pixel(F px,F py,F*o){ // px,py in pixels
-  const F p=(T0+T1)*.5f,half=(T1-T0)*.5f;F k=2*tanf(half)/H;F u=(px-W*.5f)*k,v=(py-H*.5f)*k;
+  const F p=(T0+T1)*.5f;F k=KK;F u=(px-W*.5f)*k,v=(py-H*.5f)*k;
   // the eye looks along -z and down
-  V d=vn(v3(u,-sinf(p)-v*cosf(p),-cosf(p)+v*sinf(p)));F t=1/-d.y,X0=d.x*t/zoom,Z0=(d.z*t+1/tanf(p))/zoom,dx=d.x/-d.y,dz=d.z/-d.y;F foot=t*k/zoom,e=mx(foot*.75f,.8f/TK);
+  V d=vn(v3(u,-SP-v*CP,-CP+v*SP));F t=1/-d.y,X0=d.x*t/zoom,Z0=(d.z*t+1/tanf(p))/zoom,dx=d.x/-d.y,dz=d.z/-d.y;F foot=t*k/zoom,e=mx(foot*.75f,.8f/TK);
   // down the ray until it meets the relief
-  F y=hhi,st=(hhi-hlo)/26,py_=y,ph=hhi-hat(X0-dx*y,Z0-dz*y);for(int i=0;i<27;i++){F ny=y-st,g=ny-hat(X0-dx*ny,Z0-dz*ny);if(g<=0){F a=ny,b=y,ga=g,gb=ph;for(int q=0;q<4;q++){F m=a+(b-a)*cl(-ga/(gb-ga+1e-9f),.1f,.9f),gm=m-hat(X0-dx*m,Z0-dz*m);if(gm<=0){a=m;ga=gm;}else{b=m;gb=gm;}}y=a+(b-a)*cl(-ga/(gb-ga+1e-9f),0,1);break;}y=ny;ph=g;}(void)py_;
+  F y=hhi,st=(hhi-hlo)/30,ph=hhi-hat(X0-dx*y,Z0-dz*y);for(int i=0;i<31;i++){F ny=y-st,g=ny-hat(X0-dx*ny,Z0-dz*ny);if(g<=0){F a=ny,b=y,ga=g,gb=ph;for(int q=0;q<4;q++){F m=a+(b-a)*cl(-ga/(gb-ga+1e-9f),.1f,.9f),gm=m-hat(X0-dx*m,Z0-dz*m);if(gm<=0){a=m;ga=gm;}else{b=m;gb=gm;}}y=a+(b-a)*cl(-ga/(gb-ga+1e-9f),0,1);break;}y=ny;ph=g;}
   F X=X0-dx*y,Z=Z0-dz*y;S s;fetch(X,Z,&s);F w0=s.wet;V n=vn(v3((hat(X-e,Z)-hat(X+e,Z))/(2*e),1,(hat(X,Z-e)-hat(X,Z+e))/(2*e)));
-  V nw=vn(v3(noise(X*13,Z*13,5)*.028f+noise(X*41,Z*41,6)*.012f,1,noise(X*13+7,Z*13,7)*.028f+noise(X*41,Z*41+3,8)*.012f));
-  // hollows are dark
-  F ao=0;for(int i=0;i<12;i++){F an=i*2.39996f+.3f,r=.006f+.0042f*i;ao+=mx(0,(hat(X+cosf(an)*r,Z+sinf(an)*r)-s.h)/r-.04f);}ao=1/(1+ao*.30f);
-  V vv=vs(d,-1);V Ld=vn(v3(0-X*.22f,.40f,-1.05f)),L1=vn(v3(-1.f,.34f,-.45f)),L2=vn(v3(1.f,.34f,-.40f));F sh=1;{F l=hypotf(Ld.x,Ld.z),q=.004f;for(int i=0;i<16;i++){F yy=s.h+q*Ld.y/l,m=hat(X+Ld.x/l*q,Z+Ld.z/l*q);sh=mn(sh,1-cl((m-yy)/(q*.18f+.002f),0,1));q*=1.32f;}}
-  V col=s.c;F f0=.04f;F cav=.40f+.60f*ao;V res=v3(0,0,0);V lights[3]={sun,sl,sr},dirs[3]={Ld,L1,L2};F ks[3]={ar->sunk,ar->sidek,ar->sidek};V spc=vm(v3(f0,f0,f0),vs(col,1.6f),s.me);
-  for(int pass=0;pass<2;pass++){F w=pass?w0:1-w0;if(w<=0)continue;V nn=pass?nw:n;F ro=pass?.12f:mx(s.ro,.12f);V r=v3(0,0,0);
-    for(int i=0;i<3;i++){F f,g=ggx(nn,vv,dirs[i],mx(ro,i?.30f:.18f),1,&f);F nl=mx(vd(nn,dirs[i]),0),sv=i?1:sh;V h=vn(vadd(dirs[i],vv));F fz=1-mx(vd(h,vv),0);fz=fz*fz*fz*fz*fz;V sp=pass?v3(.02f+.98f*fz,.02f+.98f*fz,.02f+.98f*fz):vadd(spc,vs(v3(1,1,1),fz*(1-ro)*.8f));V dif=vs(col,(1-s.me)*(pass?.35f:1)*.9f);r=vadd(r,vs(vmul(lights[i],vadd(vs(dif,nl),vs(sp,g))),ks[i]*sv*(i?cav:1)));}
-    // what the floor mirrors: a dark hall with a bright horizon
-    V rf=vadd(d,vs(nn,-2*vd(d,nn)));F up=rf.y,ho=expf(-up*up*(7/(1+ro*5))),bx=rf.x/(hypotf(rf.x,rf.z)+1e-5f)+X*.25f,cen=expf(-bx*bx*(9/(1+ro*4)));V en=vadd(vs(sky,.35f+.65f*up),vs(vadd(vs(fog,.7f),vs(sun,.55f*cen)),ho*1.3f));F fz=1-mx(vd(nn,vv),0);fz=fz*fz*fz*fz*fz;V sp=pass?v3(.03f+.97f*fz,.03f+.97f*fz,.03f+.97f*fz):vadd(spc,vs(v3(1,1,1),fz*(1-ro)*.6f));r=vadd(r,vs(vmul(en,sp),(pass?1.5f:1.1f)*cav));
-    r=vadd(r,vs(vmul(col,sky),ar->skyk*(1-s.me*.7f)*cav*(pass?.5f:1)));res=vadd(res,vs(r,w));}
-  // the light falls off towards the player, and fog lies at the far edge
-  F yy=py/H;F fall=mixf(1.f,.34f,ss(.12f,.98f,yy));F side=(px/W-.5f)*2;fall*=1-.38f*side*side;res=vs(res,fall);F fg=ar->fogk*expf(-yy*yy*30)*(.75f+.35f*fbm(px/W*5,py/W*9,3,33));res=vm(res,vadd(vs(fog,.55f),vs(sun,.10f*expf(-side*side*5))),cl(fg,0,.92f));
-  V em=vs(s.e,(1-fg*.6f)*mixf(1.f,.62f,yy));o[0]=res.x;o[1]=res.y;o[2]=res.z;o[3]=em.x;o[4]=em.y;o[5]=em.z;}
-static void*work(void*a){int me=(int)(intptr_t)a;static const F O[4][2]={{-.125f,-.375f},{.375f,-.125f},{.125f,.375f},{-.375f,.125f}};for(int y=me;y<H;y+=2)for(int x=0;x<W;x++){F s[6]={0},c[6];for(int k=0;k<4;k++){pixel(x+.5f+O[k][0],y+.5f+O[k][1],c);for(int j=0;j<6;j++)s[j]+=mn(c[j],12)*.25f;}memcpy(out+(y*W+x)*6,s,24);}return 0;}
+  // the finest relief: finer than the map, fading out where it would only flicker
+  {F f=ss(.0105f,.0022f,foot);if(f>0){F q=.0016f,s1=70,s2=150,a=noise(X*s1,Z*s1,seed+71)+.6f*noise(X*s2,Z*s2,seed+72),b=noise((X+q)*s1,Z*s1,seed+71)+.6f*noise((X+q)*s2,Z*s2,seed+72),c=noise(X*s1,(Z+q)*s1,seed+71)+.6f*noise(X*s2,(Z+q)*s2,seed+72);F m=f*.0011f*s.ro*s.ro*(1-.6f*s.me)/q;n=vn(vadd(n,v3((a-b)*m,0,(a-c)*m)));s.ro=cl(s.ro+a*.07f*f,.05f,1);}}
+  V nw=vn(v3(noise(X*9,Z*9,5)*.0036f+noise(X*41,Z*41,6)*.0011f,1,noise(X*9+7,Z*9,7)*.0050f+noise(X*41,Z*41+3,8)*.0016f));
+  // hollows are dark: how much of the sky can be seen from here
+  F ao=0;{F r0=rnd()*6.2832f;for(int i=0;i<10;i++){F an=r0+i*.62832f,cx=cosf(an),cz=sinf(an),hz=0,q=.0035f*(.7f+.6f*rnd());for(int j=0;j<6;j++){hz=mx(hz,(hat(X+cx*q,Z+cz*q)-s.h-.0006f)/q);q*=1.75f;}ao+=1/(1+hz*hz*1.0f+hz*.75f);}ao/=10;}
+  // the sun is a ring, not a point: its shadows have soft edges
+  V vv=vs(d,-1);V L1=vn(v3(-1.f,.34f,-.45f)),L2=vn(v3(1.f,.34f,-.40f));V Ld=vn(v3(0-X*.22f,.40f,-1.05f));F sh=0;for(int r=0;r<4;r++){F sx=(rnd()-.5f)*.34f,sy=(r+rnd())*.25f*.30f-.13f;V l=v3(Ld.x+sx,mx(Ld.y+sy,.12f),Ld.z);F q=.0035f,lh=hypotf(l.x,l.z),b=1;for(int i=0;i<15;i++){F m=hat(X+l.x/lh*q,Z+l.z/lh*q)-(s.h+.0008f+q*l.y/lh);if(m>0){b=0;break;}q*=1.34f;}sh+=b*.25f;}
+  // long lanes of light between the shadows of whatever stands on the horizon
+  F yy=py/H,gap=1;{F q=cl(((px/W-SVX)*(1/(1+yy*SST))+SVX)*SW,0,SW-1);F bl=cl(yy*7,0,6.99f);int b0=(int)bl;const F*g=GAP+b0*SW;gap=mixf(g[(int)q],g[(int)q+SW],bl-b0);}
+  V col=s.c;F f0=.04f;F cav=ao;V res=v3(0,0,0);V lights[3]={sun,sl,sr},dirs[3]={Ld,L1,L2};F ks[3]={ar->sunk*gap,ar->sidek,ar->sidek};V spc=vm(v3(f0,f0,f0),vs(col,1.6f),s.me);
+  for(int pass=0;pass<2;pass++){F w=pass?w0:1-w0;if(w<=.003f)continue;V nn=pass?nw:n;F ro=pass?.035f:mx(s.ro,.10f);V r=v3(0,0,0);
+    for(int i=0;i<3;i++){F f,g=ggx(nn,vv,dirs[i],mx(ro,i?.30f:pass?.20f:.24f),1,&f);F nl=mx(vd(nn,dirs[i]),0),sv=i?1:sh;V h=vn(vadd(dirs[i],vv));F fz=1-mx(vd(h,vv),0);fz=fz*fz*fz*fz*fz;V sp=pass?v3(.05f+.95f*fz,.05f+.95f*fz,.05f+.95f*fz):vadd(spc,vs(v3(1,1,1),fz*(1-ro)*.8f));V dif=vs(col,(1-s.me)*(pass?.30f:1)*.9f);r=vadd(r,vs(vmul(lights[i],vadd(vs(dif,nl),vs(sp,g*(i?1:pass?.42f:.66f)))),ks[i]*sv*(i?.25f+.75f*cav:1)));}
+    // the sky in the floor: every sample is one tiny facet of a surface that rough
+    {F a=ro*ro;a*=a;F nv=mx(vd(nn,vv),.05f);V tx=vn(v3(nn.y,-nn.x,0)),tz=v3(nn.y*tx.z-nn.z*tx.y,nn.z*tx.x-nn.x*tx.z,nn.x*tx.y-nn.y*tx.x);V sum=v3(0,0,0);int N=pass?8:10;for(int i=0;i<N;i++){F u1=(i+rnd())/N,u2=rnd()*6.2832f;u1*=.97f;F ct=sqrtf((1-u1)/(1+(a-1)*u1)),sn=sqrtf(1-ct*ct);V h=vadd(vs(nn,ct),vadd(vs(tx,sn*cosf(u2)),vs(tz,sn*sinf(u2))));F vh=vd(vv,h);if(vh<=.01f)continue;V rr=vadd(d,vs(h,2*vh));F nl=vd(nn,rr);if(nl<=.01f)continue;
+        F vis=1;{F lh=hypotf(rr.x,rr.z)+1e-5f,q=.008f;for(int j=0;j<4;j++){F m=hat(X+rr.x/lh*q,Z+rr.z/lh*q)-(s.h+.001f+q*rr.y/lh);if(m>0){vis=.12f;break;}q*=2.1f;}}
+        F kk=ro*ro*.5f,G=1/((nl*(1-kk)+kk)*(nv*(1-kk)+kk))*nl*nv,fz=1-vh;fz=fz*fz*fz*fz*fz;V F_=pass?v3(.10f+.90f*fz,.10f+.90f*fz,.10f+.90f*fz):vadd(spc,vs(v3(1,1,1),fz*(1-ro)*.9f));sum=vadd(sum,vs(vmul(mirror(rr,!pass),F_),mn(G*vh/(nv*ct),3)*vis));}
+      r=vadd(r,vs(sum,ar->refl*(pass?2.6f:1.35f)/N));}
+    r=vadd(r,vs(vmul(col,sky),ar->skyk*(1-s.me*.7f)*cav*(pass?.4f:1)));res=vadd(res,vs(r,w));}
+  // what glows lights what lies beside it
+  {V g=v3(0,0,0);for(int i=0;i<6;i++){F an=i*1.0472f+rnd(),q=.012f+.030f*rnd();F gu=cl((X+cosf(an)*q-TX0)*TK,0,TW-1),gv=cl((Z+sinf(an)*q-TZ0)*TK,0,TT-1);const uint16_t*w=TE+((size_t)((int)gv)*TW+(int)gu)*3;g=vadd(g,v3(w[0],w[1],w[2]));}res=vadd(res,vs(vmul(g,vadd(col,v3(.03f,.03f,.03f))),1.5f/(6*4096.f)));}
+  // the light falls off towards the player, and fog lies at the far edge, brightest before the sun
+  F fall=mixf(1.f,.34f,ss(.12f,.98f,yy));F side=(px/W-.5f)*2;fall*=1-.30f*side*side;res=vs(res,fall);F fg=ar->fogk*expf(-yy*yy*30)*(.70f+.45f*fbm(px/W*5,py/W*9,4,33))*(.65f+.35f*gap);res=vm(res,vadd(vs(fog,.50f),vs(sun,.16f*expf(-side*side*5)*gap)),cl(fg,0,.92f));
+  V em=vs(s.e,(1-fg*.6f)*mixf(1.f,.62f,yy));o[0]=res.x;o[1]=res.y;o[2]=res.z;o[3]=em.x;o[4]=em.y;o[5]=em.z;
+  // for the game: which way the surface looks, and how well it mirrors
+  V m=vn(vm(n,nw,w0));o[6]=m.x;o[7]=m.z;o[8]=cl(w0*.95f+(1-w0)*ss(.62f,.10f,s.ro)*(.45f+.35f*s.me),0,1)*(.4f+.6f*ao);}
+#define CH 9
+static void*work(void*a){int me=(int)(intptr_t)a;static const F O[4][2]={{-.125f,-.375f},{.375f,-.125f},{.125f,.375f},{-.375f,.125f}};for(int y=me;y<H;y+=2)for(int x=0;x<W;x++){rs=(uint32_t)(y*7919+x*104729+12345)|1;rnd();rnd();F s[CH]={0},c[CH];for(int k=0;k<4;k++){pixel(x+.5f+O[k][0],y+.5f+O[k][1],c);for(int j=0;j<CH;j++)s[j]+=mn(c[j],12)*.25f;}memcpy(out+(size_t)(y*W+x)*CH,s,CH*4);}return 0;}
 static void both(void*(*f)(void*)){pthread_t t[2];for(int i=0;i<2;i++)pthread_create(t+i,0,f,(void*)(intptr_t)i);for(int i=0;i<2;i++)pthread_join(t[i],0);}
-int main(int c,char**v){if(c<7)return 1;for(unsigned i=0;i<sizeof L_/sizeof*L_;i++)if(!strcmp(L_[i].n,v[1]))ar=L_+i;if(!ar)return 2;W=atoi(v[2]);H=atoi(v[3]);zoom=atof(v[4]);seed=atoi(v[5]);sun=hex(ar->sun);sky=hex(ar->sky);sl=hex(ar->l);sr=hex(ar->r);fog=hex(ar->fog);out=malloc((size_t)W*H*24);
-  F p=(T0+T1)*.5f,asp=tanf((T1-T0)*.5f)*W/H,xf=asp*1.02f*cosf(p-T0)/sinf(T0)/zoom+.25f,zf=(1/tanf(p)-1/tanf(T0))/zoom-.5f,zn=(1/tanf(p)-1/tanf(T1))/zoom+.3f;F near_=2*asp*cosf(T1-p)/sinf(T1)/zoom;TK=W/near_*1.05f;F full=2*xf*TK*(zn-zf)*TK;if(full>26e6f)TK*=sqrtf(26e6f/full);TX0=-xf;TZ0=zf;TW=(int)(2*xf*TK);TT=(int)((zn-zf)*TK);
-  TH=malloc((size_t)TW*TT*4);TC=malloc((size_t)TW*TT*6);TE=malloc((size_t)TW*TT*6);both(bake);both(work);fprintf(stderr,"%s map %dx%d relief %.3f..%.3f\n",v[1],TW,TT,hlo,hhi);FILE*f=fopen(v[6],"wb");fwrite(out,24,(size_t)W*H,f);fclose(f);return 0;}
+// arena <name> <w> <h> <zoom> <seed> <out> <sky> <sky w> <sky h> <sun x 0..1> <stretch of the mirror> <how much of each column of the sky is open>
+int main(int c,char**v){if(c<13)return 1;for(unsigned i=0;i<sizeof L_/sizeof*L_;i++)if(!strcmp(L_[i].n,v[1]))ar=L_+i;if(!ar)return 2;W=atoi(v[2]);H=atoi(v[3]);zoom=atof(v[4]);seed=atoi(v[5]);sun=hex(ar->sun);sky=hex(ar->sky);sl=hex(ar->l);sr=hex(ar->r);fog=hex(ar->fog);out=malloc((size_t)W*H*CH*4);
+  SW=atoi(v[8]);SH=atoi(v[9]);SK=malloc((size_t)SW*SH*24);SB=SK+(size_t)SW*SH*3;{FILE*f=fopen(v[7],"rb");if(!f||fread(SK,24,(size_t)SW*SH,f)!=(size_t)SW*SH)return 3;fclose(f);}SVX=atof(v[10]);SVY=1/atof(v[11]);
+  F p=(T0+T1)*.5f,asp=tanf((T1-T0)*.5f)*W/H,xf=asp*1.02f*cosf(p-T0)/sinf(T0)/zoom+.25f,zf=(1/tanf(p)-1/tanf(T0))/zoom-.5f,zn=(1/tanf(p)-1/tanf(T1))/zoom+.3f;CP=cosf(p);SP=sinf(p);KK=2*tanf((T1-T0)*.5f)/H;F near_=2*asp*cosf(T1-p)/sinf(T1)/zoom;TK=W/near_*1.05f;F full=2*xf*TK*(zn-zf)*TK;if(full>44e6f)TK*=sqrtf(44e6f/full);TX0=-xf;TZ0=zf;TW=(int)(2*xf*TK);TT=(int)((zn-zf)*TK);
+  // light past the towers: the brightness of the lower sky, column by column, ever softer towards the player
+  SST=2.6f;GAP=malloc(SW*4*9);{F*g=malloc(SW*4),av=0;FILE*f=fopen(v[12],"rb");if(!f||fread(g,4,SW,f)!=(size_t)SW)return 4;fclose(f);for(int x=0;x<SW;x++)av+=g[x];av/=SW;for(int x=0;x<SW;x++)g[x]=cl(g[x]/(av+1e-3f),0,2.0f);for(int b=0;b<8;b++){int r=(int)(SW*(.004f+.0075f*b*b*.35f+.006f*b));for(int x=0;x<SW;x++){F s=0,w=0;for(int i=-r;i<=r;i++){int q=x+i;if(q<0||q>=SW)continue;F k=1-fabsf(i)/(F)(r+1);s+=g[q]*k;w+=k;}GAP[b*SW+x]=mixf(1,s/w,.80f-.05f*b);}}memcpy(GAP+8*SW,GAP+7*SW,SW*4);free(g);}
+  TH=malloc((size_t)TW*TT*4);TC=malloc((size_t)TW*TT*6);TE=malloc((size_t)TW*TT*6);both(bake);both(work);fprintf(stderr,"%s map %dx%d relief %.3f..%.3f\n",v[1],TW,TT,hlo,hhi);FILE*f=fopen(v[6],"wb");fwrite(out,CH*4,(size_t)W*H,f);fclose(f);return 0;}

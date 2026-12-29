@@ -54,15 +54,15 @@ function clayBall(c,x,y,r,cols,rot){c.save();c.globalCompositeOperation='lighter
 const figReady=f=>f.strip?img(f.strip).ok:f.any||f.bad||FUSE.ok===false;
 // draws a figure standing on (x,y). S = pixels for one unit of its size (a creature is about two units tall)
 function drawFig(c,f,fr,x,y,S,o={}){let im,N=320,i=FRI[fr]||0,g=f;
-  if(f.strip){const a=img(f.strip);if(!a.ok)return false;im=a.im}
+  if(f.strip){const a=img(f.strip);if(!a.ok)return false;im=a.im;N=a.h}
   else if(f.any){im=f.cv;N=f.N;if(!f.got[i])i=f.got[FRI[fr==='ow'?'i0':fr]]?FRI[fr]:0;if(!f.got[i])i=0}
   else{ // not forged yet (or it can't be): show the first creature, with the second one peeking over its shoulder
-    g=GFX.c&&GFX.c[f.base];const a=img('c_'+f.base);if(!a.ok||!g)return false;if(f.second&&FUSE.ok===false){const b=GFX.c[f.second],q=img('c_'+f.second);if(q.ok){const W=S*.62/b.u;c.save();c.translate(x+(o.flip?-1:1)*S*.55,y-S*.9);c.drawImage(q.im,0,0,320,320,-b.gx*W,-b.gy*W,W,W);c.restore()}}im=a.im}
+    g=GFX.c&&GFX.c[f.base];const a=img('c_'+f.base);if(!a.ok||!g)return false;if(f.second&&FUSE.ok===false){const b=GFX.c[f.second],q=img('c_'+f.second);if(q.ok){const W=S*.62/b.u;c.save();c.translate(x+(o.flip?-1:1)*S*.55,y-S*.9);c.drawImage(q.im,0,0,q.h,q.h,-b.gx*W,-b.gy*W,W,W);c.restore()}}im=a.im;N=a.h}
   const W=S/g.u;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale((o.flip?-1:1)*(o.sx||1),o.sy||1);if(o.a!=null)c.globalAlpha*=o.a;
   c.drawImage(im,i*N,0,N,N,-g.gx*W,-g.gy*W,W,W);
   if(o.flash>0){c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,o.flash);c.drawImage(im,i*N,0,N,N,-g.gx*W,-g.gy*W,W,W)}
   c.restore();return true}
-function drawRival(c,id,fr,x,y,S,o={}){const g=GFX.r&&GFX.r[id],a=img('r_'+id);if(!a.ok||!g)return;const W=S/g.u,i=RRI[fr]||0;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale((o.flip?-1:1)*(o.sx||1),o.sy||1);c.drawImage(a.im,i*320,0,320,320,-g.gx*W,-g.gy*W,W,W);c.restore()}
+function drawRival(c,id,fr,x,y,S,o={}){const g=GFX.r&&GFX.r[id],a=img('r_'+id);if(!a.ok||!g)return;const W=S/g.u,i=RRI[fr]||0;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale((o.flip?-1:1)*(o.sx||1),o.sy||1);c.drawImage(a.im,i*a.h,0,a.h,a.h,-g.gx*W,-g.gy*W,W,W);c.restore()}
 const thingAt=n=>{const g=GFX.th&&GFX.th[n];return g?[(g.i%5)*320,Math.floor(g.i/5)*320,g]:null};
 // a picture at the size it is drawn at, made once: copying is much cheaper than stretching (and looks better)
 const KEPT=new Map();let keptPx=0;

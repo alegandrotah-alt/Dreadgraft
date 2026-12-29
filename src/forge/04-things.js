@@ -3,16 +3,21 @@ const THING={};
 const T_=(n,view,build)=>{THING[n]={view,build}};
 function thing(name,o={}){const T=THING[name],S=new Forge(),M=hides(S,o.fam||'stone',o.ov||{});M.stone=S.mat('#17151d',{r:.42,bump:[1,.55,5],worn:.5,dirt:.4});M.black=S.mat('#0d0c11',{r:.34,m:.4,bump:[4,.3,7],worn:.6});M.obs=S.mat('#0c0b12',{r:.10,m:.15,bump:[4,.25,3]});M.wood=S.mat('#2a1a12',{r:.62,bump:[3,.8,5],dirt:.5});M.glass=S.mat('#0f1a1e',{r:.08,m:.1,back:.5});T.build(S,o,M);return{S,view:{...T.view,...(o.view||{})}}}
 // ---- the table
-const altar=(g,trim)=>(S,o,M)=>{const gl=S.mat(g,{e:1.6,g});S.turn([0,0,0],[[0,-.30],[.70,-.30],[.82,-.24],[.86,-.13],[1.0,-.08],[1.02,.0],[.97,.05],[.88,.05],[.85,.025],[.40,.025],[.38,.04],[0,.04]],M.stone,{round:.008});
-  S.seam(()=>S.cyl([0,.03,0],.70,.05,0,gl),.020,.020,gl);S.seam(()=>S.cyl([0,.04,0],.33,.05,0,gl),.014,.014,gl);const mt=S.mat(trim,{r:.30,m:1,bump:[4,.4,6],worn:.9,dirt:.5});
-  round(8,(x,z,a,i)=>{if(i%2)S.gem([x*.93,.05,z*.93],.05,.02,.13,mt);else{S.block([x*.95,-.02,z*.95],[.10,.10,.075],.03,mt,{rot:[0,a,0]});horn(S,[[x*.98,.05,z*.98],[x*1.13,.12,z*1.13],[x*1.10,.30,z*1.10]],.06,mt)}});
+// black glass in a forged ring: the game shows whoever stands on it upside down in the glass
+const altar=(g,trim)=>(S,o,M)=>{const ink=mixHex('#050508',g,.10),gl=S.mat(ink,{e:.85,g,r:.5}),gd=S.mat(ink,{e:.34,g,r:.5}),glass=S.mat('#040407',{r:.10,m:.06}),mt=S.mat(trim,{r:.30,m:1,bump:[4,.6,5],worn:1,dirt:.6}),dk=S.mat('#23242c',{r:.36,m:.9,bump:[4,.6,6],worn:.9,dirt:.5});
+  // from below: a foot, a drum of plates, the collar, the glass
+  S.turn([0,0,0],[[0,-.34],[.74,-.34],[.80,-.30],[.74,-.24],[.70,-.17],[.84,-.12],[.97,-.10],[1.02,-.05],[1.02,.02],[.97,.055],[.875,.055],[.86,.03],[.86,.0],[0,.0]],dk,{round:.006});
+  S.cyl([0,.012,0],.866,.018,.004,glass);S.ring([0,.052,0],.925,.030,mt,{rot:RX90});
+  S.seam(()=>S.cyl([0,.03,0],.80,.05,0,gl),.016,.012,gl);S.seam(()=>S.cyl([0,.03,0],.44,.05,0,gd),.010,.010,gd);
+  round(16,(x,z,a)=>S.block([x*.80,-.20,z*.80],[.10,.055,.03],.02,mt,{rot:[0,a,0]}),11);round(16,(x,z,a)=>S.box([x*.775,-.20,z*.775],[.012,.05,.03],.004,gd,{rot:[0,a,0]}));
+  round(8,(x,z,a,i)=>{if(i%2)S.gem([x*.95,.05,z*.95],.05,.02,.13,mt);else{S.block([x*.965,.0,z*.965],[.10,.085,.07],.03,mt,{rot:[0,a,0]});horn(S,[[x*.99,.05,z*.99],[x*1.13,.12,z*1.13],[x*1.10,.30,z*1.10]],.055,mt)}});
   // our own signs between the two rings: a pierced ring, two arrowheads, a watched triangle (never letters or runes that exist)
-  round(9,(x,z,a,i)=>S.in([x*.515,.030,z*.515],[0,a,0],1,()=>{if(i%3===0){S.ring([0,0,0],.056,.010,gl,{rot:[90,0,0]});S.ell([0,0,0],[.018,.009,.018],gl)}
-    else if(i%3===1)for(const v of[.040,-.028])both(q=>S.box([q*.031,0,v],[.044,.008,.010],0,gl,{rot:[0,q*38,0]}));
-    else{for(let j=0;j<3;j++){const b=(j*120+60)*D2R;S.box([Math.sin(b)*.038,0,Math.cos(b)*.038],[.066,.008,.010],0,gl,{rot:[0,j*120+60,0]})}S.ell([0,0,0],[.015,.009,.015],gl)}}),20);
-  S.lamp([0,.35,0],g,.7,.9)};
-T_('plateA',{yaw:0,pitch:31,floor:-9,fade:[0,0,1]},altar('#bfe4ff','#7d8794'));
-T_('plateB',{yaw:0,pitch:31,floor:-9,fade:[0,0,1]},altar('#ff3524','#6b4038'));
+  round(9,(x,z,a,i)=>S.in([x*.62,.030,z*.62],[0,a,0],1,()=>{if(i%3===0){S.ring([0,0,0],.056,.009,gd,{rot:[90,0,0]});S.ell([0,0,0],[.018,.009,.018],gd)}
+    else if(i%3===1)for(const v of[.040,-.028])both(q=>S.box([q*.031,0,v],[.044,.008,.009],0,gd,{rot:[0,q*38,0]}));
+    else{for(let j=0;j<3;j++){const b=(j*120+60)*D2R;S.box([Math.sin(b)*.038,0,Math.cos(b)*.038],[.066,.008,.009],0,gd,{rot:[0,j*120+60,0]})}S.ell([0,0,0],[.015,.009,.015],gd)}}),20);
+  S.lamp([0,.30,.2],g,.40,1.0)};
+T_('plateA',{yaw:0,pitch:31,floor:-9,fade:[0,0,1],lump:0,bloom:.9,env:.42,cor:[.55,.5,.48]},altar('#5cc0ff','#7d8794'));
+T_('plateB',{yaw:0,pitch:31,floor:-9,fade:[0,0,1],lump:0,bloom:.9,env:.42,cor:[.55,.5,.48]},altar('#ff2a14','#6b4038'));
 // an obsidian shell with something burning in it; three sizes. White light: the game colours it
 const shell=(h,n,r)=>(S,o,M)=>{const g='#ffffff',ob=S.mat('#23222b',{r:.13,m:.1,bump:[4,.3,3],crack:[.62,2.1],g,worn:.4}),ob2=S.mat('#2c2b36',{r:.10,m:.1,bump:[4,.3,3],worn:.6}),hot=S.mat(g,{e:1.3,g}),R=rng32(n*7+3);S.gem([0,-.02,0],r,h*.62,h,ob,{rot:[4,12,-3]});S.lamp([0,h*.35,r*1.8],g,1.6,1.4);S.ell([0,h*.30,r*.55],[r*.42,h*.20,r*.42],hot);
   for(let i=0;i<n;i++){const a=i/n*6.283+R()*.5,q=r*(.72+R()*.25),x=Math.sin(a),z=Math.cos(a),hh=h*(.36+.34*R());S.gem([x*q,-.04,z*q],r*(.34+.14*R()),hh*.66,hh,i%3?ob:ob2,{rot:mm(eul([0,0,0]),along([x*.42,1,z*.42]))})}

@@ -1,9 +1,11 @@
 # The twelve arenas: a floor (arena.c), and the dead sun over whatever stands behind it.
-#   python3 tools/arenas.py [name ...] [--only p,l,v] [--to folder] [--q 82]
+#   python3 tools/arenas.py [name ...] [--only p,l,v] [--to folder] [--q 82] [--k .5 (smaller, to have a look)]
+# The sky is painted first, far brighter than a screen can show; the floor then mirrors that very picture, as sharply as its wetness and polish allow.
+# n_<name>_<p|l|v>.webp goes with each floor: red and green say which way it slopes, blue how well it mirrors. The game lights the floor with it.
 # p: upright duel (edge of the floor at .148), l: phone held sideways (.12), v: wide picture for menus and the story (.56), and with v a small strip s for the road
 import sys,os,math,subprocess,numpy as np,cv2
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');BIN='/tmp/arena'
-SIZES={'p':(800,1732,.148,.46),'l':(1500,694,.12,.62),'v':(1200,800,.56,.62)}
+SIZES={'p':(1080,2338,.148,.46),'l':(1800,832,.12,.62),'v':(1500,1000,.56,.62)};MIRROR={'p':2.0,'l':2.6,'v':1.05}
 def lin(h):
     c=np.array([int(h[i:i+2],16) for i in(1,3,5)],np.float32)/255;return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4).astype(np.float32)
 def noise(w,h,fx,fy,oct,seed):
@@ -161,6 +163,17 @@ def S_works(L,w,H,R):
     for x in(.18,.82):
         m.circ(x*w,H*1.02,H*.44);m.poly([(x*w-H*.015,H*.6),(x*w,H*.08),(x*w+H*.015,H*.6)]);[m.lamp(x*w+(i-2)*H*.13,H*.90,H*.05,H*.09,(255,190,110)) for i in range(5)]
     figure(m,'mantis',w*.355,H*1.03,H*.62);figure(m,'mantis',w*.645,H*1.03,H*.62,1);[n.poly([(x*w-H*.09,H*1.05),(x*w-H*.09,-5),(x*w+H*.09,-5),(x*w+H*.09,H*1.05)]) for x in(-.005,1.005)]
+def shafts(src,X,Y,reach=.86,n=7,fade=.965):  # light that streams past whatever stands before it: the picture drawn out away from the sun, in 2^n steps
+    h,w=src.shape[:2];N=2**n;q=(1-reach)**(1/N);o=src
+    for k in range(n):
+        c=q**(2**k);o=(o+cv2.warpAffine(o,np.float32([[c,0,X*(1-c)],[0,c,Y*(1-c)]]),(w,h),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REPLICATE)*fade**(2**k))*.5
+    return o
+# the grade: contrast, colour, what the shadows and the lights lean to
+GRADE={'sill':(1.10,1.08,'#06141a','#fff6c0'),'sink':(1.10,1.10,'#0a0c26','#e8fbff'),'pantry':(1.10,1.06,'#12061c','#ffe0c0'),'kiln':(1.10,1.06,'#080a1c','#ffe6b8'),'fuse':(1.10,1.12,'#060c20','#fff2c8'),'cellar':(1.08,1.12,'#0a0c1c','#fff4e4'),
+ 'attic':(1.10,1.08,'#04081e','#ffe8ff'),'wheel':(1.12,1.05,'#0a0616','#ffe8c0'),'yard':(1.10,1.08,'#08101e','#fff0cc'),'tram':(1.10,1.10,'#080a1e','#fff6dc'),'market':(1.10,1.10,'#0a0820','#ffe6c8'),'works':(1.06,1.10,'#10203c','#fff8ec')}
+def grade(y,name):  # y: what film() gives, 0..1
+    c,sat,sh,hi=GRADE[name];S=np.array([int(sh[i:i+2],16) for i in(1,3,5)],np.float32)/255;T=np.array([int(hi[i:i+2],16) for i in(1,3,5)],np.float32)/255
+    l=(y@np.float32([.3,.59,.11]))[...,None];y=l+(y-l)*sat;y=np.clip(y,0,1);y=y+(y*y*(3-2*y)-y)*(c-1)*3.0;return y+S*((1-l)**3)*.55*(1-y)+(T-1)*(l**2.5)*.45*y
 SKY={ # top, horizon, corona, silhouettes near, haze, strength of the corona
  'sill':('#0a120a','#4d7a1c','#e8ff8a','#050805','#5c8a24',1.0),'sink':('#06121c','#15708f','#c4f6ff','#03090e','#1f86a8',1.0),'pantry':('#16040a','#8a1428','#ffb49a','#0a0205','#a01c34',1.0),'kiln':('#140808','#b8400e','#ffc070','#0a0403','#c04c14',1.1),
  'fuse':('#0a0e1a','#7a6a30','#fff2b8','#05060b','#8a7a40',1.0),'cellar':('#0b0e13','#5b7088','#eaf4ff','#06080b','#6a8098',.9),'attic':('#0a0618','#5a2ea8','#ecd4ff','#05030d','#6a3cc0',1.1),'wheel':('#120406','#a8200e','#ffb878','#080203','#b83018',1.3),
@@ -171,43 +184,52 @@ def sky(name,w,H,cx=.5,cy=.50,rr=.30,seed=5):
     im=T*.7+(O-T*.7)*(ss(-.05,1.05,v)**2.1)[...,None]*(.62 if not bright else .85)
     c=noise(w,H,w/H*2.0,4.5,6,seed);c2=noise(w,H,w/H*4.2,11,5,seed+7);cl=ss(.42,.80,c*.7+c2*.36);near_=np.exp(-np.maximum(d-1,0)*.62)
     im=im*(1-cl[...,None]*.45)+(K*(.05+.75*near_[...,None])*pw+O*.35)*(cl*(.35+.65*ss(.25,.85,c2)))[...,None]*.62
+    # the edges of the clouds that look at the sun burn
+    ux,uy=X-x,Y-y;ul=np.hypot(ux,uy)+1e-3;cb=cv2.GaussianBlur(c*.7+c2*.36,(0,0),max(1,H*.006));gx=cv2.Sobel(cb,cv2.CV_32F,1,0);gy=cv2.Sobel(cb,cv2.CV_32F,0,1);lin_=np.clip(-(gx*ux+gy*uy)/ul*H*.030,0,1);im+=K*(lin_*ss(.36,.62,c)*(.10+.95*near_)*pw)[...,None]
     # the corona: a hard ring, long thin rays, a wide glow
     ra=np.interp(ang,np.linspace(-math.pi,math.pi,721),noise(721,4,34,1,4,seed+3)[1]).astype(np.float32);rb=np.interp(ang,np.linspace(-math.pi,math.pi,721),noise(721,4,90,1,3,seed+4)[1]).astype(np.float32)
     g=np.exp(-np.maximum(d-1,0)*(2.2-1.3*ra))*(.45+.9*ra*ra+.35*rb)*.95+np.exp(-np.maximum(d-1,0)*17)*2.6+.10/(np.maximum(d,1)**1.5);im+=K*(g*pw*(d>.98))[...,None]
     disc=ss(1.012,.985,d);im=im*(1-disc[...,None])+(lin('#040306') if not bright else lin('#10141c'))*disc[...,None]
     fl=np.exp(-((np.hypot(x-(X+r*.72),y-(Y-r*.70)))/(r*.10))**2)*2.6+np.exp(-((np.hypot(x-(X+r*.72),y-(Y-r*.70)))/(r*.42))**2)*.5;im+=K*(fl*pw*(1-disc*.93))[...,None]
-    R=np.random.default_rng(seed+1);L=[Ink(w,H) for _ in range(3)];globals()['S_'+name](L,w,H,R);em=np.zeros((H,w,3),np.float32)
+    R=np.random.default_rng(seed+1);L=[Ink(w,H) for _ in range(3)];globals()['S_'+name](L,w,H,R);em=np.zeros((H,w,3),np.float32);cov=np.zeros((H,w),np.float32)
     for k,I in enumerate(L):
-        a=cv2.resize(I.a,(w,H),interpolation=cv2.INTER_AREA).astype(np.float32)/255;q=(.30,.68,1.)[k];hz=(ss(.15,1.0,v)*(1-q)*.95+.55*(1-q))[...,None]
+        a=cv2.resize(I.a,(w,H),interpolation=cv2.INTER_AREA).astype(np.float32)/255;q=(.30,.68,1.)[k];cov=np.maximum(cov,a*(.6,1,1)[k]);hz=(ss(.15,1.0,v)*(1-q)*.95+.55*(1-q))[...,None]
         # round where the light comes from: a thin edge and a soft one behind it
         dx,dy=X-x,Y-y;l=np.hypot(dx,dy)+1e-3;rim=0
         for sg,am in((max(.7,H*.0016),1.5),(H*.009,.46),(H*.030,.20)):
             m=cv2.GaussianBlur(a,(0,0),sg);gx=cv2.Sobel(m,cv2.CV_32F,1,0);gy=cv2.Sobel(m,cv2.CV_32F,0,1);rim=rim+np.clip(-(gx*dx+gy*dy)/l*sg*.62,0,1)*am
         tx=.35+1.1*noise(w,H,w/H*9,14,5,seed+40+k)**1.5;rim=rim*tx*a*np.exp(-np.maximum(d-1,0)*.42)*(.55,.75,.8)[k]
         col=N*(1-hz)*(.6+.9*tx[...,None])+(O*.42+Z*.16)*hz*(.62 if not bright else 1.15)*(.75+.35*tx[...,None]);im=im*(1-a[...,None])+(col+K*(rim*pw)[...,None])*a[...,None]
+        if k>=1:  # shafts of light in front of what is further off
+            b=np.minimum(np.maximum(im-(.55 if not bright else 1.3),0),5);z=shafts(cv2.resize(b,(w//2,H//2),interpolation=cv2.INTER_AREA),X/2,Y/2);z=cv2.resize(z,(w,H));dst=np.exp(-np.maximum(d-1,0)*.30);im+=z*((.95,.42)[k-1]*(.55+.9*noise(w,H,w/H*1.1,2.2,4,seed+60+k))*dst)[...,None]
         lm=cv2.resize(I.l,(w,H),interpolation=cv2.INTER_AREA).astype(np.float32)[...,::-1]/255;em+=(lm**2.2)*(1.1+.8*k)*(.45+.55*q)
         f=noise(w,H,w/H*1.6,3,5,seed+20+k);mist=ss(.30,1.02,v)*(.30+.62*f)*(.62,.52,.42)[k];im=im*(1-mist[...,None])+(Z*.26+O*.14+K*(.22*np.exp(-np.abs(x-X)/(r*2.4)))[...,None])*(1 if not bright else 1.6)*mist[...,None]
-    return im,em
+    return im,em,1-cov[int(H*.42):int(H*.94)].mean(0)
 def film(x):x=x*.95;x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);return np.clip(x,0,1)**(1/2.2)
 def bloom(e,w):
     s=cv2.resize(np.minimum(e,4),(max(2,e.shape[1]//2),max(2,e.shape[0]//2)),interpolation=cv2.INTER_AREA);g=cv2.GaussianBlur(s,(0,0),w*.0045)*.55+cv2.GaussianBlur(s,(0,0),w*.020)*.8;return cv2.resize(g,(e.shape[1],e.shape[0]))
 DIM={'cellar':.62,'fuse':.78,'works':.60,'yard':.72,'market':.66,'sink':.80,'pantry':.80,'tram':.80,'kiln':.86}
-def arena(name,kind):
-    w,h,edge,zoom=SIZES[kind];H=int(round(h*edge));fh=h-H;subprocess.run([BIN,name,str(w),str(fh),str(zoom),'11','/tmp/floor.raw'],check=True,stderr=subprocess.DEVNULL)
-    a=np.fromfile('/tmp/floor.raw',np.float32).reshape(fh,w,6);y=np.linspace(0,1,fh,dtype=np.float32)[:,None,None];k=DIM.get(name,.9);c=a[...,:3]*k;e=a[...,3:]*(.8 if kind!='v' else 1)
-    if kind=='p':q=1-.55*ss(.52,.80,y);c=c*q;e=e*q
+def arena(name,kind,k=1.):
+    w,h,edge,zoom=SIZES[kind];w,h=int(w*k),int(h*k);H=int(round(h*edge));fh=h-H;cx,cy,rr={'p':(.5,.56,.42),'l':(.5,.60,.52),'v':(.5,.44,.25)}[kind];s,se,gap=sky(name,w,H,cx,cy,rr);gap.astype(np.float32).tofile(f'/tmp/gap_{os.getpid()}.raw')
+    # what the floor mirrors: the same sky, with its lamps, and a dark lid over it
+    b_=s+np.maximum(s-.75,0)*2.2;raw=np.minimum(b_+cv2.GaussianBlur(se,(0,0),sigmaX=w*.0009,sigmaY=w*.0045)*7.0,18).astype(np.float32);soft=np.minimum(cv2.GaussianBlur(b_,(0,0),sigmaX=w*.006,sigmaY=w*.010)+cv2.GaussianBlur(se,(0,0),sigmaX=w*.007,sigmaY=w*.030)*3.0,14).astype(np.float32);np.concatenate([raw.ravel(),soft.ravel()]).tofile(f'/tmp/sky_{os.getpid()}.raw')  # sharp for water, soft for anything rough
+    f=f'/tmp/floor_{os.getpid()}.raw'
+    subprocess.run([BIN,name,str(w),str(fh),str(zoom),'11',f,f'/tmp/sky_{os.getpid()}.raw',str(w),str(H),str(cx),str(MIRROR[kind]),f'/tmp/gap_{os.getpid()}.raw'],check=True,stderr=subprocess.DEVNULL)
+    a=np.fromfile(f,np.float32).reshape(fh,w,9);os.remove(f);os.remove(f'/tmp/sky_{os.getpid()}.raw');y=np.linspace(0,1,fh,dtype=np.float32)[:,None,None];D=DIM.get(name,.9);c=a[...,:3]*D;e=a[...,3:6]*(.8 if kind!='v' else 1)
+    if kind=='p':q=1-.45*ss(.52,.80,y);c=c*q;e=e*q
     elif kind=='l':
-        x=np.linspace(0,1,w,dtype=np.float32)[None,:,None];q=(1-.50*ss(.62,.78,x))*(1-.35*ss(.20,.04,x));c=c*q;e=e*q
-    s,se=sky(name,w,H,*{'p':(.5,.56,.42),'l':(.5,.60,.52),'v':(.5,.44,.25)}[kind])
+        x=np.linspace(0,1,w,dtype=np.float32)[None,:,None];q=(1-.45*ss(.62,.78,x))*(1-.30*ss(.20,.04,x));c=c*q;e=e*q
     im=np.vstack([s,c]);em=np.vstack([se,e])
     # haze where the floor ends
     yy=np.arange(h,dtype=np.float32)[:,None];b=np.exp(-((yy-H)/(h*(.020 if kind!='v' else .035)))**2)*(.55+.4*noise(w,h,9,20,4,77));Z=lin(SKY[name][4])*.28+lin(SKY[name][1])*.14;im=im*(1-b[...,None]*.8)+Z*(b*.8)[...,None]
-    x=film(im+em*1.5+bloom(em,w));x+=(np.random.default_rng(1).random((h,w,1),np.float32)-.5)/255*1.5;return (np.clip(x,0,1)[...,::-1]*255+.5).astype(np.uint8)
+    x=grade(film(im+em*1.5+bloom(em+np.maximum(im-1.6,0)*.35,w)),name);x+=(np.random.default_rng(1).random((h,w,1),np.float32)-.5)/255*1.5
+    m=a[...,6:9];m=np.dstack([m[...,0]*1.4*.5+.5,m[...,1]*1.4*.5+.5,m[...,2]]);m=cv2.resize(np.clip(m,0,1).astype(np.float32),(w//2,fh//2),interpolation=cv2.INTER_AREA)
+    return (np.clip(x,0,1)[...,::-1]*255+.5).astype(np.uint8),(m[...,::-1]*255+.5).astype(np.uint8)
 if __name__=='__main__':
-    A=sys.argv[1:];opt=lambda k,d:A[A.index(k)+1] if k in A else d;kinds=opt('--only','p,l,v').split(',');to=opt('--to',os.path.join(ROOT,'www/gfx'));q=int(opt('--q','80'));names=[a for a in A if a in SKY] or list(SKY)
+    A=sys.argv[1:];opt=lambda k,d:A[A.index(k)+1] if k in A else d;kinds=opt('--only','p,l,v').split(',');to=opt('--to',os.path.join(ROOT,'www/gfx'));q=int(opt('--q','80'));K_=float(opt('--k','1'));names=[a for a in A if a in SKY] or list(SKY)
     subprocess.run(f'gcc -O3 -march=native -ffast-math -o {BIN} {os.path.join(ROOT,"tools/arena.c")} -lm -lpthread',shell=True,check=True);os.makedirs(to,exist_ok=True)
     if not all(os.path.exists(f'/tmp/sil_{k}.png') for k in('golem','wisp','fox','mantis')):subprocess.run(['node',os.path.join(ROOT,'tools/silhouettes.js')],check=True)
     for n in names:
         for k in kinds:
-            im=arena(n,k);f=os.path.join(to,f'b_{n}_{k}.webp');cv2.imwrite(f,im,[cv2.IMWRITE_WEBP_QUALITY,q]);print(n,k,os.path.getsize(f)//1024,'KB',flush=True)
-            if k=='v':cv2.imwrite(os.path.join(to,f'b_{n}_s.webp'),cv2.resize(im[90:570],(720,288),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,q])  # the strip above a room on the road
+            im,mp=arena(n,k,K_);f=os.path.join(to,f'b_{n}_{k}.webp');cv2.imwrite(f,im,[cv2.IMWRITE_WEBP_QUALITY,q]);g=os.path.join(to,f'n_{n}_{k}.webp');cv2.imwrite(g,mp,[cv2.IMWRITE_WEBP_QUALITY,72]);print(n,k,os.path.getsize(f)//1024,os.path.getsize(g)//1024,'KB',flush=True)
+            if k=='v':cv2.imwrite(os.path.join(to,f'b_{n}_s.webp'),cv2.resize(im[int(im.shape[0]*.1125):int(im.shape[0]*.7125)],(720,288),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,q])  # the strip above a room on the road

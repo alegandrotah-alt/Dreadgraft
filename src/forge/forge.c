@@ -3,7 +3,13 @@
 // fused in a duel looks exactly like the ones that were made beforehand.
 #include <math.h>
 #include <stdint.h>
+#ifdef NATIVE /* tools/forge_native.c: the same code for this machine, with two threads, for baking */
+#define EX(n)
+#define TL __thread
+#else
 #define EX(n) __attribute__((export_name(#n)))
+#define TL
+#endif
 typedef float F;
 #define MAXP 420
 #define PS 28
@@ -25,9 +31,12 @@ static F *bl0,*bl1,*bl2;
 static uint32_t rs=1;
 static F *zb;
 static F *GL; static int glw,glh;
+#ifdef NATIVE
+#include <stdlib.h>
+static void* grab(uint32_t n){ return calloc(1,n+64); }
+#else
 extern unsigned char __heap_base;
 static uint8_t *heap;
-
 static void* grab(uint32_t n){
   n=(n+15)&~15u; if(!heap) heap=&__heap_base;
   heap=(uint8_t*)(((uintptr_t)heap+15)&~(uintptr_t)15);
@@ -36,6 +45,7 @@ static void* grab(uint32_t n){
   if(need>have) __builtin_wasm_memory_grow(0,need-have);
   return r;
 }
+#endif
 static inline F mn(F a,F b){return a<b?a:b;}
 static inline F mx(F a,F b){return a>b?a:b;}
 static inline F cl(F x,F a,F b){return x<a?a:x>b?b:x;}
@@ -45,6 +55,7 @@ static inline F fl(F x){return __builtin_floorf(x);}
 static inline F ss(F a,F b,F x){x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);}
 static F rnd(void){rs^=rs<<13;rs^=rs>>17;rs^=rs<<5;return (rs&0xffffff)/16777216.f;}
 
+static void finer(void); static void firmament(void);
 EX(prims) F* prims(void){return P;}
 EX(mats) F* mats(void){return M;}
 EX(cam) F* camp(void){return C;}
@@ -54,6 +65,7 @@ EX(init) void init(int maxPixels){
   cap=maxPixels; acc=grab(maxPixels*16); out=grab(maxPixels*4); aux=grab(maxPixels*8); emi=grab(maxPixels*12);
   bl0=grab(maxPixels/4*12+4096); bl1=grab(maxPixels/4*12+4096); bl2=grab(maxPixels/4*12+4096); zb=grab(maxPixels*4/3+8192);
   rs=77; for(int i=0;i<32*32*32;i++) NT[i]=rnd()*2-1;
+  finer(); firmament();
 }
 EX(glyph) F* glyph(int w,int h){glw=w;glh=h;GL=grab(w*h*4);return GL;}
 
@@ -65,6 +77,19 @@ static inline F noise(F x,F y,F z){ // tileable value noise, -1..1
   F c=NT[x0|y0|z1]+(NT[x1|y0|z1]-NT[x0|y0|z1])*x, d=NT[x0|y1|z1]+(NT[x1|y1|z1]-NT[x0|y1|z1])*x;
   a+=(b-a)*y; c+=(d-c)*y; return a+(c-a)*z;
 }
+// gradient noise with its slope: finer and less blotchy, for everything small on a surface
+static F GV[64*3]; static uint8_t GI[32*32*32];
+static void norm(F*v);
+static void finer(void){ for(int i=0;i<64;i++){ F*g=GV+i*3; do{ g[0]=rnd()*2-1;g[1]=rnd()*2-1;g[2]=rnd()*2-1; }while(g[0]*g[0]+g[1]*g[1]+g[2]*g[2]>1); norm(g); } for(int i=0;i<32*32*32;i++) GI[i]=(uint8_t)(rnd()*64); }
+static F gnoise(F x,F y,F z,F*o){
+  F fx=fl(x),fy=fl(y),fz=fl(z); int ix=(int)fx,iy=(int)fy,iz=(int)fz; x-=fx;y-=fy;z-=fz;
+  F u=x*x*x*(x*(x*6-15)+10),v=y*y*y*(y*(y*6-15)+10),w=z*z*z*(z*(z*6-15)+10); int X[2]={ix&31,(ix+1)&31},Y[2]={(iy&31)<<5,((iy+1)&31)<<5},Z[2]={(iz&31)<<10,((iz+1)&31)<<10};
+  F K[8]; const F*g[8]; for(int k=0;k<8;k++){ const F*q=g[k]=GV+GI[X[k&1]|Y[k>>1&1]|Z[k>>2]]*3; K[k]=q[0]*(x-(k&1))+q[1]*(y-(k>>1&1))+q[2]*(z-(k>>2)); }
+  F a=K[0]+(K[1]-K[0])*u,b=K[2]+(K[3]-K[2])*u,c=K[4]+(K[5]-K[4])*u,d=K[6]+(K[7]-K[6])*u,e=a+(b-a)*v,f=c+(d-c)*v;
+  if(o){ F du=30*x*x*(x*(x-2)+1),dv=30*y*y*(y*(y-2)+1),dw=30*z*z*(z*(z-2)+1); for(int j=0;j<3;j++){ F p=g[0][j]+(g[1][j]-g[0][j])*u,q=g[2][j]+(g[3][j]-g[2][j])*u,r=g[4][j]+(g[5][j]-g[4][j])*u,t=g[6][j]+(g[7][j]-g[6][j])*u; p+=(q-p)*v; r+=(t-r)*v; o[j]=(p+(r-p)*w)*1.7f; }
+    F m0=(K[1]-K[0])+((K[3]-K[2])-(K[1]-K[0]))*v,m1=(K[5]-K[4])+((K[7]-K[6])-(K[5]-K[4]))*v; o[0]+=du*(m0+(m1-m0)*w)*1.7f; o[1]+=dv*((b-a)+((d-c)-(b-a))*w)*1.7f; o[2]+=dw*(f-e)*1.7f; }
+  return (e+(f-e)*w)*1.7f;
+}
 // cells: distance to the nearest point and to the border between the two nearest ones
 static F cells(F x,F y,F z,F*edge){
   F fx=fl(x-.5f),fy=fl(y-.5f),fz=fl(z-.5f); F d1=9,d2=9;
@@ -73,6 +98,14 @@ static F cells(F x,F y,F z,F*edge){
     F a=cx+.5f+((h&255)/255.f-.5f)*.8f-x,b=cy+.5f+((h>>8&255)/255.f-.5f)*.8f-y,c=cz+.5f+((h>>16&255)/255.f-.5f)*.8f-z; F d=a*a+b*b+c*c;
     if(d<d1){d2=d1;d1=d;} else if(d<d2) d2=d; }
   d1=sq(d1);d2=sq(d2);*edge=d2-d1;return d1;
+}
+// the same, and a slope of its own for every cell: scales and splinters don't lie quite flat
+static F tilted(F x,F y,F z,F*edge,F*tl,F k){
+  F fx=fl(x-.5f),fy=fl(y-.5f),fz=fl(z-.5f); F d1=9,d2=9; uint32_t id=0;
+  for(int q=0;q<8;q++){ F cx=fx+(q&1),cy=fy+(q>>1&1),cz=fz+(q>>2); uint32_t h=((uint32_t)(int)cx*73856093u)^((uint32_t)(int)cy*19349663u)^((uint32_t)(int)cz*83492791u); h=(h^(h>>13))*1274126177u;h^=h>>16;
+    F a=cx+.5f+((h&255)/255.f-.5f)*.8f-x,b=cy+.5f+((h>>8&255)/255.f-.5f)*.8f-y,c=cz+.5f+((h>>16&255)/255.f-.5f)*.8f-z; F d=a*a+b*b+c*c;
+    if(d<d1){d2=d1;d1=d;id=h;} else if(d<d2) d2=d; }
+  d1=__builtin_sqrtf(d1);d2=__builtin_sqrtf(d2);*edge=d2-d1; id=id*2654435761u; tl[0]=((id&255)/255.f-.5f)*k;tl[1]=((id>>8&255)/255.f-.5f)*k;tl[2]=((id>>16&255)/255.f-.5f)*k; return d1;
 }
 static inline F len2(F a,F b){return sq(a*a+b*b);}
 static inline F len3(F a,F b,F c){return sq(a*a+b*b+c*c);}
@@ -241,18 +274,41 @@ static F spec(const F*n,const F*v,const F*l,F rough,F f0,F*fres){
   F h[3]={l[0]+v[0],l[1]+v[1],l[2]+v[2]}; norm(h); F nl=mx(dt(n,l),0),nv=mx(dt(n,v),.05f),nh=mx(dt(n,h),0),vh=mx(dt(v,h),0);
   F a=rough*rough,a2=a*a+1e-4f,D=nh*nh*(a2-1)+1; D=a2/(3.14159f*D*D); F k=(rough+1)*(rough+1)*.125f; F g=1/((nl*(1-k)+k)*(nv*(1-k)+k)*4);
   *fres=f0+(1-f0)*powi(1-vh,5); return mn(D*g*nl,8); }
-static F rough_(F a,F b,F w,F x){ return ss(a-w,b+w,x); }
-// what surrounds the figure, as a polished surface sees it: a dark hall with a tall lamp on either side and light on the horizon
-static void around(const F*r,F ro,F*o){
-  F w=.06f+ro*.75f; const F*K=C+7,*R1=C+19,*R2=C+40;
-  F up=ss(-.3f-ro*.5f,.9f+ro*.3f,r[1]); for(int j=0;j<3;j++) o[j]=C[16+j]*(1-up)*.5f+C[13+j]*up*.8f;
-  F h=__builtin_expf(-r[1]*r[1]*(9/(1+ro*5))); for(int j=0;j<3;j++) o[j]+=C[46+j]*h*.9f;
-  // the key lamp is a broad panel, the two others tall strips
-  F a=dt(r,K); F p=rough_(.80f,.93f,w*.35f,a); for(int j=0;j<3;j++) o[j]+=C[10+j]*p*(1.1f/(1+ro*3));
-  F hz=len2(r[0],r[2])+1e-4f; F s1=(r[0]*R1[0]+r[2]*R1[2])/hz,s2=(r[0]*R2[0]+r[2]*R2[2])/hz; F v1=ss(-.5f-w,-.1f,r[1])*ss(1.f+w,.72f,r[1]);
-  F e1=rough_(.90f,.965f,w*.25f,s1)*v1,e2=rough_(.90f,.965f,w*.25f,s2)*v1; for(int j=0;j<3;j++) o[j]+=(C[22+j]*e1+C[43+j]*e2)*(1.5f/(1+ro*4));
+// ---- the sky the figures stand under: a picture with far more range than a screen has, made once, sharp for polished surfaces and ever softer for rough ones.
+// Five lights are kept apart, so that every view can give them its own colours: 0 the key panel, 1 and 2 the tall lamps, 3 the horizon and the clouds, 4 the burning ring of the dead sun.
+// It turns with the camera. Laid out as an octahedron: +y in the middle, straight down in the corners
+#define EL 5
+#define EC 5
+static F *EV[EL]; static const int EN[EL]={64,40,24,16,16}; static const F ER[EL]={.10f,.28f,.46f,.68f,1.f},EP[EL]={0,90,12,3.2f,1};
+static inline F ex(F x){return __builtin_expf(x);}
+static void facet(F u,F v,F*d){ F a=ab(u),b=ab(v),y=1-a-b; if(y<0){ F U=(1-b)*(u<0?-1:1),V=(1-a)*(v<0?-1:1); u=U;v=V; } F l=1/len3(u,y,v); d[0]=u*l;d[1]=y*l;d[2]=v*l; }
+static void heaven(const F*d,F*o){
+  { F K[3]={-.62f,.88f,.42f}; norm(K); F R[3]={K[2],0,-K[0]}; norm(R); F Q[3]={K[1]*R[2]-K[2]*R[1],K[2]*R[0]-K[0]*R[2],K[0]*R[1]-K[1]*R[0]}; F c=dt(d,K); o[0]=0; // a broad window with two bars across
+    if(c>.25f){ F x=dt(d,R)/c,y=dt(d,Q)/c; F m=ss(.07f,-.03f,ab(x)-.62f)*ss(.07f,-.03f,ab(y)-.46f); m*=.30f+.70f*ss(.018f,.045f,ab(x+.14f)); m*=.30f+.70f*ss(.018f,.045f,ab(y-.05f)); o[0]=m*(1.15f+.5f*y); } }
+  F hz=len2(d[0],d[2])+1e-4f,X=d[0]/hz,Z=d[2]/hz,y=d[1];
+  for(int i=0;i<2;i++){ F rx=i?-.811f:.858f,rz=i?-.585f:-.513f,s=X*rx+Z*rz; F e=ss(.945f,.985f,s)*ss(-.50f,-.12f,y)*ss(.97f,.72f,y); o[1+i]=e*(1.35f+.5f*noise(y*9+i*7,X*3,Z*3)); }
+  { F az=X*2.3f+3,bz=Z*2.3f+5,sk=.035f+.16f*mx(0,noise(az*1.7f,bz*1.7f,.5f))+.05f*ab(noise(az*6,bz*6,2.5f)); F b=ex(-(y-.05f)*(y-.05f)*34)*1.15f; b*=ss(sk-.025f,sk+.025f,y)*.85f+.15f; if(y<0) b*=.55f; // towers cut into the light over the horizon
+    F S=0; if(y>.02f){ F k=1/(y+.34f),cx=d[0]*k*1.5f,cz=d[2]*k*1.5f; S=noise(cx+9,cz,3.3f)*.62f+noise(cx*2.3f,cz*2.3f+4,7.7f)*.36f+noise(cx*5.1f,cz*5.1f,1.1f)*.18f; S=ss(-.10f,.62f,S)*ex(-y*.9f)*.62f; } o[3]=b+S; }
+  { F q[3]={0,.30f,-1}; norm(q); F a=sq(mx(2-2*dt(d,q),0)),r=.27f; F g=ex(-(a-r)*(a-r)*2600)*9; if(a>r) g+=ex(-(a-r)*7)*1.25f; else g*=ss(r-.05f,r,a); if(y<0) g*=ss(-.10f,0,y); o[4]=g; }
 }
-static F tst; // where the rays of a block may start; -1: nothing there
+static void firmament(void){
+  static F D[64*64*3],WA[64*64]; for(int l=0;l<EL;l++) EV[l]=grab(EN[l]*EN[l]*EC*4);
+  int N=EN[0]; for(int j=0;j<N;j++)for(int i=0;i<N;i++){ F*o=EV[0]+(j*N+i)*EC,t[EC]; for(int k=0;k<EC;k++)o[k]=0; for(int q=0;q<4;q++){ F d[3]; facet((i+.25f+.5f*(q&1))/N*2-1,(j+.25f+.5f*(q>>1))/N*2-1,d); heaven(d,t); for(int k=0;k<EC;k++)o[k]+=t[k]*.25f; }
+    F u=(i+.5f)/N*2-1,v=(j+.5f)/N*2-1,*d=D+(j*N+i)*3; facet(u,v,d); F m=ab(d[0])+ab(d[1])+ab(d[2]); WA[j*N+i]=m*m*m; }
+  for(int l=1;l<EL;l++){ int n=EN[l],p=(int)EP[l]; F lim=l==1?.90f:l==2?.52f:.02f,fr=EP[l]-p; for(int j=0;j<n;j++)for(int i=0;i<n;i++){ F d[3],s[EC]={0},ws=0; facet((i+.5f)/n*2-1,(j+.5f)/n*2-1,d);
+      for(int q=0;q<N*N;q++){ F c=dt(d,D+q*3); if(c<lim) continue; F w=1; { F b=c; int e=p; while(e){ if(e&1)w*=b; b*=b; e>>=1; } } w*=1-fr+fr*c; w*=WA[q]; const F*t=EV[0]+q*EC; ws+=w; for(int k=0;k<EC;k++) s[k]+=mn(t[k],12)*w; }
+      F*o=EV[l]+(j*n+i)*EC; for(int k=0;k<EC;k++) o[k]=s[k]/ws; } }
+}
+static void peek(int l,const F*d,F*o){ F m=1/(ab(d[0])+ab(d[1])+ab(d[2])+1e-6f),a=d[0]*m,b=d[2]*m; if(d[1]<0){ F A=(1-ab(b))*(a<0?-1:1),B=(1-ab(a))*(b<0?-1:1); a=A;b=B; }
+  int n=EN[l]; F u=cl((a*.5f+.5f)*n-.5f,0,n-1.001f),v=cl((b*.5f+.5f)*n-.5f,0,n-1.001f); int i=(int)u,j=(int)v; u-=i;v-=j; const F*p=EV[l]+(j*n+i)*EC,*q=p+n*EC; for(int k=0;k<EC;k++){ F x=p[k]+(p[k+EC]-p[k])*u,y=q[k]+(q[k+EC]-q[k])*u; o[k]=x+(y-x)*v; } }
+// what a surface of that roughness sees in the direction r
+static void around(const F*r,F ro,F*o){
+  F d[3]={r[0]*C[33]-r[2]*C[32],r[1],r[0]*C[32]+r[2]*C[33]},a[EC],b[EC]; int l=0; while(l<EL-2&&ro>ER[l+1]) l++; F t=cl((ro-ER[l])/(ER[l+1]-ER[l]),0,1); peek(l,d,a); peek(l+1,d,b); for(int k=0;k<EC;k++) a[k]+=(b[k]-a[k])*t;
+  F up=ss(-.35f-ro*.5f,.9f+ro*.3f,d[1]); for(int j=0;j<3;j++) o[j]=C[16+j]*(1-up)*.5f+C[13+j]*up*.8f+C[10+j]*a[0]*1.05f+C[22+j]*a[1]*1.25f+C[43+j]*a[2]*1.25f+C[46+j]*a[3]*1.9f+C[55+j]*a[4];
+}
+// light without a direction, on something that looks towards n
+static void ambient(const F*n,F*o){ F d[3]={n[0]*C[33]-n[2]*C[32],n[1],n[0]*C[32]+n[2]*C[33]},a[EC]; peek(EL-1,d,a); F up=n[1]*.5f+.5f; for(int j=0;j<3;j++) o[j]=C[16+j]*(1-up)+C[13+j]*up+C[46+j]*a[3]*.75f+C[55+j]*a[4]*.35f+C[10+j]*a[0]*.05f; }
+static TL F tst; // where the rays of a block may start; -1: nothing there
 // where a ray meets the figure
 static int trace(F rx,F ry,F rz,F ox,F oy,F oz,F*T){
   F t0=0,t1=1e3f; F o[3]={ox,oy,oz},r[3]={rx,ry,rz},lo[3]={bx0,by0,bz0},hi[3]={bx1,by1,bz1};
@@ -264,61 +320,94 @@ static int trace(F rx,F ry,F rz,F ox,F oy,F oz,F*T){
   if(d>eps*6||oy+ry*t<C[39]) return 0;
   *T=t; return 1;
 }
+// what is small on a surface, by its kind: how often, how stretched along the body and how deep, twice; how much the polish changes; how wet it is
+typedef struct{F f1,s1,a1,f2,s2,a2,rv,wet;}Fine;
+static const Fine FN_[8]={
+ {13,1,.030f, 40,1,.0f,  .10f,0},      // 0 poured: glass, paint
+ {17,1,.13f,  35,1,.15f, .18f,0},      // 1 char, broken rock
+ {15,1,.05f,  35,1,.07f, .12f,.70f},   // 2 scales
+ {22,.16f,.20f,44,.24f,.11f,.16f,.80f},// 3 muscle
+ {7,1,.020f,  44,.05f,.040f,.20f,0},   // 4 metal: smudges, and scratches along it
+ {19,.13f,.15f,40,.6f,.09f,.14f,.12f}, // 5 bone
+ {34,.5f,.12f,46,2.f,.11f,.05f,0},     // 6 cloth
+ {17,1,.05f,  37,1,.07f, .10f,.55f}};  // 7 chitin
+// shadow of a lamp that has a size: the nearer the thing that throws it, the sharper its edge
+static F soft(F x,F y,F z,const F*n,const F*L,F k,int steps,F far,F fine){ F u=.045f,sh=1,ph=1e9f; for(int j=0;j<steps;j++){ F w=near(x+L[0]*u+n[0]*.022f,y+L[1]*u+n[1]*.022f,z+L[2]*u+n[2]*.022f,u<fine); if(w<-.012f) return 0; w=mx(w,1e-4f); F q=w*w/(2*ph),d=sq(mx(w*w-q*q,0)); sh=mn(sh,k*d/mx(u-q,1e-3f)); ph=w; u+=cl(w,.03f,.22f); if(sh<.01f||u>far) break; } sh=cl(sh,0,1); return sh*sh*(3-2*sh); }
+// how open a point is, looked at with six cones, and which way it is most open
+static F open_(F x,F y,F z,const F*n,F*bn){ F t[3]={ab(n[1])<.9f?-n[2]:0,ab(n[1])<.9f?0:n[2],ab(n[1])<.9f?n[0]:-n[1]}; norm(t); F b[3]={n[1]*t[2]-n[2]*t[1],n[2]*t[0]-n[0]*t[2],n[0]*t[1]-n[1]*t[0]}; F all=0; bn[0]=bn[1]=bn[2]=0;
+  static const F Q[6][3]={{0,1,0},{.866f,.5f,0},{.2676f,.5f,.8236f},{-.7006f,.5f,.509f},{-.7006f,.5f,-.509f},{.2676f,.5f,-.8236f}};
+  for(int i=0;i<6;i++){ F d[3]; for(int j=0;j<3;j++) d[j]=t[j]*Q[i][0]+n[j]*Q[i][1]+b[j]*Q[i][2]; F o=1,k=i?.60f:.85f; for(int q=1;q<3;q++){ F u=q==1?.13f:.33f; F v=near(x+d[0]*u+n[0]*.006f,y+d[1]*u+n[1]*.006f,z+d[2]*u+n[2]*.006f,0); o=mn(o,1-(1-cl(v/(u*k),0,1))*(q==2?.85f:1)); } F w=i?.15f:.25f; all+=o*w; for(int j=0;j<3;j++) bn[j]+=d[j]*(o*w+.02f); }
+  norm(bn); all*=.42f+.58f*ss(.004f,.042f,near(x+n[0]*.048f,y+n[1]*.048f,z+n[2]*.048f,1)); return all*sq(all)*(.6f+.4f*all); } // the narrow hollows: one exact look straight out is enough
 static int shade(F rx,F ry,F rz,F ox,F oy,F oz,F*res){
   F t; if(!trace(rx,ry,rz,ox,oy,oz,&t)) return 0;
   F x=ox+rx*t,y=oy+ry*t,z=oz+rz*t,h=.0032f;
   F a=map(x+h,y-h,z-h),b=map(x-h,y-h,z+h),c=map(x-h,y+h,z-h),e=map(x+h,y+h,z+h);
-  F n[3]={a-b-c+e,-a-b+c+e,-a+b-c+e}; norm(n);
-  F q[NM]; mapc(x,y,z,q);
-  F wx=x+C[27]*0,ro=q[3],me=q[4]; F col[3]={q[0],q[1],q[2]},gl[3]={q[6]*q[5],q[7]*q[5],q[8]*q[5]};
-  // a second body growing into the first: patches with a burning seam
-  if(q[19]>0){ F s=q[20],f=noise(x*q[21]+s,y*q[21],z*q[21])+.5f*noise(x*q[21]*2.3f,y*q[21]*2.3f+s,z*q[21]*2.3f)+.18f*noise(x*q[21]*6,y*q[21]*6,z*q[21]*6+s); F th=1-2*q[19]; th*=.62f; F w=ss(th-.03f,th+.03f,f);
-    for(int j=0;j<3;j++)col[j]+=(q[16+j]-col[j])*w; F sm=ss(.040f,0,ab(f-th)); for(int j=0;j<3;j++)gl[j]+=q[6+j]*sm*1.15f; }
-  { F st=noise(x*1.7f+11,y*1.7f,z*1.7f+5)*.6f+noise(x*4.3f,y*4.3f+9,z*4.3f)*.4f; F k=1+st*.34f; for(int j=0;j<3;j++) col[j]*=k; ro=cl(ro+st*.14f,.06f,1); }
-  int kind=NI(q[9]); F hgt=0;
-  if(kind>0&&q[10]>0){ F s=q[11],k=q[10]*.13f*C[28]/(1+.45f*s),g=.0032f; hgt=grain(kind,s,x,y,z); F gx=grain(kind,s,x+g,y,z)-hgt,gy=grain(kind,s,x,y+g,z)-hgt,gz=grain(kind,s,x,y,z+g)-hgt; F dn=gx*n[0]+gy*n[1]+gz*n[2]; k/=g;
-    n[0]-=k*(gx-dn*n[0]);n[1]-=k*(gy-dn*n[1]);n[2]-=k*(gz-dn*n[2]); norm(n); F cav=ss(-.75f,.55f,hgt); for(int j=0;j<3;j++)col[j]*=.34f+.80f*cav; ro=cl(ro+(.5f-cav)*.30f,.05f,1); }
-  if(q[12]>0){ // cracks with fire in them
-    F s=q[13],w=noise(x*2.1f+7,y*2.1f,z*2.1f)*.5f,w2=noise(x*9,y*9,z*9)*.10f+noise(x*21,y*21+3,z*21)*.035f,ed; cells(x*s+w+w2,y*s+w*1.3f-w2,z*s-w+w2*.7f,&ed); F pat=ss(-.55f,.75f,noise(x*1.9f+3,y*1.9f+1,z*1.9f)+(q[12]-.5f)*1.7f); F wd=(.012f+.085f*q[12]*pat)*(.75f+.6f*noise(x*5+1,y*5,z*5)); F k=ss(wd,wd*.2f,ed)*ss(.02f,.3f,pat),k2=ss(wd*3.4f+.02f,0,ed)*pat;
-    for(int j=0;j<3;j++){ gl[j]+=q[6+j]*(k*2.4f+k2*.22f); col[j]*=1-.75f*k2; } ro=mx(ro,k2*.7f); }
+  F n[3]={a-b-c+e,-a-b+c+e,-a+b-c+e}; norm(n); F ng[3]={n[0],n[1],n[2]};
+  F q[NM]; mapc(x,y,z,q); const F lite=C[38]>0?.55f:1;
+  F ro=q[3],me=q[4]; F col[3]={q[0],q[1],q[2]},gl[3]={q[6]*q[5],q[7]*q[5],q[8]*q[5]}; int kind=NI(q[9]); if(kind<0||kind>7||q[10]<=0) kind=0; const Fine*fn=FN_+kind;
+  F v[3]={-rx,-ry,-rz};
+  // a second body growing into the first: patches with a burning seam, and a scar along it
+  if(q[19]>0){ F s=q[20],th=(1-2*q[19])*.62f,g=.006f; 
+#define PATCH(X,Y,Z) (noise((X)*q[21]+s,(Y)*q[21],(Z)*q[21])+.5f*noise((X)*q[21]*2.3f,(Y)*q[21]*2.3f+s,(Z)*q[21]*2.3f)+.18f*noise((X)*q[21]*6,(Y)*q[21]*6,(Z)*q[21]*6+s))
+    F f=PATCH(x,y,z); F w=ss(th-.03f,th+.03f,f); for(int j=0;j<3;j++)col[j]+=(q[16+j]-col[j])*w; F sm=ss(.040f,0,ab(f-th)); for(int j=0;j<3;j++)gl[j]+=q[6+j]*(sm*1.05f+ss(.012f,0,ab(f-th))*1.6f);
+    F lip=ss(.15f,.05f,ab(f-th))*(1-sm); if(lip>.01f){ F Gr[3]={PATCH(x+g,y,z)-f,PATCH(x,y+g,z)-f,PATCH(x,y,z+g)-f}; F k=(f>th?1:-1)*lip*.055f/g; F d=dt(Gr,n); for(int j=0;j<3;j++) n[j]+=k*(Gr[j]-d*n[j]); norm(n); for(int j=0;j<3;j++) col[j]*=1-.35f*lip; } }
+  // no surface has one colour: large stains, small ones, and a polish that comes and goes
+  F g1_[3],g2_[3],lo=gnoise(x*2.6f+11,y*2.6f,z*2.6f+5,0),mi=gnoise(x*7.1f,y*7.1f+9,z*7.1f,0); { F k=1+lo*.13f+mi*.11f; for(int j=0;j<3;j++) col[j]*=k; }
+  F hgt=0,cav=1;
+  if(kind>0){ F s=q[11],k=q[10]*(kind==4?.06f:q[23]>0?.045f:.13f)*C[28]/(1+.45f*s),g=.0032f; hgt=grain(kind,s,x,y,z); F Gr[3]={grain(kind,s,x+g,y,z)-hgt,grain(kind,s,x,y+g,z)-hgt,grain(kind,s,x,y,z+g)-hgt}; F dn=dt(Gr,n); k/=g;
+    F T[3]={0,0,0},ed=1; if(kind==2) tilted(x*s*1.7f+noise(x*3,y*3,z*3)*.4f,y*s*2.1f,z*s*1.7f-noise(x*3,y*3,z*3)*.4f,&ed,T,.34f*q[10]); else if(kind==1) tilted(x*s*1.3f,y*s*1.3f,z*s*1.3f,&ed,T,.42f*q[10]); else if(kind==4) tilted(x*s*.9f,y*s*.9f,z*s*.9f,&ed,T,.012f);
+    for(int j=0;j<3;j++) n[j]+=-k*(Gr[j]-dn*n[j])+T[j]*C[28]; norm(n); cav=ss(-.75f,.55f,hgt); if(kind<3) cav*=.55f+.45f*ss(0,.12f,ed); if(q[23]>0) cav=.72f+.28f*cav; }
+  // the finest relief: pores, fibres, scratches
+  F m1=gnoise(x*fn->f1,y*fn->f1*fn->s1,z*fn->f1,g1_),m2=0; { F k=fn->a1*C[28]*(.65f+.35f*lite)*(kind?1:ss(.06f,.40f,ro)),k2=fn->a2*C[28]*lite; g1_[1]*=fn->s1; if(k2>0){ m2=gnoise(x*fn->f2+3,y*fn->f2*fn->s2,z*fn->f2+7,g2_); g2_[1]*=fn->s2; } else g2_[0]=g2_[1]=g2_[2]=0;
+    F Gr[3]; for(int j=0;j<3;j++) Gr[j]=g1_[j]*k+g2_[j]*k2; F d=dt(Gr,n); for(int j=0;j<3;j++) n[j]-=Gr[j]-d*n[j]; norm(n); F p=ss(-.55f,.35f,m1*.7f+m2*.5f); if(kind>0){ for(int j=0;j<3;j++) col[j]*=.80f+.24f*p; } }
+  if(kind>0){ F lum=.3f*col[0]+.59f*col[1]+.11f*col[2]; for(int j=0;j<3;j++){ F deep=mx(0,col[j]+(col[j]-lum)*.5f); col[j]=deep*.30f+(col[j]*1.12f-deep*.30f)*cav; } }
+  ro=cl(ro+(mi*.6f+lo*.5f+m1*.35f)*fn->rv+(1-cav)*.22f,.05f,1);
+  // cracks with fire in them: white where it is hottest, and grooves with an edge
+  if(q[12]>0){ F s=q[13],w=noise(x*2.1f+7,y*2.1f,z*2.1f)*.5f,w2=noise(x*9,y*9,z*9)*.10f+noise(x*21,y*21+3,z*21)*.035f,ed; F X=x*s+w+w2,Y=y*s+w*1.3f-w2,Z=z*s-w+w2*.7f; cells(X,Y,Z,&ed); F pat=ss(-.55f,.75f,noise(x*1.9f+3,y*1.9f+1,z*1.9f)+(q[12]-.5f)*1.7f); F wd=(.012f+.085f*q[12]*pat)*(.75f+.6f*noise(x*5+1,y*5,z*5)); F k=ss(wd,wd*.2f,ed)*ss(.02f,.3f,pat),k2=ss(wd*3.4f+.02f,0,ed)*pat,k3=ss(wd*.55f,0,ed)*k;
+    if(k2>.02f&&k<.9f){ F g=.02f,E1,E2,E3; cells(X+g,Y,Z,&E1); cells(X,Y+g,Z,&E2); cells(X,Y,Z+g,&E3); F Gr[3]={(E1-ed)/g,(E2-ed)/g,(E3-ed)/g},d=dt(Gr,n),kk=.55f*k2*(1-k); for(int j=0;j<3;j++) n[j]-=kk*(Gr[j]-d*n[j]); norm(n); }
+    F hot=mx(q[6],mx(q[7],q[8])); for(int j=0;j<3;j++){ gl[j]+=q[6+j]*(k*2.3f+k2*.24f)+(hot*.85f+.15f)*k3*1.5f; col[j]*=1-.78f*k2; } ro=mx(ro,k2*.7f); }
+  F bn[3],ao=open_(x,y,z,ng,bn);
   // worn edges: bright metal where the surface turns sharply
-  F ao=0,s=1; for(int j=1;j<=4;j++){ F u=.015f+.055f*j*j*.5f; F v=near(x+n[0]*u,y+n[1]*u,z+n[2]*u,u<.1f); ao+=mx(u-v,0)*s; s*=.62f; } ao=1-cl(ao*2.7f,0,1);
-  if(q[15]>0){ F u=.022f; F v=near(x-n[0]*u,y-n[1]*u,z-n[2]*u,1); F ed=ss(-.021f,-.006f,v)*ss(.35f,.9f,ao); ed*=.5f+.5f*ss(-.3f,.5f,noise(x*11,y*11,z*11)); ed*=q[15]; for(int j=0;j<3;j++) col[j]+=(mx(col[j]*2.8f,.32f)-col[j])*ed*.7f; ro=mx(.18f,ro-ed*.25f); }
-  if(q[22]>0){ F g=ss(.75f,.1f,ao)*.7f+ss(.0f,.6f,noise(x*3+9,y*3,z*3))*.45f; g*=q[22]; for(int j=0;j<3;j++) col[j]*=1-.62f*g; ro=cl(ro+g*.3f,0,1); me*=1-.5f*g; }
-  F v[3]={-rx,-ry,-rz}; const F*L=C+7,*R1=C+19,*R2=C+40; F nl=dt(n,L),nv=mx(dt(n,v),0);
-  F sh=1; if(nl>-.2f){ F u=.03f; int steps=NI(C[31]); for(int j=0;j<steps;j++){ F w=near(x+L[0]*u+n[0]*.018f,y+L[1]*u+n[1]*.018f,z+L[2]*u+n[2]*.018f,u<.22f); sh=mn(sh,9*w/u); u+=cl(w,.03f,.22f); if(sh<.01f||u>2.8f) break; } sh=ss(0,1,cl(sh,0,1)); }
-  F so=q[14],w=so*.45f; F df=cl((nl+w)/(1+w),0,1)*(.05f+.95f*sh);
-  F f0=.04f+.0f, fr,sp; F S[3]={0,0,0}; F alb[3],sc[3]; for(int j=0;j<3;j++){ alb[j]=col[j]*(1-me); sc[j]=f0+(mx(col[j],.02f)-f0)*me; }
-  sp=spec(n,v,L,ro,1,&fr); F fk=powi(1-nv,5);
-  { F hv[3]={L[0]+v[0],L[1]+v[1],L[2]+v[2]}; norm(hv); F vh=powi(1-mx(dt(v,hv),0),5); for(int j=0;j<3;j++) S[j]+=C[10+j]*sp*sh*(sc[j]+(1-sc[j])*vh); }
-  F l1=mx(dt(n,R1),0),l2=mx(dt(n,R2),0); F g1=spec(n,v,R1,mx(ro,.22f),1,&fr),g2=spec(n,v,R2,mx(ro,.22f),1,&fr); F ra=.25f+.75f*ao;
-  F edge=powi(1-nv,3);
-  F rf[3]={rx+2*nv*n[0],ry+2*nv*n[1],rz+2*nv*n[2]}; F en[3]; around(rf,ro,en); F oc=ao; if(ro<.6f){ F u=.16f,g=near(x+rf[0]*u+n[0]*.02f,y+rf[1]*u+n[1]*.02f,z+rf[2]*u+n[2]*.02f,0); oc*=.25f+.75f*ss(0,.14f,g); }
-  F up=n[1]*.5f+.5f;
-  F E[3];
+  if(q[15]>0){ F u=.022f; F vv=near(x-ng[0]*u,y-ng[1]*u,z-ng[2]*u,1); F ed=ss(-.021f,-.007f,vv)*ss(.45f,.9f,ao); ed*=.35f+.65f*ss(-.25f,.35f,mi+m1*.6f); ed*=q[15]; for(int j=0;j<3;j++) col[j]+=(mx(col[j]*2.8f,.34f)-col[j])*ed*.75f; ro=mx(.16f,ro-ed*.28f); }
+  if(q[22]>0){ F g=ss(.82f,.25f,ao)*.75f+ss(.0f,.5f,lo+mi*.5f)*.45f; g*=q[22]; for(int j=0;j<3;j++) col[j]*=1-.62f*g; ro=cl(ro+g*.32f,0,1); me*=1-.5f*g; }
+  const F*L=C+7,*R1=C+19,*R2=C+40; F nl=dt(n,L),nv=mx(dt(n,v),.02f);
+  F sh=dt(ng,L)>-.2f||q[14]>0?soft(x,y,z,ng,L,5.f,NI(C[31]),2.8f,.13f):1,s1=soft(x,y,z,ng,R1,5,7,1.5f,.05f),s2=soft(x,y,z,ng,R2,5,7,1.5f,.05f);
+  F so=q[14],f0=.04f,fr; F alb[3],sc[3],aoc[3]; for(int j=0;j<3;j++){ alb[j]=col[j]*(1-me); sc[j]=f0+(mx(col[j],.02f)-f0)*me; F A=2.04f*alb[j]-.332f,B=-4.795f*alb[j]+.642f,D=2.755f*alb[j]+.690f; aoc[j]=mx(ao,((ao*A+B)*ao+D)*ao); } // light bounces about in a hollow and takes on its colour
+  F fk=powi(1-nv,5),l1=mx(dt(n,R1),0),l2=mx(dt(n,R2),0); F rs1=ro<.24f?.24f:ro; F sp=spec(n,v,L,ro,1,&fr),e1=spec(n,v,R1,rs1,1,&fr),e2=spec(n,v,R2,rs1,1,&fr);
+  F hv[3]={L[0]+v[0],L[1]+v[1],L[2]+v[2]}; norm(hv); F vh=powi(1-mx(dt(v,hv),0),5);
+  F rf[3]={rx+2*nv*n[0],ry+2*nv*n[1],rz+2*nv*n[2]},en[3],am[3]; around(rf,ro,en); { F m[3]={n[0]+bn[0],n[1]+bn[1],n[2]+bn[2]}; norm(m); ambient(m,am); }
+  F oc=cl(.5f+dt(rf,bn)*.9f,0,1); oc=ao*(1-ro*.6f)+ao*ro*.6f; { F u=.16f,g=near(x+rf[0]*u+ng[0]*.02f,y+rf[1]*u+ng[1]*.02f,z+rf[2]*u+ng[2]*.02f,0); oc*=ro<.6f?.22f+.78f*ss(0,.14f,g):1; oc*=.55f+.45f*cl(.6f+dt(rf,bn),0,1); }
+  // light that goes in and comes out somewhere else: how much stands in its way, for the key and for the lamps behind
+  F thru[3]={0,0,0}; if(q[23]>0||(so>0&&near(x-ng[0]*.13f,y-ng[1]*.13f,z-ng[2]*.13f,0)>-.115f)){ /* never through the thick of a body */ const F*Ls[3]={L,R1,R2}; const F*Lc[3]={C+10,C+22,C+43}; for(int i=0;i<3;i++){ F th=0; if(q[23]<=0){ static const F U[5]={.03f,.08f,.15f,.25f,.40f},DU[5]={.05f,.06f,.085f,.125f,.18f}; for(int k=0;k<5;k++){ F w=near(x-ng[0]*.02f+Ls[i][0]*U[k],y-ng[1]*.02f+Ls[i][1]*U[k],z-ng[2]*.02f+Ls[i][2]*U[k],1); if(w<0) th+=DU[k]; } if(th>.44f) continue; }
+      F nb=dt(n,Ls[i]),back=ss(.45f,-.55f,nb)*(.45f+.55f*powi(cl(-dt(v,Ls[i])*.5f+.6f,0,1),2)); if(q[23]>0){ F vein=ss(.0f,.55f,ab(noise(x*6.5f,y*6.5f,z*6.5f)+.35f*noise(x*15,y*15,z*15)))*.65f+.35f; back=mx(-nb,0)*vein*(.7f+.6f*(m1*.5f+.5f)); } if(back<=0) continue;
+      for(int j=0;j<3;j++){ F A=mx(col[j],.015f),sg=5+13*(1-sq(sq(A))),T=q[23]>0?q[23]*(.004f+A*10.f)*.80f:so*so*ex(-th*sg)*sq(A)*.80f; thru[j]+=Lc[i][j]*back*T; } } }
+  F mxa=mx(alb[0],mx(alb[1],alb[2]))+1e-3f;
+  // a film of water or slime over it: a second, smoother mirror
+  F wet=fn->wet*cl(.62f+lo*.9f+mi*.5f,0,1)*(1-.6f*q[22])*(q[23]>0?.5f:1),wf=0,ws=0,we[3]={0,0,0}; if(wet>.02f){ F m[3]={n[0]*.55f+ng[0]*.6f,n[1]*.55f+ng[1]*.6f,n[2]*.55f+ng[2]*.6f}; norm(m); F mv=mx(dt(m,v),.02f); wf=(.04f+.96f*powi(1-mv,5))*wet; ws=spec(m,v,L,.20f,1,&fr)*sh*.05f*wet; F r2[3]={rx+2*mv*m[0],ry+2*mv*m[1],rz+2*mv*m[2]}; around(r2,.16f,we); }
   for(int j=0;j<3;j++){
-    F li=C[10+j]*df+(C[16+j]*(1-up)+C[13+j]*up)*ao;
-    li+=(C[22+j]*l1+C[43+j]*l2)*ra*.9f*(q[23]>0?.35f:1);
-    F vv=alb[j]*li;
-    vv+=alb[j]*so*(C[22+j]*powi(mx(-dt(n,R1),0),1)*.0f+C[10+j]*ss(.5f,0,ab(nl))*.35f*sh);
-    vv+=S[j]+(C[22+j]*g1+C[43+j]*g2)*ra*(sc[j]+(1-sc[j])*.25f);
-    vv+=(C[22+j]*l1+C[43+j]*l2)*edge*ra*(.10f+.35f*me+.12f*(1-ro))*(q[23]>0?.3f:1);
-    vv+=en[j]*(sc[j]+(mx(1-ro,sc[j])-sc[j])*fk)*oc*C[49];
-    if(q[23]>0) vv+=q[23]*(C[22+j]*mx(-dt(n,R1),0)+C[43+j]*mx(-dt(n,R2),0)+C[10+j]*mx(-nl,0))*(.02f+col[j]*3.2f)*.6f;
-    E[j]=gl[j]; res[j]=vv;
-  }
+    F w=so*.42f*(.35f+.65f*alb[j]/mxa),df=cl((nl+w)/((1+w)*(1+w)),0,1)*(.04f+.96f*(sh+(1-sh)*w*.25f));
+    F li=C[10+j]*df+am[j]*aoc[j]; li+=(C[22+j]*l1*(.12f*ao+.88f*s1)+C[43+j]*l2*(.12f*ao+.88f*s2))*.95f*(q[23]>0?.35f:1);
+    F vv=alb[j]*li+thru[j]*(.35f+.65f*ao);
+    F SS=C[10+j]*sp*sh*(sc[j]+(1-sc[j])*vh)*(1-.65f*me*ss(.34f,.12f,ro)); // on polished metal the window in the sky does this
+    if(q[23]>0) SS*=.45f;
+    SS+=(C[22+j]*e1*s1+C[43+j]*e2*s2)*(sc[j]+(1-sc[j])*.22f)*.9f+(C[22+j]*l1*s1+C[43+j]*l2*s2)*powi(1-nv,3)*(.10f+.40f*me+.14f*(1-ro))*(q[23]>0?.3f:1);
+    SS+=en[j]*(sc[j]+(mx(1-ro,sc[j])-sc[j])*fk)*oc*C[49]*(q[23]>0?.35f:1);
+    vv=(vv+SS)*(1-wf)+C[10+j]*ws+we[j]*wf*oc*C[49];
+    res[j]=vv; }
+  { F B[3]={C[58]*C[33]-.80f*C[32],.60f,-C[58]*C[32]-.80f*C[33]}; norm(B); F nb=dt(n,B),g=1-mx(dt(n,v),0),s3=soft(x,y,z,ng,B,4,6,1.2f,.05f)*(.35f+.65f*ao); F e=ss(.38f,.92f,g)*ss(-.55f,.45f,nb)*s3,w_=ss(.62f,.97f,g)*ss(-.35f,.3f,nb)*s3; // a broad one that carries the colour of the skin, and a thin white one
+    for(int j=0;j<3;j++) res[j]+=C[55+j]*C[59]*(e*(alb[j]*1.5f+sc[j]*me*.9f+.012f)+w_*(.10f+.30f*(1-ro)+.25f*me)); }
   // fires near by: eyes, throats, cores
-  for(int k=0;k<nl_;k++){ const F*l=LT+k*8; F dx=l[0]-x,dy=l[1]-y,dz=l[2]-z,D=len3(dx,dy,dz)+1e-4f; if(D>l[6]) continue; F ld[3]={dx/D,dy/D,dz/D}; F f=1-D/l[6]; f=f*f*(.25f+.75f*ao); F nd=cl((dt(n,ld)+.25f)/1.25f,0,1); F z0,ks=spec(n,v,ld,mx(ro,.3f),1,&z0)*.6f;
-    for(int j=0;j<3;j++) res[j]+=l[3+j]*f*(nd*(alb[j]+.05f+me*sc[j]*.5f)+ks*(sc[j]+.1f)); }
-  F fade=C[53]>C[52]?ss(C[52],C[53],y):1; F fd=C[54]+(1-C[54])*fade; for(int j=0;j<3;j++){ res[j]*=fd; res[j]+=E[j]*2.2f; }
-  if(C[60]>0){ res[0]=.2f+.2f*hgt;res[1]=.5f*(n[0]*.5f+.5f);res[2]=.5f*(n[1]*.5f+.5f);E[0]=E[1]=E[2]=0; }
-  res[3]=t; res[4]=n[0]*.5f+n[1]*.9f+n[2]*.2f; for(int j=0;j<3;j++) res[5+j]=E[j];
+  for(int k=0;k<nl_;k++){ const F*l=LT+k*8; F dx=l[0]-x,dy=l[1]-y,dz=l[2]-z,D=len3(dx,dy,dz)+1e-4f; if(D>l[6]) continue; F ld[3]={dx/D,dy/D,dz/D}; F f=1-D/l[6]; f=f*f*(.25f+.75f*ao); F nd=cl((dt(n,ld)+.25f+so*.3f)/(1.25f+so*.3f),0,1); F z0,ks=spec(n,v,ld,mx(ro,.26f),1,&z0)*.6f; F kc=wet>.02f?spec(ng,v,ld,.24f,1,&z0)*.05f*wet:0;
+    for(int j=0;j<3;j++) res[j]+=l[3+j]*f*(nd*(alb[j]+.045f+me*sc[j]*.5f)+ks*(sc[j]+.06f)+kc); }
+  F fade=C[53]>C[52]?ss(C[52],C[53],y):1; F fd=C[54]+(1-C[54])*fade; for(int j=0;j<3;j++){ res[j]*=fd; res[j]+=gl[j]*2.2f; }
+  if(C[60]>0){ int dbg=NI(C[60]); F k=dbg==1?ao:dbg==2?ro:dbg==3?sh:dbg==4?wet:0; for(int j=0;j<3;j++) res[j]=dbg==5?(n[j]*.5f+.5f)*.6f:dbg==6?en[j]:dbg==7?thru[j]:k*.6f; gl[0]=gl[1]=gl[2]=0; }
+  res[3]=t; res[4]=n[0]*.5f+n[1]*.9f+n[2]*.2f; for(int j=0;j<3;j++) res[5+j]=gl[j];
   return 1;
 }
 static F tone(F v){ v*=C[25]; v=v*(2.51f*v+.03f)/(v*(2.43f*v+.59f)+.14f); return cl(v,0,1); }
 static F gam(F v){ F s1=sq(v),s2=sq(s1),s3=sq(s2); return cl(.585122381f*s1+.783140355f*s2-.368262736f*s3,0,1); }
 static void film(F*c){ // very bright light goes white
-  F m=mx(c[0],mx(c[1],c[2])),k=ss(1.2f,7.f,m)*.55f; for(int j=0;j<3;j++) c[j]+=(m-c[j])*k; for(int j=0;j<3;j++) c[j]=tone(c[j]); }
+  F m=mx(c[0],mx(c[1],c[2])),k=ss(1.2f,7.f,m)*.55f; F lu=.3f*c[0]+.59f*c[1]+.11f*c[2]; for(int j=0;j<3;j++) c[j]=tone(mx(lu+(c[j]-lu)*C[57+4],0)*(1-k)+(m*k+c[j]*0)); }
 static F bas[9],eye[3];
 static void rays(F u,F v,F*r){ for(int i=0;i<3;i++) r[i]=bas[6+i]+bas[i]*u+bas[3+i]*v; norm(r); }
 static int W,H;
@@ -358,10 +447,11 @@ static void blur(F*a,F*b,int w,int h,int r){ // three passes of a running mean, 
 EX(box) F* box(void){ static F b[4]; b[0]=b[2]=1e9f; b[1]=b[3]=-1; F asp=(F)H/W,r[3],T;
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){ tst=startOf(x,y); if(tst<0) continue; rays((x+.5f)/W*2-1,(1-(y+.5f)/H*2)*asp-C[36],r); if(trace(r[0],r[1],r[2],eye[0],eye[1],eye[2],&T)){ b[0]=mn(b[0],x);b[1]=mx(b[1],x);b[2]=mn(b[2],y);b[3]=mx(b[3],y); } }
   return b; }
+static void glowOver(void);
 EX(finish) uint8_t* finish(int y0,int y1,int all){
   static const F O[4][2]={{-.125f,-.375f},{.375f,-.125f},{.125f,.375f},{-.375f,.125f}}; F asp=(F)H/W; F r[3],c[8];
   static F row[4]; (void)row;
-  for(int y=y0;y<y1&&y<H;y++)for(int x=0;x<W;x++){ int p=y*W+x; int e=all;
+  for(int y=y0;y<y1&&y<H;y++)for(int x=0;x<W;x++){ int p=y*W+x; int e=all&1;
     if(!e&&x>0) e=differ(p,p-1); if(!e&&x<W-1) e=differ(p,p+1); if(!e&&y>0) e=differ(p,p-W); if(!e&&y<H-1) e=differ(p,p+W);
     F s[4]={0,0,0,0};
     if(e&&C[38]>0){ // the quick way: only the outline is looked at again, inside it the neighbours are mixed in
@@ -374,9 +464,12 @@ EX(finish) uint8_t* finish(int y0,int y1,int all){
     else { F*a=acc+p*4; for(int j=0;j<4;j++)s[j]=a[j]; }
     put:; uint8_t*o=out+p*4; for(int j=0;j<3;j++)o[j]=(uint8_t)(gam(s[j])*255+.5f); o[3]=(uint8_t)(s[3]*255+.5f);
   }
-  if(y1<H) return out;
-  // light that spills over: around eyes, cracks and fire, also past the outline
-  F B=C[50]; if(B<=0) return out;
+  if(y1>=H&&!(all&2)) glowOver();
+  return out;
+}
+// light that spills over: around eyes, cracks and fire, also past the outline
+static void glowOver(void){
+  F B=C[50]; if(B<=0) return;
   const int K=4; int w=(W+K-1)/K,h=(H+K-1)/K; for(int i=0;i<w*h*3;i++) bl0[i]=0;
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){ F*e=emi+(y*W+x)*3; F*d=bl0+((y/K)*w+x/K)*3; for(int j=0;j<3;j++) d[j]+=mn(e[j],3.f)/(K*K); }
   // a tight halo and a wide, faint one
@@ -387,6 +480,10 @@ EX(finish) uint8_t* finish(int y0,int y1,int all){
       if(m<.0008f) continue; F t=m/(1+m*1.1f); F sh=t<.12f?t*(2.6f-5.f*t):sq(t)*.70f; sh*=ss(.0008f,.012f,m); F k=sh/m; for(int j=0;j<3;j++) g[j]*=k*(1+.25f*(1-g[j]/m)*t); m=sh;
       uint8_t*o=out+(y*W+x)*4; F A=o[3]/255.f; // light is added; where there is nothing behind, it carries its own cover
       F ga=cl(m*1.02f,0,1); F oa=A+ga*(1-A); if(oa<=0) continue; for(int j=0;j<3;j++){ F base=o[j]/255.f*A; F v=(base+g[j]*(1-base*.75f))/oa; o[j]=(uint8_t)(cl(v,0,1)*255+.5f); } o[3]=(uint8_t)(oa*255+.5f); } }
-  return out;
 }
+// the picture at half its size, four points to a pixel, with the finest contrast brought back a little (only used when baking)
+EX(halve) uint8_t* halve(int sharp){ int w=W/2,h=H/2; F*t=acc; for(int y=0;y<h;y++)for(int x=0;x<w;x++){ F s[4]={0,0,0,0}; for(int k=0;k<4;k++){ const uint8_t*o=out+((y*2+(k>>1))*W+x*2+(k&1))*4; F al=o[3]/255.f; for(int j=0;j<3;j++){ F v=o[j]/255.f; s[j]+=v*v*al; } s[3]+=al; } F*d=t+(y*w+x)*4; for(int j=0;j<3;j++) d[j]=s[3]>0?sq(s[j]/s[3]):0; d[3]=s[3]*.25f; }
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++){ const F*d=t+(y*w+x)*4; uint8_t*o=out+(y*w+x)*4; F c[3]={d[0],d[1],d[2]}; if(sharp>0&&x>0&&y>0&&x<w-1&&y<h-1){ F m[3]={0,0,0},k=0; static const int Q[4][2]={{1,0},{-1,0},{0,1},{0,-1}}; for(int i=0;i<4;i++){ const F*e=d+(Q[i][1]*w+Q[i][0])*4; for(int j=0;j<3;j++) m[j]+=e[j]*e[3]; k+=e[3]; } if(k>3.9f) for(int j=0;j<3;j++){ F q=(d[j]-m[j]/k)*sharp*.01f; c[j]=cl(c[j]+cl(q,-.09f,.09f),0,1); } }
+    for(int j=0;j<3;j++) o[j]=(uint8_t)(c[j]*255+.5f); o[3]=(uint8_t)(cl(d[3],0,1)*255+.5f); }
+  return out; }
 EX(probe) F probe(F x,F y,F z){return map(x,y,z);}
