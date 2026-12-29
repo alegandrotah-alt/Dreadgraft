@@ -9,6 +9,8 @@
 .wpic{position:relative;width:100%;aspect-ratio:1/2;background:radial-gradient(circle at 50% 40%,var(--d),#07060b 78%);overflow:hidden}
 .wpic>img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .28s}.wpic>img.in{opacity:1}
 /* where two regions meet it gets dark */
+.wm{position:absolute;inset:0;overflow:hidden;pointer-events:none}.wm img{position:absolute;left:0;top:0;height:100%;width:420%;will-change:transform;opacity:.66;animation:wsky 150s linear calc(var(--n)*-37s) infinite}.wm img+img{width:640%;opacity:var(--f);animation:wsky 260s linear calc(var(--n)*-61s) infinite reverse}
+@keyframes wsky{to{transform:translateX(-50%)}}
 .wpic::before,.wpic::after{content:'';position:absolute;left:0;right:0;height:18%;z-index:1;pointer-events:none}.wpic::before{top:0;height:9%;background:linear-gradient(#07060b,rgba(7,6,11,0))}.wpic::after{bottom:0;height:11%;background:linear-gradient(rgba(7,6,11,0),#07060b)}
 .wgate{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin-top:calc(-14px*var(--u));padding:0 14px calc(16px*var(--u));text-align:center}
 .wgate h2{font-size:calc(27px*var(--u));color:#fff;text-shadow:0 0 18px var(--a),0 1px 3px #000}.wgate span{display:flex;align-items:center;gap:6px;font:600 14px/1 Petch;color:var(--ink2)}.wgate p{font-size:14.5px;line-height:1.3;color:#d4cce4;max-width:300px}

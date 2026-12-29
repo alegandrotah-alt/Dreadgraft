@@ -1,5 +1,5 @@
 - Every arena has a light of its own: shadows fall away from the black sun, wet floors mirror whoever stands on them, and what burns lights up the stones around it.
-- Weather: rain, embers, ash, spores, snow, fog, and light that streams past the towers.
+- Weather: rain, embers, ash, spores, snow and fog, light that streams past the towers, and clouds over the road.
 - All creatures, rivals, relics and arenas are forged again: wet scales, cracked rock, worn iron, wings you can see the light through.
 - A third of the rivals were cut off at the side of their picture. They're whole now.
 - Charges blur, blows light up the floor, and dust stays behind.

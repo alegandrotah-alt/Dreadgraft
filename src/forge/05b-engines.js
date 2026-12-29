@@ -5,9 +5,10 @@ T_('b_moss',VB,sign_('#86e01e',(S,h)=>{S.sweep([[0,.46,.2],[.02,.9,.24],[0,1.50,
 T_('b_ember',VB,sign_('#ff5a1f',(S,h,M)=>{S.leaf([.02,.44,.18],1.16,.34,.09,h,{bend:.0});S.leaf([-.26,.56,.18],.62,.17,.08,h,{rot:[0,0,20]});S.leaf([.30,.54,.18],.74,.17,.08,h,{rot:[0,0,-16]});S.leaf([.02,.46,.26],.56,.17,.05,S.mat('#15131a',{r:.4}))}));
 T_('b_tide',VB,sign_('#1fb6ff',(S,h)=>{S.cone([0,.40,.2],[0,1.02,.2],.055,.055,h);S.blade([0,.96,.2],[0,1,0],.62,.11,.06,h,{face:[0,0,1]});both(s=>{S.sweep([[0,.86,.2],[s*.34,.90,.2],[s*.38,1.20,.2]],[.055,.05],h);S.blade([s*.38,1.12,.2],[s*.10,1,0],.40,.10,.06,h,{face:[0,0,1]})})}));
 T_('b_volt',VB,sign_('#ffc61a',(S,h)=>{S.bolt([-.17,.56,.2],.86,.11,h,{rot:[0,0,0]})}));
-T_('b_gloom',VB,sign_('#a04bff',(S,h,M)=>{S.hook([.10,1,.2],.56,.48,.26,.07,h,{rot:[0,0,200]});S.ell([.13,1.0,.22],[.13,.17,.07],h)}));
+// the dead sun of this world: a rim, thick on one side, with one spark left. (It was a crescent with a dot, and the shield below had a cross on it: too close to signs of real faiths)
+T_('b_gloom',VB,sign_('#a04bff',(S,h,M)=>{S.hook([0,1,.2],.53,.385,.105,.07,h,{rot:[0,0,218]});S.ell([.335,1.345,.24],[.125,.125,.08],h)}));
 T_('b_sugar',VB,sign_('#ff2e63',(S,h,M)=>{for(let i=0;i<5;i++){const u=(i-2)/2;S.blade([u*.44,1.10-.10*Math.abs(u),.2],[u*.1,1,0],.42-.08*Math.abs(u),.085,.06,h,{face:[0,0,1]});S.blade([u*.40+.04,.92+.10*Math.abs(u),.2],[u*.1,-1,0],.40-.08*Math.abs(u),.085,.06,h,{face:[0,0,1]})}}));
-T_('b_stone',VB,sign_('#c4dcff',(S,h,M)=>{S.sheet([0,1.02,.18],[[-.40,.42],[.40,.42],[.40,-.06],[0,-.56],[-.40,-.06]],.05,h);S.sheet([0,1.02,.22],[[-.40,.42],[.40,.42],[.40,-.06],[0,-.56],[-.40,-.06]],.05,S.mat('#15131a',{r:.4}),{sc:.72});S.block([0,1.02,.26],[.055,.36,.03],.015,h);S.block([0,1.14,.26],[.24,.055,.03],.015,h)}));
+T_('b_stone',VB,sign_('#c4dcff',(S,h,M)=>{const P=[[-.42,.44],[.42,.44],[.42,-.08],[0,-.58],[-.42,-.08]];S.sheet([0,1.02,.18],P,.05,h);S.sheet([0,1.02,.22],P,.05,S.mat('#15131a',{r:.4}),{sc:.75});for(const y of[1.185,.955])both(s=>S.block([s*.105,y-.045,.26],[.148,.050,.03],.012,h,{rot:[0,0,-s*33]}))}));
 // ---- engines, on a plinth
 const VE={yaw:26,pitch:14,fade:[0,0,1]};
 const plinth=(S,M,g,w=.92)=>{const h=S.mat(g,{e:1.3,g});S.block([0,.06,0],[w,.07,w*.86],.05,M.black);S.block([0,.17,0],[w*.86,.06,w*.72],.04,M.stone);S.seam(()=>S.block([0,.19,0],[w*.90,.004,w*.76],0,h),.014,.014,h);both(s=>both(t=>S.gem([s*w*.88,.12,t*w*.74],.07,.03,.20,M.iron)));return h};

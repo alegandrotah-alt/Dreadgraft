@@ -11,10 +11,10 @@ T_('x_maw',{yaw:0,pitch:31,floor:-9,fade:[0,0,1]},(S,o,M)=>{const g='#ff2a3c',st
 // the door of a vault: a wheel of iron in a wall that was there before the city
 T_('x_vault',{yaw:13,pitch:4},(S,o,M)=>{const g='#ffb43a',st=S.mat('#211f29',{r:.72,bump:[1,1.0,3.4],dirt:.6}),ir=S.mat('#2a2d35',{r:.34,m:1,bump:[4,.45,4],worn:1,dirt:.5}),ir2=S.mat('#4a4f5b',{r:.28,m:1,bump:[4,.4,5],worn:1,dirt:.5}),br=S.mat('#7d5a26',{r:.30,m:1,bump:[4,.3,5],worn:.9,dirt:.6}),hot=S.mat('#ffd9a0',{e:1.5,g});
   for(let i=0;i<16;i++){const a=i/16*6.283;S.block([Math.sin(a)*1.13,1.22+Math.cos(a)*1.13,-.10],[.225,.16,.24],.05,st,{rot:[0,0,-a/D2R]})}both(s=>{S.block([s*1.16,.20,-.10],[.30,.24,.28],.05,st);S.block([s*1.02,.05,.10],[.40,.07,.34],.03,st)});
-  const D=(z,fn)=>S.in([0,1.22,z],0,1,fn);D(.02,()=>{S.cyl([0,0,0],.93,.13,.05,ir,{rot:RX90});S.ring([0,0,.12],.86,.055,ir2);S.seam(()=>S.cyl([0,0,.12],.72,.09,0,hot,{rot:RX90}),.022,.022,hot);S.cyl([0,0,.13],.40,.05,.03,ir2,{rot:RX90});
-   round(8,(x,z,a,i)=>{S.block([x*.57,z*.57,.15],[.085,.15,.045],.025,i%2?ir2:br,{rot:[0,0,-a]});S.cyl([x*.86,z*.86,.17],.055,.03,.012,br,{rot:RX90})});
-   // the wheel, and the hole the light comes out of
-   round(5,(x,z)=>{S.cone([x*.10,z*.10,.24],[x*.52,z*.52,.27],.042,.032,br);S.ell([x*.60,z*.60,.27],.062,br)});S.ring([0,0,.26],.46,.036,br);S.cyl([0,0,.25],.15,.05,.03,ir2,{rot:RX90});S.ell([0,.02,.30],[.050,.050,.05],hot);S.box([0,-.055,.30],[.018,.055,.03],.005,hot)});
+  /* the wall goes on behind the door: seen aslant there was a gap beside it */S.cyl([0,1.22,-.22],1.12,.05,.02,S.mat('#0c0a10',{r:.8}),{rot:RX90});const D=(z,fn)=>S.in([0,1.22,z],0,1,fn);D(.02,()=>{S.cyl([0,0,0],.93,.13,.05,ir,{rot:RX90});S.ring([0,0,.12],.86,.055,ir2);S.seam(()=>S.cyl([0,0,.12],.72,.09,0,hot,{rot:RX90}),.022,.022,hot);S.cyl([0,0,.13],.40,.05,.03,ir2,{rot:RX90});
+   round(9,(x,z,a,i)=>{S.block([x*.57,z*.57,.15],[.085,.15,.045],.025,i%3?ir2:br,{rot:[0,0,-a]});S.cyl([x*.86,z*.86,.17],.055,.03,.012,br,{rot:RX90})});
+   // the wheel, and the hole the light comes out of. Seven handles: with five it was a star in a circle from afar
+   round(7,(x,z)=>{S.cone([x*.10,z*.10,.24],[x*.52,z*.52,.27],.040,.030,br);S.ell([x*.60,z*.60,.27],.062,br)});S.ring([0,0,.26],.46,.036,br);S.cyl([0,0,.25],.15,.05,.03,ir2,{rot:RX90});S.ell([0,.02,.30],[.050,.050,.05],hot);S.box([0,-.055,.30],[.018,.055,.03],.005,hot)});
   S.lamp([0,1.22,.75],g,1.5,1.0);S.lamp([0,.9,1.2],g,.9,1.4)});
 // the lock: a core shut in on every side, with one keyhole
 T_('x_lock',{yaw:20,pitch:10},(S,o,M)=>{const g='#ffb43a',ir=S.mat('#2c3038',{r:.30,m:1,bump:[4,.45,5],worn:1,dirt:.5}),ir2=S.mat('#565c69',{r:.26,m:1,bump:[4,.4,6],worn:1,dirt:.5}),br=S.mat('#8a6228',{r:.28,m:1,bump:[4,.3,6],worn:.9,dirt:.6}),hot=S.mat('#ffdba0',{e:1.8,g});
