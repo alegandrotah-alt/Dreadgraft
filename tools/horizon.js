@@ -1,0 +1,6 @@
+// Bakes what stands on the horizon of the arenas (src/forge/06b-horizon.js) for tools/arenas.py:  node tools/horizon.js [height in points] [name,...]
+// Two files each in /tmp/horizon: <name>.png with its cover, <name>_g.png: which way every spot faces (red across, green up), how much of it burns (blue), and <name>.json: where its foot is
+const fs=require('fs'),K=require('./forge.js'),st=K.native(K.studio(400*400)),N=+(process.argv[2]||1100),only=(process.argv[3]||'').split(',').filter(Boolean),out='/tmp/horizon';fs.mkdirSync(out,{recursive:true});
+for(const k of Object.keys(K.THING).filter(k=>k.startsWith('h_')&&(!only.length||only.includes(k.slice(2))))){const t=Date.now(),f=K.thing(k),v=st.fit([f.S],f.view,{pad:.04,wide:2.6}),n=Math.round(N/4)*2,px=st.fine(f.S,{...v,relief:n},N,N),a=K.sheet(N,N),g=K.sheet(n,n);a.put(px,N,N,0,0);a.b.set(Buffer.from(px.buffer,px.byteOffset,px.length));
+  const q=px.g,m=n/2;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(y*n+x)*4,h=2*n*n+(y>>1)*n+(x>>1);g.b[i]=q[y*n+x];g.b[i+1]=q[n*n+y*n+x];g.b[i+2]=q[h+m*n];g.b[i+3]=255}
+  a.save(`${out}/${k.slice(2)}.png`);g.save(`${out}/${k.slice(2)}_g.png`);fs.writeFileSync(`${out}/${k.slice(2)}.json`,JSON.stringify({gx:v.gx,gy:v.gy,u:v.u,n:N}));console.log(k,((Date.now()-t)/1000).toFixed(1)+' s')}

@@ -11,10 +11,10 @@
 #define TL
 #endif
 typedef float F;
-#define MAXP 420
+#define MAXP 640
 #define PS 28
 #define MAXM 96
-#define MS 24
+#define MS 28
 #define GC 7
 #define GF 4
 #define G (GC*GF)
@@ -27,6 +27,9 @@ static F cellD[G*G*G];
 static F bx0,by0,bz0,bx1,by1,bz1,cs[3],gi[3],cr;
 static F NT[32*32*32];
 static F *acc,*emi,*aux; static uint8_t *out; static int cap;
+// the second picture, for the light on the table, 9 bytes a point: which way it faces (across, up), how smooth it is, how near, how much it glows by itself, how much light comes through it, and its bare colour
+#define GB 9
+static uint8_t *gb,*gq; static TL F GO[GB]; static F RT[3],UP[3],FW[3];
 static F *bl0,*bl1,*bl2;
 static uint32_t rs=1;
 static F *zb;
@@ -63,7 +66,7 @@ EX(prof) F* prof(void){return PR;}
 EX(lamps) F* lamps(void){return LT;}
 EX(init) void init(int maxPixels){
   cap=maxPixels; acc=grab(maxPixels*16); out=grab(maxPixels*4); aux=grab(maxPixels*8); emi=grab(maxPixels*12);
-  bl0=grab(maxPixels/4*12+4096); bl1=grab(maxPixels/4*12+4096); bl2=grab(maxPixels/4*12+4096); zb=grab(maxPixels*4/3+8192);
+  bl0=grab(maxPixels/4*12+4096); bl1=grab(maxPixels/4*12+4096); bl2=grab(maxPixels/4*12+4096); zb=grab(maxPixels*4/3+8192); gb=grab(maxPixels*GB); gq=grab(maxPixels);
   rs=77; for(int i=0;i<32*32*32;i++) NT[i]=rnd()*2-1;
   finer(); firmament();
 }
@@ -237,8 +240,9 @@ static void build(void){
       cellD[c]=d; l[0]=d>cr*1.15f+.09f?0:k<0?0xffff:k; } }
 }
 // what a material is made of. 0-2 colour, 3 roughness, 4 metal, 5 glow, 6-8 colour of the glow, 9 kind of grain, 10 its strength, 11 its size,
-// 12 cracks (0-1), 13 their size, 14 how deep light sinks in, 15 worn edges, 16-18 graft colour, 19 its share, 20 seed, 21 size, 22 dirt, 23 light from behind
-#define NM 24
+// 12 cracks (0-1), 13 their size, 14 how deep light sinks in, 15 worn edges, 16-18 graft colour, 19 its share, 20 seed, 21 size, 22 dirt, 23 light from behind,
+// 24 oil sheen (a film so thin that it splits light into colours), 25 clear coat, 26 brushed (highlights drawn out across the strokes)
+#define NM 28
 static void matcol(int m,F*o){ const F*q=M+m*MS; for(int i=0;i<NM;i++)o[i]=q[i]; }
 static void mapc(F x,F y,F z,F*o){
   F d=1e3f,t[NM]; for(int i=0;i<NM;i++)o[i]=0;
@@ -263,6 +267,8 @@ static F grain(int kind,F s,F x,F y,F z){ // the height of a surface's own struc
     case 5:{ F a=noise(x*s*2.4f,y*s*.55f,z*s*2.4f),b=noise(x*s*6.3f,y*s*1.9f,z*s*6.3f); return (1-2.2f*ab(a))*.55f+b*.4f; } // bone, horn
     case 6:{ F w=noise(x*2,y*1.1f,z*2)*.8f; F a=noise(x*s*1.5f+w*2,y*s*.22f,z*s*1.5f-w*2),b=noise(x*s*3.7f-w*3,y*s*.5f+w,z*s*3.7f+w*3); return (1-2.4f*ab(a))*.85f+(1-2*ab(b))*.30f+noise(x*s*17,y*s*17,z*s*17)*.05f; } // cloth in folds
     case 7:{ F a=noise(x*s*1.4f,y*s*1.4f,z*s*1.4f),b=noise(x*s*4,y*s*4,z*s*4); return ab(a)*-1.3f+.45f+b*.22f; } // chitin
+    case 8:{ F v=y*s*3.1f,r=fl(v),u=(x+z)*s*1.45f+.5f*(((int)r)&1)+.13f*noise(r*3.3f,1.7f,0),i=fl(u); F fu=u-i,fv=v-r; uint32_t h=((uint32_t)(int)i*374761393u)^((uint32_t)(int)r*668265263u); h=(h^(h>>13))*1274126177u;h^=h>>16; // laid stones, for walls
+      F e=mn(mn(fu,1-fu)/1.45f,mn(fv,1-fv)/3.1f); return ss(0,.040f,e)*1.0f-.62f+((h&255)/255.f-.5f)*.55f+noise(x*s*5,y*s*5,z*s*5)*.22f; }
   }
   return 0;
 }
@@ -274,6 +280,10 @@ static F spec(const F*n,const F*v,const F*l,F rough,F f0,F*fres){
   F h[3]={l[0]+v[0],l[1]+v[1],l[2]+v[2]}; norm(h); F nl=mx(dt(n,l),0),nv=mx(dt(n,v),.05f),nh=mx(dt(n,h),0),vh=mx(dt(v,h),0);
   F a=rough*rough,a2=a*a+1e-4f,D=nh*nh*(a2-1)+1; D=a2/(3.14159f*D*D); F k=(rough+1)*(rough+1)*.125f; F g=1/((nl*(1-k)+k)*(nv*(1-k)+k)*4);
   *fres=f0+(1-f0)*powi(1-vh,5); return mn(D*g*nl,8); }
+// the same on brushed metal: the highlight is drawn out along T, across the strokes
+static F specT(const F*n,const F*v,const F*l,F rough,const F*T,F k,F*fres){
+  F h[3]={l[0]+v[0],l[1]+v[1],l[2]+v[2]}; norm(h); F vh=mx(dt(v,h),0),a=dt(h,T)*k; for(int j=0;j<3;j++) h[j]-=T[j]*a; norm(h); F nl=mx(dt(n,l),0),nv=mx(dt(n,v),.05f),nh=mx(dt(n,h),0);
+  F r=rough*rough,a2=r*r+1e-4f,D=nh*nh*(a2-1)+1; D=a2/(3.14159f*D*D); F q=(rough+1)*(rough+1)*.125f; F g=1/((nl*(1-q)+q)*(nv*(1-q)+q)*4); *fres=1; (void)vh; return mn(D*g*nl,8)*(1-.45f*k); }
 // ---- the sky the figures stand under: a picture with far more range than a screen has, made once, sharp for polished surfaces and ever softer for rough ones.
 // Five lights are kept apart, so that every view can give them its own colours: 0 the key panel, 1 and 2 the tall lamps, 3 the horizon and the clouds, 4 the burning ring of the dead sun.
 // It turns with the camera. Laid out as an octahedron: +y in the middle, straight down in the corners
@@ -322,15 +332,16 @@ static int trace(F rx,F ry,F rz,F ox,F oy,F oz,F*T){
 }
 // what is small on a surface, by its kind: how often, how stretched along the body and how deep, twice; how much the polish changes; how wet it is
 typedef struct{F f1,s1,a1,f2,s2,a2,rv,wet;}Fine;
-static const Fine FN_[8]={
+static const Fine FN_[9]={
  {13,1,.030f, 40,1,.0f,  .10f,0},      // 0 poured: glass, paint
  {17,1,.13f,  35,1,.15f, .18f,0},      // 1 char, broken rock
  {15,1,.05f,  35,1,.07f, .12f,.70f},   // 2 scales
  {22,.16f,.20f,44,.24f,.11f,.16f,.80f},// 3 muscle
  {7,1,.020f,  44,.05f,.040f,.20f,0},   // 4 metal: smudges, and scratches along it
  {19,.13f,.15f,40,.6f,.09f,.14f,.12f}, // 5 bone
- {34,.5f,.12f,46,2.f,.11f,.05f,0},     // 6 cloth
- {17,1,.05f,  37,1,.07f, .10f,.55f}};  // 7 chitin
+ {25,.30f,.085f,84,1.f,.030f,.06f,0},  // 6 cloth: folds, and a weave so fine that you only see it close up
+ {17,1,.05f,  37,1,.07f, .10f,.55f},   // 7 chitin
+ {15,1,.10f,  44,1,.10f, .14f,.10f}};  // 8 walls
 // shadow of a lamp that has a size: the nearer the thing that throws it, the sharper its edge
 static F soft(F x,F y,F z,const F*n,const F*L,F k,int steps,F far,F fine){ F u=.045f,sh=1,ph=1e9f,gz=dt(n,L); if(gz>0) k=mx(k,gz<.07f?k+(17.f-k)*gz/.07f:1.2f/gz); /* a flat surface throws no shadow on itself, however low the lamp */ for(int j=0;j<steps;j++){ F w=near(x+L[0]*u+n[0]*.022f,y+L[1]*u+n[1]*.022f,z+L[2]*u+n[2]*.022f,u<fine); if(w<-.012f) return 0; w=mx(w,1e-4f); F q=w*w/(2*ph); if(q<w*.9f) sh=mn(sh,k*sq(w*w-q*q)/mx(u-q,1e-3f)); else sh=mn(sh,k*w/u); /* a distance that has doubled says nothing about what lies between */ ph=w; u+=cl(w,.03f,.22f); if(sh<.01f||u>far) break; } sh=cl(sh,0,1); return sh*sh*(3-2*sh); }
 // how open a point is, looked at with six cones, and which way it is most open
@@ -344,7 +355,7 @@ static int shade(F rx,F ry,F rz,F ox,F oy,F oz,F*res){
   F a=map(x+h,y-h,z-h),b=map(x-h,y-h,z+h),c=map(x-h,y+h,z-h),e=map(x+h,y+h,z+h);
   F n[3]={a-b-c+e,-a-b+c+e,-a+b-c+e}; norm(n); F ng[3]={n[0],n[1],n[2]};
   F q[NM]; mapc(x,y,z,q); const F lite=C[38]>0?.55f:1;
-  F ro=q[3],me=q[4]; F col[3]={q[0],q[1],q[2]},gl[3]={q[6]*q[5],q[7]*q[5],q[8]*q[5]}; int kind=NI(q[9]); if(kind<0||kind>7||q[10]<=0) kind=0; if(q[23]>0&&kind>0) kind=7; /* the skin of a wing has veins and no fibres */ const Fine*fn=FN_+kind;
+  F ro=q[3],me=q[4]; F col[3]={q[0],q[1],q[2]},gl[3]={q[6]*q[5],q[7]*q[5],q[8]*q[5]}; int kind=NI(q[9]); if(kind<0||kind>8||q[10]<=0) kind=0; if(q[23]>0&&kind>0) kind=7; /* the skin of a wing has veins and no fibres */ const Fine*fn=FN_+kind;
   F v[3]={-rx,-ry,-rz};
   // a second body growing into the first: patches with a burning seam, and a scar along it
   if(q[19]>0){ F s=q[20],th=(1-2*q[19])*.62f,g=.006f; 
@@ -373,9 +384,15 @@ static int shade(F rx,F ry,F rz,F ox,F oy,F oz,F*res){
   const F*L=C+7,*R1=C+19,*R2=C+40; F nl=dt(n,L),nv=mx(dt(n,v),.02f);
   F sh=dt(ng,L)>-.2f||q[14]>0?soft(x,y,z,ng,L,5.f,NI(C[31]),2.8f,.13f):1,s1=soft(x,y,z,ng,R1,5,7,1.5f,.05f),s2=soft(x,y,z,ng,R2,5,7,1.5f,.05f);
   F so=q[14],f0=.04f,fr; F alb[3],sc[3],aoc[3]; for(int j=0;j<3;j++){ alb[j]=col[j]*(1-me); sc[j]=f0+(mx(col[j],.02f)-f0)*me; F A=2.04f*alb[j]-.332f,B=-4.795f*alb[j]+.642f,D=2.755f*alb[j]+.690f; aoc[j]=mx(ao,((ao*A+B)*ao+D)*ao); } // light bounces about in a hollow and takes on its colour
+  // a film thinner than light is long: which colours it swallows depends on how thick it is there and from where you look
+  if(q[24]>0){ F th=1.05f+.62f*lo+.34f*mi+.10f*m1,ct=sq(1-(1-nv*nv)*.56f),ph=6.2832f*th*ct*1.30f,fi=q[24]*(1-.7f*q[22]*ss(.5f,1.f,1-ao)); F fc[3]={.5f+.5f*__builtin_cosf(ph),.5f+.5f*__builtin_cosf(ph*1.17f+.35f),.5f+.5f*__builtin_cosf(ph*1.40f+.75f)};
+    for(int j=0;j<3;j++){ F m=me>.4f?sc[j]*(.35f+1.35f*fc[j]):.05f+.42f*fc[j]*fc[j]; sc[j]+=(m-sc[j])*fi*(.45f+.55f*(1-nv)); alb[j]*=1+(fc[j]*1.5f-.70f)*fi*.55f; } ro=mx(.10f,ro-.16f*fi); }
   F fk=powi(1-nv,5),l1=mx(dt(n,R1),0),l2=mx(dt(n,R2),0); F rs1=ro<.24f?.24f:ro; F sp=spec(n,v,L,ro,1,&fr),e1=spec(n,v,R1,rs1,1,&fr),e2=spec(n,v,R2,rs1,1,&fr);
+  F br=q[26]*(me>.3f?1:.4f),BT[3]={n[2],0,-n[0]}; if(br>0){ F l=len2(BT[0],BT[2]); if(l<.12f) br=0; else { BT[0]/=l; BT[2]/=l; br*=ss(.12f,.4f,l); F z; sp+=(specT(n,v,L,mx(ro*.8f,.16f),BT,.80f*br,&z)-sp)*br*.8f; e1+=(specT(n,v,R1,mx(rs1*.8f,.2f),BT,.80f*br,&z)-e1)*br*.8f; e2+=(specT(n,v,R2,mx(rs1*.8f,.2f),BT,.80f*br,&z)-e2)*br*.8f; } }
   F hv[3]={L[0]+v[0],L[1]+v[1],L[2]+v[2]}; norm(hv); F vh=powi(1-mx(dt(v,hv),0),5);
-  F rf[3]={rx+2*nv*n[0],ry+2*nv*n[1],rz+2*nv*n[2]},en[3],am[3]; around(rf,ro,en); { F m[3]={n[0]+bn[0],n[1]+bn[1],n[2]+bn[2]}; norm(m); ambient(m,am); }
+  F rf[3]={rx+2*nv*n[0],ry+2*nv*n[1],rz+2*nv*n[2]},en[3],am[3]; around(rf,ro,en);
+  if(br>0){ static const F KW[4]={.22f,.13f,.22f,.13f},KD[4]={-.13f,-.28f,.13f,.28f}; int N=lite==1?4:2; F ws=.30f,z[3]; for(int j=0;j<3;j++) en[j]*=.30f; for(int i=0;i<4;i+=N==4?1:2){ F m[3]={n[0]+BT[0]*KD[i]*br,n[1],n[2]+BT[2]*KD[i]*br}; norm(m); F mv=mx(dt(m,v),.02f); F r2[3]={rx+2*mv*m[0],ry+2*mv*m[1],rz+2*mv*m[2]}; around(r2,ro*.8f,z); ws+=KW[i]; for(int j=0;j<3;j++) en[j]+=z[j]*KW[i]; } for(int j=0;j<3;j++) en[j]/=ws; }
+  { F m[3]={n[0]+bn[0],n[1]+bn[1],n[2]+bn[2]}; norm(m); ambient(m,am); }
   F oc=cl(.5f+dt(rf,bn)*.9f,0,1); oc=ao*(1-ro*.6f)+ao*ro*.6f; { F u=.16f,g=near(x+rf[0]*u+ng[0]*.02f,y+rf[1]*u+ng[1]*.02f,z+rf[2]*u+ng[2]*.02f,ro<.42f); oc*=ro<.6f?.22f+.78f*ss(0,.14f,g):1; oc*=.55f+.45f*cl(.6f+dt(rf,bn),0,1); }
   // light that goes in and comes out somewhere else: how much stands in its way, for the key and for the lamps behind
   F thru[3]={0,0,0}; if(q[23]>0||(so>0&&near(x-ng[0]*.13f,y-ng[1]*.13f,z-ng[2]*.13f,0)>-.115f)){ /* never through the thick of a body */ const F*Ls[3]={L,R1,R2}; const F*Lc[3]={C+10,C+22,C+43}; for(int i=0;i<3;i++){ F th=0; if(q[23]<=0){ static const F U[5]={.03f,.08f,.15f,.25f,.40f},DU[5]={.05f,.06f,.085f,.125f,.18f}; for(int k=0;k<5;k++){ F w=near(x-ng[0]*.02f+Ls[i][0]*U[k],y-ng[1]*.02f+Ls[i][1]*U[k],z-ng[2]*.02f+Ls[i][2]*U[k],1); if(w<0) th+=DU[k]; } if(th>.44f) continue; }
@@ -383,7 +400,7 @@ static int shade(F rx,F ry,F rz,F ox,F oy,F oz,F*res){
       for(int j=0;j<3;j++){ F A=mx(col[j],.015f),sg=5+13*(1-sq(sq(A))),T=q[23]>0?q[23]*(.004f+A*10.f)*.80f:so*so*ex(-th*sg)*sq(A)*.80f; thru[j]+=Lc[i][j]*back*T; } } }
   F mxa=mx(alb[0],mx(alb[1],alb[2]))+1e-3f;
   // a film of water or slime over it: a second, smoother mirror
-  F wet=fn->wet*cl(.62f+lo*.9f+mi*.5f,0,1)*(1-.6f*q[22])*(q[23]>0?.5f:1),wf=0,ws=0,we[3]={0,0,0}; if(wet>.02f){ F m[3]={n[0]*.55f+ng[0]*.6f,n[1]*.55f+ng[1]*.6f,n[2]*.55f+ng[2]*.6f}; norm(m); F mv=mx(dt(m,v),.02f); wf=(.04f+.96f*powi(1-mv,5))*wet; ws=spec(m,v,L,.20f,1,&fr)*sh*.05f*wet; F r2[3]={rx+2*mv*m[0],ry+2*mv*m[1],rz+2*mv*m[2]}; around(r2,.16f,we); }
+  F wet=fn->wet*cl(.62f+lo*.9f+mi*.5f,0,1)*(1-.6f*q[22])*(q[23]>0?.5f:1),wf=0,ws=0,we[3]={0,0,0},wr=.16f; if(q[25]>0){ wet=mx(wet,q[25]*(1-.6f*q[22]*ss(.35f,.9f,1-ao))); wr=.16f-.09f*q[25]; } if(wet>.02f){ F m[3]={n[0]*.55f+ng[0]*.6f,n[1]*.55f+ng[1]*.6f,n[2]*.55f+ng[2]*.6f}; norm(m); F mv=mx(dt(m,v),.02f); wf=(.04f+.96f*powi(1-mv,5))*wet; ws=spec(m,v,L,wr+.04f,1,&fr)*sh*(.05f+.05f*q[25])*wet; F r2[3]={rx+2*mv*m[0],ry+2*mv*m[1],rz+2*mv*m[2]}; around(r2,wr,we); }
   for(int j=0;j<3;j++){
     F w=so*.42f*(.35f+.65f*alb[j]/mxa),df=cl((nl+w)/((1+w)*(1+w)),0,1)*(.04f+.96f*(sh+(1-sh)*w*.25f));
     F li=C[10+j]*df+am[j]*aoc[j]; li+=(C[22+j]*l1*(.12f*ao+.88f*s1)+C[43+j]*l2*(.12f*ao+.88f*s2))*.95f*(q[23]>0?.35f:1);
@@ -401,6 +418,7 @@ static int shade(F rx,F ry,F rz,F ox,F oy,F oz,F*res){
     for(int j=0;j<3;j++) res[j]+=l[3+j]*f*(nd*(alb[j]+.045f+me*sc[j]*.5f)+ks*(sc[j]+.06f)+kc); }
   F fade=C[53]>C[52]?ss(C[52],C[53],y):1; F fd=C[54]+(1-C[54])*fade; for(int j=0;j<3;j++){ res[j]*=fd; res[j]+=gl[j]*2.2f; }
   if(C[60]>0){ int dbg=NI(C[60]); F k=dbg==1?ao:dbg==2?ro:dbg==3?sh:dbg==4?wet:0; for(int j=0;j<3;j++) res[j]=dbg==5?(n[j]*.5f+.5f)*.6f:dbg==6?en[j]:dbg==7?thru[j]:k*.6f; gl[0]=gl[1]=gl[2]=0; }
+  GO[0]=.5f+.5f*dt(n,RT); GO[1]=.5f+.5f*dt(n,UP); GO[2]=cl(mx(1-ro,wet*.84f),0,1); { F z=t*(rx*FW[0]+ry*FW[1]+rz*FW[2])-C[2]; GO[3]=cl(.52f-z/3.4f,.20f,1); } GO[4]=sq(cl(mx(gl[0],mx(gl[1],gl[2]))*.42f,0,1)); GO[5]=q[23]>0?.55f+.45f*cl(q[23],0,1):so*.42f; for(int j=0;j<3;j++) GO[6+j]=sq(cl(alb[j]+sc[j]*me*.6f,0,1));
   res[3]=t; res[4]=n[0]*.5f+n[1]*.9f+n[2]*.2f; for(int j=0;j<3;j++) res[5+j]=gl[j];
   return 1;
 }
@@ -424,15 +442,15 @@ EX(prep) void prep(int n,int w,int h,int lamps){
   F sy=C[32],cy=C[33],sp=C[34],cp=C[35],D=C[2],hw=C[3];
   F f[3]={-sy*cp,-sp,-cy*cp}; eye[0]=C[4]-f[0]*D;eye[1]=C[5]-f[1]*D;eye[2]=C[6]-f[2]*D;
   F rt[3]={cy,0,-sy},up[3]={-sy*sp,cp,-cy*sp}; F s=hw/D;
-  for(int i=0;i<3;i++){bas[i]=rt[i]*s;bas[3+i]=up[i]*s;bas[6+i]=f[i];}
+  for(int i=0;i<3;i++){bas[i]=rt[i]*s;bas[3+i]=up[i]*s;bas[6+i]=f[i];RT[i]=rt[i];UP[i]=up[i];FW[i]=f[i];}
   cones();
 }
 EX(rows) void rows(int y0,int y1){
   F asp=(F)H/W; F r[3],c[8];
   for(int y=y0;y<y1&&y<H;y++)for(int x=0;x<W;x++){
-    F u=(x+.5f)/W*2-1,v=(1-(y+.5f)/H*2)*asp-C[36]; rays(u,v,r); int p=y*W+x; F*a=acc+p*4,*q=aux+p*2,*e=emi+p*3;
-    tst=startOf(x,y); if(tst>=0&&shade(r[0],r[1],r[2],eye[0],eye[1],eye[2],c)){ film(c); for(int j=0;j<3;j++){a[j]=c[j];e[j]=c[5+j];} a[3]=1; q[0]=c[3];q[1]=c[4]; }
-    else { a[0]=a[1]=a[2]=a[3]=0; e[0]=e[1]=e[2]=0; q[0]=1e3f;q[1]=0; }
+    F u=(x+.5f)/W*2-1,v=(1-(y+.5f)/H*2)*asp-C[36]; rays(u,v,r); int p=y*W+x; F*a=acc+p*4,*q=aux+p*2,*e=emi+p*3; uint8_t*gp=gb+p*GB;
+    tst=startOf(x,y); if(tst>=0&&shade(r[0],r[1],r[2],eye[0],eye[1],eye[2],c)){ film(c); for(int j=0;j<3;j++){a[j]=c[j];e[j]=c[5+j];} a[3]=1; q[0]=c[3];q[1]=c[4]; for(int j=0;j<GB;j++) gp[j]=(uint8_t)(GO[j]*255+.5f); }
+    else { a[0]=a[1]=a[2]=a[3]=0; e[0]=e[1]=e[2]=0; q[0]=1e3f;q[1]=0; gp[3]=0; }
   }
 }
 static int differ(int p,int q){ F*a=acc+p*4,*b=acc+q*4; if(a[3]!=b[3]) return 1; if(a[3]==0) return 0;
@@ -477,13 +495,23 @@ static void glowOver(void){
   for(int y=0;y<H;y++){ F fy=(y+.5f)/K-.5f; int j0=(int)cl(fl(fy),0,h-1),j1=j0+1<h?j0+1:j0; F ty=cl(fy-j0,0,1); F ey=mn(1,mn(y+1,H-y)*12.f/H);
     for(int x=0;x<W;x++){ F fx=(x+.5f)/K-.5f; int i0=(int)cl(fl(fx),0,w-1),i1=i0+1<w?i0+1:i0; F tx=cl(fx-i0,0,1); F g[3],m=0; F ex_=mn(ey,mn(1,mn(x+1,W-x)*12.f/W));
       for(int j=0;j<3;j++){ F a=bl0[(j0*w+i0)*3+j]*(1-tx)+bl0[(j0*w+i1)*3+j]*tx,b=bl0[(j1*w+i0)*3+j]*(1-tx)+bl0[(j1*w+i1)*3+j]*tx; g[j]=(a*(1-ty)+b*ty)*B*ex_; m=mx(m,g[j]); }
-      if(m<.0008f) continue; F t=m/(1+m*1.1f); F sh=t<.12f?t*(2.6f-5.f*t):sq(t)*.70f; sh*=ss(.0008f,.012f,m); F k=sh/m; for(int j=0;j<3;j++) g[j]*=k*(1+.25f*(1-g[j]/m)*t); m=sh;
-      uint8_t*o=out+(y*W+x)*4; F A=o[3]/255.f; // light is added; where there is nothing behind, it carries its own cover
-      F ga=cl(m*1.02f,0,1); F oa=A+ga*(1-A); if(oa<=0) continue; for(int j=0;j<3;j++){ F base=o[j]/255.f*A; F v=(base+g[j]*(1-base*.75f))/oa; o[j]=(uint8_t)(cl(v,0,1)*255+.5f); } o[3]=(uint8_t)(oa*255+.5f); } }
+      if(m<.0008f) continue; F raw[3]={g[0],g[1],g[2]}; F t=m/(1+m*1.1f); F sh=t<.12f?t*(2.6f-5.f*t):sq(t)*.70f; sh*=ss(.0008f,.012f,m); F k=sh/m; for(int j=0;j<3;j++) g[j]*=k*(1+.25f*(1-g[j]/m)*t); m=sh;
+      uint8_t*o=out+(y*W+x)*4; F A=o[3]/255.f; const uint8_t*gp=gb+(y*W+x)*GB; F gi=gp[3]?C[62]:0,hz=gp[3]?C[63]:1; // light is added; where there is nothing behind, it carries its own cover. On the body it takes the colour of what it falls on
+      F ga=cl(m*1.02f,0,1); F oa=A+ga*(1-A); if(oa<=0) continue; for(int j=0;j<3;j++){ F base=o[j]/255.f*A; F al=gi>0?gp[6+j]*gp[6+j]*(1/65025.f):0; F v=(base+g[j]*(1-base*.75f)*hz+(gi>0?sq(mx(raw[j]*al,0))*gi*(1-base)*sq(1-base*.98f):0))/oa; o[j]=(uint8_t)(cl(v,0,1)*255+.5f); } o[3]=(uint8_t)(oa*255+.5f); } }
 }
 // the picture at half its size, four points to a pixel, with the finest contrast brought back a little (only used when baking)
 EX(halve) uint8_t* halve(int sharp){ int w=W/2,h=H/2; F*t=acc; for(int y=0;y<h;y++)for(int x=0;x<w;x++){ F s[4]={0,0,0,0}; for(int k=0;k<4;k++){ const uint8_t*o=out+((y*2+(k>>1))*W+x*2+(k&1))*4; F al=o[3]/255.f; for(int j=0;j<3;j++){ F v=o[j]/255.f; s[j]+=v*v*al; } s[3]+=al; } F*d=t+(y*w+x)*4; for(int j=0;j<3;j++) d[j]=s[3]>0?sq(s[j]/s[3]):0; d[3]=s[3]*.25f; }
   for(int y=0;y<h;y++)for(int x=0;x<w;x++){ const F*d=t+(y*w+x)*4; uint8_t*o=out+(y*w+x)*4; F c[3]={d[0],d[1],d[2]}; if(sharp>0&&x>0&&y>0&&x<w-1&&y<h-1){ F m[3]={0,0,0},k=0; static const int Q[4][2]={{1,0},{-1,0},{0,1},{0,-1}}; for(int i=0;i<4;i++){ const F*e=d+(Q[i][1]*w+Q[i][0])*4; for(int j=0;j<3;j++) m[j]+=e[j]*e[3]; k+=e[3]; } if(k>3.9f) for(int j=0;j<3;j++){ F q=(d[j]-m[j]/k)*sharp*.01f; c[j]=cl(c[j]+cl(q,-.09f,.09f),0,1); } }
     for(int j=0;j<3;j++) o[j]=(uint8_t)(c[j]*255+.5f); o[3]=(uint8_t)(cl(d[3],0,1)*255+.5f); }
   return out; }
+// the second picture made small: n wide, 3n high. On top which way a spot faces, across and then up; in the last third four small ones: smooth, near (0: nothing there), glow, light that comes through.
+// Everything is drawn out a little past the outline, so that nothing bleeds in from outside when it is stretched
+static void spread(F*a,uint8_t*k,int w,int h,int ch,int times){ for(int t=0;t<times;t++){ for(int y=0;y<h;y++)for(int x=0;x<w;x++){ int p=y*w+x; if(k[p]) continue; F s[4]={0,0,0,0},c=0; for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ int X=x+i,Y=y+j; if(X<0||Y<0||X>=w||Y>=h) continue; int q=Y*w+X; if(k[q]!=1) continue; c+=1; for(int z=0;z<ch;z++) s[z]+=a[q*ch+z]; } if(c>0){ for(int z=0;z<ch;z++) a[p*ch+z]=s[z]/c; k[p]=2; } } for(int p=0;p<w*h;p++) if(k[p]==2) k[p]=1; } }
+EX(relief) uint8_t* relief(int n){ int m=n/2; F*A=acc,*Q=acc+(size_t)n*n*3; uint8_t*k=(uint8_t*)(aux),*k2=k+n*n; for(int i=0;i<n*n*3;i++) A[i]=0; for(int i=0;i<m*m*5;i++) Q[i]=0;
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++){ const uint8_t*g=gb+(y*W+x)*GB; if(!g[3]) continue; F*a=A+((y*n/H)*n+x*n/W)*3,*q=Q+((y*m/H)*m+x*m/W)*5; a[0]+=g[0];a[1]+=g[1];a[2]+=1; q[0]+=g[2];q[1]+=g[3];q[2]+=g[4];q[3]+=g[5];q[4]+=1; }
+  for(int i=0;i<n*n;i++){ F c=A[i*3+2]; k[i]=c>0; A[i*2]=c>0?A[i*3]/c:128; A[i*2+1]=c>0?A[i*3+1]/c:128; }
+  for(int i=0;i<m*m;i++){ F c=Q[i*5+4]; k2[i]=c>0; for(int j=0;j<4;j++) Q[i*4+j]=c>0?Q[i*5+j]/c:0; }
+  spread(A,k,n,n,2,3); spread(Q,k2,m,m,4,2); uint8_t*o=gq; for(int i=0;i<n*n;i++){ o[i]=(uint8_t)(A[i*2]+.5f); o[n*n+i]=(uint8_t)(A[i*2+1]+.5f); }
+  for(int y=0;y<m;y++)for(int x=0;x<m;x++){ const F*q=Q+(y*m+x)*4; uint8_t*d=o+2*n*n+y*n+x; d[0]=(uint8_t)(q[0]+.5f); d[m]=(uint8_t)(q[1]+.5f); d[m*n]=(uint8_t)(q[2]+.5f); d[m*n+m]=(uint8_t)(q[3]+.5f); }
+  return o; }
 EX(probe) F probe(F x,F y,F z){return map(x,y,z);}

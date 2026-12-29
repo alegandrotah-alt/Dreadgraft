@@ -80,7 +80,7 @@ async function mashShow(c,h,l){META.stats.mashes++;const g=G,f=V.fig.get(c.id),p
 function undo(){const g=G;if(!g||V.phase!=='plan'||!g.undo.length||V.ball)return;const S=g.D.side[0],u=g.undo.pop();Object.assign(S,u);if(g.ops){g.ops.pop();keepPart(g)}V.hand=S.hand.map(c=>V.hand.find(h=>h.c===c)||{c,x:Q.hand.x,y:Q.hand.y-Q.hand.w,w:Q.hand.w,r:0,k:1});V.ptool=S.tool.map((t,l)=>t?(V.ptool[l]||{k:t.c,...toolAt(l),h:Q.S*.92,rot:.12}):null);syncFigs(0);for(const f of V.fig.values())if(f.s===0){f.sx=f.sy=1;f.a=1;f.hop=0}sfx('back');hud();stash()}
 function doSwap(h){const g=G,S=g.D.side[0],i=S.hand.indexOf(h.c);if(i<0)return;if(S.swap<1){toast('You can swap one card a round.');sfx('back');return}if(!swapCard(g.D,0,i)){toast('Nothing left to draw.');return}g.undo=[];if(g.ops){g.ops.push(opOf('s',i));keepPart(g)}h.c=S.hand[i];h.x=Q.deck.x;h.y=Q.deck.y;h.w=Q.deck.w;V.sel=null;sfx('card');setTimeout(()=>sfx('card',{r:1.2}),90);hud();stash();coach('swapped')}
 // while the cards are away your side moves down, so the clash has room
-function lean(on){if(!Q.lean||!!Q.leaned===!!on)return;Q.leaned=on?1:0;const d=on?Q.lean:-Q.lean,to=Q.row[0]+d,q={v:Q.row[0]};const Q0=Q,step=()=>{if(Q!==Q0)return;const y=q.v,k=y-Q.row[0];Q.row[0]=y;Q.mid+=k*.5;for(const f of V.fig.values())if(f.s===0)f.y+=k;for(const t of V.ptool)if(t)t.y+=k;for(const e of V.decals||[])if(e.y>Q.mid)e.y+=k};
+function lean(on){if(!Q.lean||!!Q.leaned===!!on)return;Q.leaned=on?1:0;const d=on?Q.lean:-Q.lean,to=Q.row[0]+d,q={v:Q.row[0]};const Q0=Q,step=()=>{if(Q!==Q0)return;const y=q.v,k=y-Q.row[0];Q.row[0]=y;Q.mid+=k*.5;for(const f of V.fig.values())if(f.s===0)f.y+=k;for(const t of V.ptool)if(t)t.y+=k;if(!LQ())for(const e of V.decals||[])if(e.y>Q.mid)e.y+=k};
   if(RM()){q.v=to;step();return}q.step=step;V.lean=q;tw(q,{v:to},on?260:200,'io').then(()=>{step();if(V.lean===q)V.lean=null})}
 // with nothing laid it asks first, and the second half of a double tap is no answer to that. g.sure: when it asked (1: don't ask)
 const unlaid=(g,S,t)=>{if(g.sure===1||S.played||!S.hand.length||!S.row.some(c=>!c))return false;const n=performance.now();if(g.sure&&n-g.sure>450)return false;if(!g.sure){g.sure=n;toast(t)}return true};
@@ -103,32 +103,42 @@ function stash(){const g=G;if(!g||!META||g.mode==='post'||g.mode==='hot'||g.mode
 // ---------- drawing the whole table ----------
 // under the veil of a bursting chain the table stands still: one picture of it is enough
 function whiteOut(c){if(V.white>0){V.white=Math.max(0,V.white-DT*1.6);c.fillStyle=`rgba(255,255,255,${V.white})`;c.fillRect(0,0,W,H)}}
-function drawDuel(c){const cut=V.fcut;if(cut&&cut.d>=1&&cut.snap&&cut.snap.width===cv.width&&cut.snap.height===cv.height){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='copy';c.drawImage(cut.snap,0,0);c.restore();V.shake=Math.max(0,V.shake-DT*2.6);drawFcut(c);drawTags(c);whiteOut(c);return}if(cut)cut.snap=null;if(!V.bg)buildBG();if(V.lean)V.lean.step();const sh=V.shake;let ox=0,oy=0;if(sh>0){V.shake=Math.max(0,sh-DT*2.6);if(!RM()){const m=sh*sh*13;ox=Math.sin(NOW*.071)*m;oy=Math.cos(NOW*.093)*m}}
-  ox=clamp(ox,-7,7);oy=clamp(oy,-7,7);const lb=lightBG();V.bgNow=lb.b;dress();c.save();copyBG(c,-BGM,-BGM,W+BGM*2,H+BGM*2,ox,oy);c.translate(ox,oy);if(lb.L)layPools(c,lb.L.map(m=>[m,m.v]));airBack(c);drawFlares(c);
+// c: what the lens may bend and light, h: what you read. The same canvas when there is no lens
+function drawDuel(c,h=c){const cut=V.fcut,ln=c!==h;if(!ln&&cut&&cut.d>=1&&cut.snap&&cut.snap.width===cv.width&&cut.snap.height===cv.height){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='copy';c.drawImage(cut.snap,0,0);c.restore();V.shake=Math.max(0,V.shake-DT*2.6);drawFcut(c);drawTags(c);whiteOut(c);return}if(cut)cut.snap=null;if(!V.bg)buildBG();if(V.lean)V.lean.step();const sh=V.shake;let ox=0,oy=0;if(sh>0){V.shake=Math.max(0,sh-DT*2.6);if(!RM()){const m=sh*sh*13;ox=Math.sin(NOW*.071)*m;oy=Math.cos(NOW*.093)*m}}
+  ox=clamp(ox,-7,7);oy=clamp(oy,-7,7);const lb=lightBG();V.bgNow=lb.b;dress();c.save();if(ln){h.save();h.translate(ox,oy);LENS.sh=[ox,oy];stepFlares()}else copyBG(c,-BGM,-BGM,W+BGM*2,H+BGM*2,ox,oy);c.translate(ox,oy);if(!ln){if(lb.L)layPools(c,lb.L.map(m=>[m,m.v]));airBack(c);drawFlares(c)}
   // the rival, on the far edge of the arena, against the light
   const r=V.riv||{},R=Q.rival;if(r.until<NOW)r.fr=null;const id=farOne();if(id&&LQ()&&!inStill('far')){/* the last bit of their way up, the first of their way down */const F=farFloor(1),a=clamp(1-Math.abs(r.y||0)*6,0,1);if(F&&a>.02){c.save();c.globalAlpha*=a;F.go(c);c.restore()}}if(id){const fr=r.fr||(RM()?'i0':((NOW/420|0)%4===1?'i1':'i0'));const ry=R.y+(r.y||0)*R.S*1.7-(r.hop||0)*R.S*.18,rq={sy:1+(RM()?0:Math.sin(NOW/600)*.012)},lit={...rq,side:0,far:1};
-    if(id.parts){const f=fig(id.parts,{wear:id.wear,now:1}),S=farS(id,f),q=LQ()&&f.u?figSrc(f,fr):null;if(q)drawLit(c,q,R.x,ry-R.S*.12,S,lit);else drawFig(c,f,fr,R.x,ry-R.S*.12,S,rq)}else{const S=Math.min(R.S,R.H*rivU(id)),q=LQ()?rivSrc(id,fr):null;if(q)drawLit(c,q,R.x,ry,S,lit);else drawRival(c,id,fr,R.x,ry,S,rq)}}
+    if(id.parts){const f=fig(id.parts,{wear:id.wear,now:1}),S=farS(id,f),q=LQ()&&f.u?figSrc(f,fr):null;if(q)drawLit(c,q,R.x,ry-R.S*.12,S,{...lit,mb:R.y-R.S*.13,mh:3});else drawFig(c,f,fr,R.x,ry-R.S*.12,S,rq)}else{const S=Math.min(R.S,R.H*rivU(id)),q=LQ()?rivSrc(id,fr):null;if(q)drawLit(c,q,R.x,ry,S,{...lit,mb:R.y-S/(q.g.u||.4)*.155,mh:3});else drawRival(c,id,fr,R.x,ry,S,rq)}}
   if(G.o.vk){const a=img('x_vault'),g=GFX.x&&GFX.x.vault,h=Math.min(R.S*2.35,(R.y-SAFE.t-2)/.90);if(a.ok&&g){glow(c,R.x,R.y-h*.45,h*.62,'#ffb43a',.22+(RM()?0:.06*Math.sin(NOW/700)));c.drawImage(a.im,R.x-g.gx*h,R.y-g.gy*h+R.S*.04,h,h)}}
-  townLight(c);townUnder(c);drawPot(c,1);drawStand(c,1);
+  townLight(c);townUnder(c);tilted(c,Q.pot[1].y,()=>{drawPot(c,1);drawStand(c,1)});
   for(let l=0;l<3;l++){if(V.focus===l){const r=Q.cw*1.25;putKept(c,atSize('focus',r*2,r*2,k=>{const g=k.createRadialGradient(r,r,10,r,r,r);g.addColorStop(0,'rgba(255,236,214,.24)');g.addColorStop(1,'rgba(255,236,214,0)');k.fillStyle=g;k.fillRect(0,0,r*2,r*2)}),Q.cxs[l]-r,Q.mid-r)}}
-  for(let l=0;l<3;l++)drawPlate(c,1,l);airMid(c);for(let l=0;l<3;l++)drawPlate(c,0,l);
-  for(let i=(V.decals||[]).length-1;i>=0;i--){const d=V.decals[i];if(V.phase!=='slam'){d.a-=DT*1.4;if(d.a<=0){V.decals.splice(i,1);continue}}drawThing(c,'splat'+d.n,d.x,d.y+2,Q.S*.95*d.k,{col:d.c,a:d.a*.95,sx:d.r%2<1?1:-1});if(d.c2)drawThing(c,'splat'+((d.n+1)%3),d.x+Q.S*.1,d.y+3,Q.S*.6*d.k,{col:d.c2,a:d.a*.95})}
+  for(let l=0;l<3;l++)drawPlate(c,1,l);if(!ln)airMid(c);for(let l=0;l<3;l++)drawPlate(c,0,l);if(ln)altarCaps();
+  if(!LQ())for(let i=(V.decals||[]).length-1;i>=0;i--){const d=V.decals[i];if(V.phase!=='slam'){d.a-=DT*1.4;if(d.a<=0){V.decals.splice(i,1);continue}}drawThing(c,'splat'+d.n,d.x,d.y+2,Q.S*.95*d.k,{col:d.c,a:d.a*.95,sx:d.r%2<1?1:-1});if(d.c2)drawThing(c,'splat'+((d.n+1)%3),d.x+Q.S*.1,d.y+3,Q.S*.6*d.k,{col:d.c2,a:d.a*.95})}
   townOver(c);huntOver(c);
   // relics waiting: the rival's lie in a small shell
-  const F=[...V.fig.values()].sort((a,b)=>a.y-b.y||a.x-b.x);for(const f of F)drawFigure(c,f);
+  const F=[...V.fig.values()].sort((a,b)=>a.y-b.y||a.x-b.x);for(const f of F)tilted(c,f.y,()=>drawFigure(c,f));
   for(const b of V.balls||[]){c.save();c.translate(b.x,b.y);c.scale(1+b.sq,1-b.sq);clayBall(c,0,0,b.r,b.cols,b.rot);c.restore()}
   for(let l=0;l<3;l++){if(V.rtool[l]===2){const p=plateAt(1,l);drawTool(c,G.D.side[1].tool[l].c,toolX(l),p.y+Q.S*.02,Q.S*.8,{rot:.12})}else if(V.rtool[l]){const p=plateAt(1,l),x=toolX(l),w=RM()?0:Math.sin(NOW/260+l)*.03;drawThing(c,'cloth0',x,p.y+Q.S*.30,Q.S*.50,{col:RELC,rot:w});say(c,'?',x,p.y+Q.S*.06,Q.S*.42,'#ffffff',{f:TXT,w:700,st:INK,lw:4})}const t=V.ptool[l];if(t)drawTool(c,t.k,t.x,t.y,t.h,{rot:t.rot})}
   // weather and smoke never lie on a number
-  drawSmoke(c);airFront(c);if(V.tramFx||V.waveFx||V.boltFx||V.fistFx)townFx(c);laneNotes(c);for(const f of F)figPill(c,f);huntPills(c);if(V.findFx)drawFind(c,V.findFx.k,V.findFx.x,V.findFx.y,V.findFx.h,V.findFx);
+  drawSmoke(c);if(!ln)airFront(c);if(V.tramFx||V.waveFx||V.boltFx||V.fistFx)townFx(c);laneNotes(h);for(const f of F)tilted(h,f.y,()=>figPill(h,f));huntPills(h);if(V.findFx)drawFind(c,V.findFx.k,V.findFx.x,V.findFx.y,V.findFx.h,V.findFx);
   if(V.toolFx)drawTool(c,V.toolFx.k,V.toolFx.x,V.toolFx.y,V.toolFx.h,V.toolFx);
-  drawStand(c,0);drawPot(c,0);potPill(c,1);standPill(c,1);potPill(c,0);standPill(c,0);drawFx(c);drawParts(c);drawFly(c);drawShards(c);
-  if(V.dim>0){const my=Q.mid;c.globalAlpha=Math.min(1,V.dim*1.15);putKept(c,atSize('dim'+Math.round(my/8),W+20,H+20,k=>{const g=k.createRadialGradient(W/2+10,my+10,Q.cw*.5,W/2+10,my+10,Math.max(W,H)*.62);g.addColorStop(0,'rgba(3,2,6,.30)');g.addColorStop(1,'rgba(3,2,6,1)');k.fillStyle=g;k.fillRect(0,0,W+20,H+20)}),-10,-10);c.globalAlpha=1}
-  c.restore();
-  if(V.phase!=='intro')drawControls(c);
-  for(const k of V.cardFx||[])drawCard(c,nowCard(k.c,k.s||0),k.x,k.y,k.w,{rot:k.rot,a:k.a});
-  if(V.boss)drawBoss(c);if(V.wcut)drawWcut(c);if(V.acut)drawAcut(c);if(V.guard)drawGuard(c);if(V.fcut)drawFcut(c);
-  drawTags(c);
-  whiteOut(c)}
+  tilted(c,Q.pot[0].y,()=>{drawStand(c,0);drawPot(c,0)});for(const s of[1,0])tilted(h,Q.pot[s].y,()=>{potPill(h,s);standPill(h,s)});drawFx(c);drawParts(c);drawFly(c);drawShards(c);
+  if(V.dim>0&&ln){h.save();h.globalCompositeOperation='source-atop';h.fillStyle='#030206';h.globalAlpha=Math.min(1,V.dim*1.15)*.7;h.fillRect(-10,-10,W+20,H+20);h.restore()}else if(V.dim>0){const my=Q.mid;c.globalAlpha=Math.min(1,V.dim*1.15);putKept(c,atSize('dim'+Math.round(my/8),W+20,H+20,k=>{const g=k.createRadialGradient(W/2+10,my+10,Q.cw*.5,W/2+10,my+10,Math.max(W,H)*.62);g.addColorStop(0,'rgba(3,2,6,.30)');g.addColorStop(1,'rgba(3,2,6,1)');k.fillStyle=g;k.fillRect(0,0,W+20,H+20)}),-10,-10);c.globalAlpha=1}
+  c.restore();if(ln)h.restore();
+  if(V.phase!=='intro')drawControls(h);
+  for(const k of V.cardFx||[])drawCard(h,nowCard(k.c,k.s||0),k.x,k.y,k.w,{rot:k.rot,a:k.a});
+  // a big moment has the stage to itself: through the lens the table sinks away and what you read there with it
+  if(ln){const k=Math.max(V.boss?V.boss.n:0,...[V.wcut,V.acut,V.fcut].map(q=>q?q.d:0));if(k>.01){h.save();h.globalCompositeOperation='destination-out';h.globalAlpha=Math.min(1,k);h.fillStyle='#000';h.fillRect(-20,-20,W+40,H+40);h.restore()}}
+  if(V.boss)drawBoss(c,h);if(V.wcut)drawWcut(c,h);if(V.acut)drawAcut(c,h);if(V.guard)drawGuard(h);if(V.fcut)drawFcut(c,h);
+  drawTags(h);
+  whiteOut(h);if(ln)lensDuel(lb)}
+// a frame of a duel: through the lens when the phone has one, otherwise straight onto the page
+function paintDuel(){if(!lensIn(1)){drawDuel(cx);return}drawDuel(LENS.wx,cx)}
+// the start screen stands in an arena too; every other screen only has it shine through, and needs no lens
+function paintMenu(){if(!lensIn(SCR==='home')){drawMenu(cx);return}drawMenu(LENS.wx,cx)}
+// clears both sheets when the lens is wanted and ready; false when the page has to do it alone
+function lensIn(want){lensStep();const on=want&&LQ()>2&&lensReady()?1:0;if(on!==(LENS.on?1:0)){LENS.on=on;dropLight();if(!on)lensOff();else LENS.bgk=null}if(!on)return false;
+  const w=cv.width,h=cv.height;if(!LENS.wv||LENS.wv.width!==w||LENS.wv.height!==h){LENS.wv=mkCanvas(w,h);LENS.wx=LENS.wv.getContext('2d');LENS.wx.imageSmoothingQuality='medium'/* figures are baked larger than they stand here: without this their outlines have steps */}const x=LENS.wx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.setTransform(DPR,0,0,DPR,0,0);cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,w,h);cx.setTransform(DPR,0,0,DPR,0,0);return true}
 // The small plate between two altars: one arrow is what somebody is ahead by, two arrows go straight through to a core. The rule book draws the same ones
 const NCOL={'?':'#c9c0de',x:'#ff6a52',pot:'#6ff08a',up:'#6ff08a',dn:'#ff6a52',eq:'#ffcf5a',egg:'#ffcf5a',crk:'#6ff08a'};
 const noteLab=(k,n)=>k==='?'?'?':k==='eq'?'=':k==='egg'?n+' left':k==='crk'?'Breaks':k?String(n):null;

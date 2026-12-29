@@ -16,8 +16,27 @@ def noise(w,h,fx,fy,oct,seed):
         gx,gy=max(2,int(fx*2**i)+3),max(2,int(fy*2**i)+3);g=r.random((gy,gx),np.float32);a+=k*cv2.resize(g,(int(w*gx/(gx-2))+1,int(h*gy/(gy-2))+1),interpolation=cv2.INTER_CUBIC)[:h,:w];t+=k;k*=.52
     a/=t;return np.clip((a-.5)*2.1+.5,0,1)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-class Ink:  # black shapes, drawn at double size
-    def __init__(s,w,h):s.w,s.h=w,h;s.a=np.zeros((h*2,w*2),np.uint8);s.l=np.zeros((h*2,w*2,3),np.uint8)
+PROP={}
+def unfilm(y):  # what film() made of the light, turned back into light (without its .95)
+    y=np.clip(y,0,.985)**2.2;a=2.51-2.43*y;b=.03-.59*y;return (-b+np.sqrt(np.maximum(b*b+.56*y*a,0)))/(2*a)
+def prop(n):  # a building out of tools/horizon.js, or =name: a creature turned to stone. Light, cover, which way it faces, what burns
+    if n in PROP:return PROP[n]
+    if n[0]=='=':
+        k=n[1:];a=cv2.imread(f'{ROOT}/www/gfx/c_{k}.webp',cv2.IMREAD_UNCHANGED);N=a.shape[0];a=a[:,:N].astype(np.float32)/255;g=cv2.imread(f'{ROOT}/www/gfx/g_c_{k}.webp',0);m=g.shape[0]//3;h=m//2;z=lambda q:cv2.resize(q,(N,N),interpolation=cv2.INTER_CUBIC).astype(np.float32)/255
+        c=unfilm(a[...,2::-1]);l=(c@np.float32([.3,.59,.11]))[...,None];c=np.minimum(l*.8+c*.2,.5)*np.float32([.82,.90,1.]);nx,ny,b=z(g[:m,:m]),z(g[m:2*m,:m]),z(g[2*m+h:,:h])*0;al=ss(.40,.92,a[...,3])  # its glow stays behind: stone doesn't shine
+    else:
+        a=cv2.imread(f'/tmp/horizon/{n}.png',cv2.IMREAD_UNCHANGED).astype(np.float32)/255;N=a.shape[0];g=cv2.resize(cv2.imread(f'/tmp/horizon/{n}_g.png')[...,::-1],(N,N),interpolation=cv2.INTER_CUBIC).astype(np.float32)/255;c=unfilm(a[...,2::-1]);nx,ny,b=g[...,0],g[...,1],g[...,2];al=a[...,3]
+    ys,xs=np.where(al>.3);q=(slice(ys.min(),ys.max()+1),slice(xs.min(),xs.max()+1));al=al[q];PROP[n]=np.dstack([c[q]*al[...,None],al,(nx[q]*2-1)*al,(ny[q]*2-1)*al,np.clip(b[q]*1.25-.12,0,1)*al]).astype(np.float32);return PROP[n]
+class Ink:  # black shapes, drawn at double size, and buildings that were forged
+    def __init__(s,w,h):s.w,s.h=w,h;s.a=np.zeros((h*2,w*2),np.uint8);s.l=np.zeros((h*2,w*2,3),np.uint8);s.b=None
+    def B(s,n,x,y,h,flip=0,lit=None,f=1.,d=1.):  # n stands with its foot on (x,y) and is h points high. lit: the colour of its windows, f: how much of them burns, d: how light its stone is
+        m=prop(n);k=h/m.shape[0];ww,hh=max(2,int(round(m.shape[1]*k))),max(2,int(round(h)));
+        if s.b is None:s.b=np.zeros((s.h,s.w,7),np.float32);s.e=np.zeros((s.h,s.w,3),np.float32)
+        z=lambda q:cv2.resize(q,(ww,hh),interpolation=cv2.INTER_AREA if k<1 else cv2.INTER_CUBIC);m=np.dstack([z(m[...,:4].copy()),z(m[...,4:].copy())])
+        if flip:m=m[:,::-1].copy();m[...,4]*=-1
+        X=int(round(x-ww/2));Y=int(round(y-hh));x0,y0,x1,y1=max(0,X),max(0,Y),min(s.w,X+ww),min(s.h,Y+hh)
+        if x1<=x0 or y1<=y0:return
+        m=m[y0-Y:y1-Y,x0-X:x1-X];q=(slice(y0,y1),slice(x0,x1));a=np.clip(m[...,3:4],0,1);own=m[...,:3]/np.maximum(m[...,3:4],.05);col=lin(lit)*(.25+.75*np.clip(own@np.float32([.3,.59,.11])*1.4,0,1))[...,None] if lit else np.minimum(own,1.2);s.e[q]=s.e[q]*(1-a)+m[...,6:7]*f*col;m[...,:3]*=d;s.b[q]=s.b[q]*(1-a)+m
     def P(s,p):return np.round(np.array(p,np.float32)*2*16).astype(np.int32)
     def poly(s,p,v=255):cv2.fillPoly(s.a,[s.P(p)],v,cv2.LINE_AA,4)
     def circ(s,x,y,r,v=255):cv2.circle(s.a,tuple(int(q) for q in s.P((x,y))),int(max(1,r*32)),v,-1,cv2.LINE_AA,4)
@@ -113,17 +132,22 @@ def figure(I,key,x,y,h,flip=0):  # a monster as big as a hill
     m=MON[key];hh=int(h*2);ww=max(1,int(m.shape[1]*hh/m.shape[0]));m=cv2.resize(m,(ww,hh),interpolation=cv2.INTER_AREA);m=m[:,::-1] if flip else m;m=np.where(m>200,255,m//3).astype(np.uint8)
     X=int(x*2-ww/2);Y=int(y*2-hh);x0,y0=max(0,X),max(0,Y);x1,y1=min(I.a.shape[1],X+ww),min(I.a.shape[0],Y+hh)
     if x1>x0 and y1>y0:I.a[y0:y1,x0:x1]=np.maximum(I.a[y0:y1,x0:x1],m[y0-Y:y1-Y,x0-X:x1-X])
-# ---- the arenas: colours (top, horizon, corona, dark) and three layers, far to near
+# ---- the arenas: three layers, far to near
+def T(I,n,x,y,h,**k):I.B(n,x*I.w,y*I.h,h*I.h,**k)
+def low(x,w,H):return .50+.50*min(1,(abs(x-.5)*w/H/.55)**2)  # in the middle a city stays low: that is where the sun stands
 def S_sill(L,w,H,R):
-    f,m,n=L;ridge(f,H*.86,H*.22,3,7);[tree(f,R.uniform(0,w),H*.9,H*R.uniform(.5,.85),R) for _ in range(int(w/H*3))];figure(f,'golem',w*.20,H*.95,H*.72);[tree(m,x*w,H*1.0,H*R.uniform(.8,1.15),R) for x in(.07,.27,.74,.93)];[tree(n,x*w,H*1.06,H*1.5,R) for x in(-.02,1.02)];ridge(n,H*1.03,H*.12,8,11,6)
+    f,m,n=L;ridge(f,H*.86,H*.22,3,7);[tree(f,R.uniform(0,w),H*.9,H*R.uniform(.5,.85),R) for _ in range(int(w/H*2))];T(f,'=elder',.21,.98,.80);T(f,'=golem',.80,.99,.62,flip=1)
+    [T(m,('tree','tree2')[i%2],x,1.03,h,flip=i>1) for i,(x,h) in enumerate(((.06,1.02),(.285,.72),(.725,.78),(.94,1.08)))];[T(n,k,x,1.10,1.55,flip=q) for k,x,q in(('tree2',-.02,0),('tree',1.02,1))];ridge(n,H*1.03,H*.12,8,11,6)
 def S_sink(L,w,H,R):
-    f,m,n=L;[gothic(f,x*w,H*1.0,H*R.uniform(.16,.24),H*R.uniform(.55,.85),R,(255,210,120)) for x in(.06,.17,.33,.67,.82,.95)];[arch(m,x*w,H*1.02,H*.46,H*R.uniform(.62,.86),H*.055) for x in(.10,.265,.735,.90)];[m.line((x*w,H),(x*w+R.uniform(-6,6),H*.35),H*.05) for x in(.015,.185,.35,.65,.815,.985)];figure(m,'wisp',w*.35,H*1.0,H*.55);figure(m,'wisp',w*.65,H*1.0,H*.55,1);[gothic(n,x*w,H*1.05,H*.34,H*1.15,R) for x in(-.01,1.01)]
+    f,m,n=L;[T(f,('spire','spire2')[i%2],x,1.02,h,flip=i%3==0,lit='#ffcf70') for i,(x,h) in enumerate(((.05,.78),(.165,.60),(.335,.52),(.665,.56),(.83,.66),(.95,.84)))];[T(m,'arch',x,1.03,h,flip=q) for x,h,q in((.115,.78,0),(.275,.66,1),(.725,.70,0),(.885,.82,1))];T(m,'=wisp',.365,1.02,.50);T(m,'=wisp',.635,1.02,.50,flip=1);[T(n,'spire2',x,1.06,1.32,flip=q,lit='#ffcf70') for x,q in((-.005,0),(1.005,1))]
 def S_pantry(L,w,H,R):
-    f,m,n=L;[hive(f,R.uniform(0,w),H*1.0,H*R.uniform(.18,.34),H*R.uniform(.5,.95),R,(60,40,255)) for _ in range(int(w/H*3))];ribs(m,w*.20,H*1.02,H*.62,H*.80);ribs(m,w*.80,H*1.02,H*.62,H*.80);[hive(m,x*w,H*1.0,H*.24,H*.8,R,(80,60,255)) for x in(.04,.36,.64,.96)];[hive(n,x*w,H*1.1,H*.42,H*1.4,R) for x in(-.01,1.01)];ridge(n,H*1.05,H*.13,12,9)
+    f,m,n=L;[T(f,('hive','hive2')[i%2],x+R.uniform(-.02,.02),1.02,R.uniform(.45,.88)*(.62+.38*min(1,abs(x-.5)*4)),flip=i%3==1,lit='#ff4038') for i,x in enumerate(np.linspace(.02,.98,int(w/H*3.2)))];T(m,'ribs',.20,1.06,.88,d=.35);T(m,'ribs',.80,1.06,.88,flip=1,d=.35);[T(m,k,x,1.02,h,flip=q,lit='#ff4a3c') for k,x,h,q in(('hive2',.035,.92,0),('hive',.365,.60,0),('hive2',.635,.62,1),('hive',.965,.96,1))];[T(n,'hive',x,1.10,1.45,flip=q,lit='#ff4a3c') for x,q in((-.01,0),(1.01,1))];ridge(n,H*1.05,H*.13,12,9)
 def S_kiln(L,w,H,R):
-    f,m,n=L;[stack(f,R.uniform(0,w),H*1.0,H*R.uniform(.12,.2),H*R.uniform(.5,.9),R,(40,120,255)) for _ in range(int(w/H*3.5))];[stack(m,x*w,H*1.0,H*.26,H*R.uniform(.7,.95),R,(30,140,255)) for x in(.06,.30,.71,.93)];[ladle(m,x*w,H*1.0,H*.42,H*.92,(40,160,255)) for x in(.185,.815)];[furnace(m,x*w,H*1.03,H*.42,H*.44,(20,110,255)) for x in(.36,.64)];[n.line((x*w,-5),(x*w+R.uniform(-4,4),H*R.uniform(.25,.5)),2.4) for x in np.linspace(.03,.97,9)];ridge(n,H*1.02,H*.08,4,12,8)
+    f,m,n=L;[T(f,'stack',x+R.uniform(-.015,.015),1.02,R.uniform(.50,.92)*(.70+.30*min(1,abs(x-.5)*4)),flip=i%2,lit='#ff8a30',f=.6) for i,x in enumerate(np.linspace(.03,.97,int(w/H*3.2)))];[T(m,'stack',x,1.03,h,flip=q,lit='#ff8a30',f=.6) for x,h,q in((.055,1.02,0),(.30,.86,1),(.70,.90,0),(.945,1.05,1))];[T(m,'ladle',x,1.02,.98,flip=q,lit='#ff9a3a',f=.55) for x,q in((.185,0),(.815,1))];[T(m,'furnace',x,1.04,.62,flip=q,lit='#ff7a22',f=.34) for x,q in((.375,0),(.625,1))]
+    for x in np.linspace(.03,.97,9):
+        y=H*R.uniform(.25,.5);n.line((x*w,-5),(x*w+R.uniform(-4,4),y),2.4);n.circ(x*w,y,3.2)
 def S_fuse(L,w,H,R):
-    f,m,n=L;[block(f,R.uniform(0,w),H*1.0,H*R.uniform(.10,.2),H*R.uniform(.3,.7),R,(70,200,255),.25) for _ in range(int(w/H*5))];xs=[-.05,.13,.33,.67,.87,1.05];[pylon(m,x*w,H*1.02,H*.36,H*R.uniform(.82,.98),H*.030) for x in xs];[cables(m,(xs[i]*w,H*.24),(xs[i+1]*w,H*.24),H*.16,1.6) for i in range(5)];[m.strip(z,2.6,1.2,(190,235,255)) for z in bolts(w,H,R)];ridge(n,H*1.03,H*.07,6,14,5)
+    f,m,n=L;[T(f,('house','house2','house3')[i%3],x+R.uniform(-.01,.01),1.02,R.uniform(.34,.66)*low(x,w,H)*(1.25 if i%3==2 else 1),flip=i%2,lit='#ffd060') for i,x in enumerate(np.linspace(.0,1.0,int(w/H*5.5)))];xs=[-.05,.13,.335,.665,.87,1.05];[T(m,'pylon',x,1.03,h,flip=i%2,lit='#dff0ff',f=.10) for i,(x,h) in enumerate(zip(xs,(.95,.98,.86,.88,1.0,.94)))];[cables(m,(xs[i]*w+H*.10,H*.30),(xs[i+1]*w-H*.10,H*.30),H*.15,1.5) for i in range(5)];[m.strip(z,2.6,1.2,(190,235,255)) for z in bolts(w,H,R)];ridge(n,H*1.03,H*.07,6,14,5)
 def bolts(w,H,R):
     o=[]
     for x in(.13,.87):
@@ -132,40 +156,22 @@ def bolts(w,H,R):
         o.append(p)
     return o
 def S_cellar(L,w,H,R):
-    f,m,n=L
-    for x in(.0,.13,.27,.73,.87,1.0):f.poly([(x*w-H*.09,H),(x*w-H*.09,0),(x*w+H*.09,0),(x*w+H*.09,H)])
-    for x in(.16,.84):
-        m.circ(x*w,H*.60,H*.40);[m.poly([(x*w+math.cos(a)*H*.38-math.sin(a)*H*.06,H*.60+math.sin(a)*H*.38+math.cos(a)*H*.06),(x*w+math.cos(a)*H*.50-math.sin(a)*H*.04,H*.60+math.sin(a)*H*.50+math.cos(a)*H*.04),(x*w+math.cos(a)*H*.50+math.sin(a)*H*.04,H*.60+math.sin(a)*H*.50-math.cos(a)*H*.04),(x*w+math.cos(a)*H*.38+math.sin(a)*H*.06,H*.60+math.sin(a)*H*.38-math.cos(a)*H*.06)]) for a in np.arange(12)*math.pi/6]
-        for r,k in((.30,2.2),(.13,2.6)):cv2.circle(m.l,(int(x*w*2),int(H*1.2)),int(H*2*r),(255,225,190),int(k),cv2.LINE_AA)
-        m.glow(x*w,H*.60,H*.035,(255,235,205))
-    figure(m,'golem',w*.34,H*1.04,H*.72);figure(m,'golem',w*.66,H*1.04,H*.72,1);[n.poly([(x*w-H*.13,H*1.1),(x*w-H*.10,-5),(x*w+H*.10,-5),(x*w+H*.13,H*1.1)]) for x in(.0,1.0)]
+    f,m,n=L;[T(f,'pillar',x,1.02,1.12,flip=i%2) for i,x in enumerate((.0,.115,.225,.775,.885,1.0))];[T(m,'gear',x,1.05,1.02,flip=q,lit='#cfe6ff') for x,q in((.165,0),(.835,1))];T(m,'=golem',.345,1.04,.70);T(m,'=golem',.655,1.04,.70,flip=1);[T(n,'pillar',x,1.10,1.75,flip=q) for x,q in((.0,0),(1.0,1))]
 def S_attic(L,w,H,R):
-    f,m,n=L;[rock(f,R.uniform(0,w),H*R.uniform(.2,.75),H*R.uniform(.2,.4),H*R.uniform(.15,.3),R) for _ in range(int(w/H*3))];
-    for x,y,k in((.14,.66,1),(.33,.44,.6),(.70,.50,.7),(.88,.70,1.05)):rock(m,x*w,H*y,H*.62*k,H*.50*k,R);gothic(m,x*w,H*(y+.03),H*.15*k,H*.52*k,R,(255,130,190));spike(m,x*w+H*.18*k,H*(y+.03),H*.06*k,H*.24*k);spike(m,x*w-H*.17*k,H*(y+.03),H*.05*k,H*.18*k)
-    ridge(n,H*1.03,H*.10,5,16,14)
+    f,m,n=L;[T(f,('crag','crag2')[i%2],x,y,h,flip=i%3==0) for i,(x,y,h) in enumerate(((.02,.30,.17),(.155,.24,.11),(.31,.30,.13),(.415,.86,.15),(.565,.80,.11),(.605,.24,.10),(.70,.26,.15),(.84,.22,.12),(.985,.34,.19)))];[T(f,'isle',x,y,h,flip=q,lit='#ffa0e6') for x,y,h,q in((.045,.62,.44,1),(.245,.40,.34,0),(.775,.44,.36,1),(.965,.60,.42,0))];[T(m,'isle',x,y,h,flip=q,lit='#ffa0e6') for x,y,h,q in((.135,1.02,.86,0),(.340,.66,.46,1),(.685,.72,.52,0),(.875,1.04,.90,1))];ridge(n,H*1.03,H*.10,5,16,14)
 def S_wheel(L,w,H,R):
-    f,m,n=L;[gothic(f,x*w,H*1.0,H*.22,H*(.95-.5*abs(x-.5)),R,(60,110,255)) for x in np.linspace(.02,.98,9)]
-    for x in(.10,.265,.735,.90):m.poly([(x*w-H*.075,H*1.05),(x*w-H*.06,-5),(x*w+H*.06,-5),(x*w+H*.075,H*1.05)]);m.poly([(x*w-H*.11,H*1.05),(x*w-H*.11,H*.92),(x*w+H*.11,H*.92),(x*w+H*.11,H*1.05)])
-    for x in(.182,.818):m.poly([(x*w-H*.11,-5),(x*w+H*.11,-5),(x*w+H*.11,H*.55),(x*w,H*.72),(x*w-H*.11,H*.55)]);m.glow(x*w,H*.36,H*.032,(40,60,255));m.strip([(x*w-H*.06,H*.24),(x*w,H*.16),(x*w+H*.06,H*.24),(x*w,H*.52),(x*w-H*.06,H*.24)],2,2,(60,150,255))
-    figure(m,'fox',w*.345,H*1.04,H*.80);figure(m,'fox',w*.655,H*1.04,H*.80,1)
+    f,m,n=L;[T(f,('spire','spire2')[i%2],x,1.02,1.02-.50*abs(x-.5),flip=i%2,lit='#ff8a40') for i,x in enumerate(np.linspace(.02,.98,9))];[T(m,'banner',x,1.06,h,flip=q,lit='#ff7a2a',f=.5) for x,h,q in((.10,1.16,0),(.255,1.04,1),(.745,1.04,0),(.90,1.16,1))];T(m,'=fox',.35,1.04,.82);T(m,'=fox',.65,1.04,.82,flip=1);[T(n,'banner',x,1.10,1.7,flip=q,lit='#ff7a2a',f=.5) for x,q in((-.01,0),(1.01,1))]
 def S_yard(L,w,H,R):
-    f,m,n=L;[block(f,x*w,H*1.0,H*R.uniform(.07,.17),H*R.uniform(.25,.8)*(1-.5*abs(x-.62)),R,(120,190,255),.22) for x in np.linspace(.30,.95,int(w/H*7))];ridge(f,H*.96,H*.20,9,4);figure(m,'golem',w*.13,H*1.12,H*.95);ribs(m,w*.83,H*1.02,H*.75,H*.62,6);ridge(m,H*1.02,H*.16,2,5);[n.line((x*w,H*1.05),(x*w+R.uniform(-.2,.2)*H,H*R.uniform(.35,.65)),H*.035,2) for x in(.02,.05,.93,.965)];ridge(n,H*1.04,H*.10,14,8,5)
-def low(x,w,H):return .50+.50*min(1,(abs(x-.5)*w/H/.55)**2)  # in the middle a city stays low: that is where the sun stands
+    f,m,n=L;[T(f,('house2','wreck','house','house3')[i%4],x,1.02,R.uniform(.28,.70)*(1-.45*abs(x-.62)),flip=i%2,lit='#ffbf80',f=.45) for i,x in enumerate(np.linspace(.27,.97,int(w/H*5.5)))];ridge(f,H*.96,H*.20,9,4);T(m,'=golem',.125,1.16,1.02);T(m,'wreck',.335,1.06,.62,flip=1);T(m,'ribs',.80,1.05,.78,d=.22);ridge(m,H*1.02,H*.16,2,5);[n.line((x*w,H*1.05),(x*w+R.uniform(-.2,.2)*H,H*R.uniform(.35,.65)),H*.030,2) for x in(.02,.05,.93,.965)];ridge(n,H*1.04,H*.10,14,8,5)
 def S_tram(L,w,H,R):
-    f,m,n=L;[block(f,x*w,H*1.0,H*R.uniform(.12,.26),H*R.uniform(.35,.95)*low(x,w,H),R,(200,255,140),.20) for x in np.linspace(.0,1.0,int(w/H*6))];
-    for x in(.10,.37,.63,.90):m.line((x*w,H*1.05),(x*w,H*.18),H*.05);m.line((x*w-H*.30,H*.19),(x*w+H*.30,H*.19),H*.045);m.glow(x*w-H*.24,H*.24,H*.028,(190,255,120));m.glow(x*w+H*.24,H*.24,H*.028,(110,60,255))
-    arch(m,w*.235,H*1.04,H*.70,H*.74,H*.06);arch(m,w*.765,H*1.04,H*.70,H*.74,H*.06);m.poly([(-5,H*.12),(w+5,H*.12),(w+5,H*.165),(-5,H*.165)]);[cables(m,(x*w,H*.19),((x+.27)*w,H*.19),H*.10,1.5) for x in(.10,.37,.63)]
+    f,m,n=L;[T(f,('house','house3','house2')[i%3],x,1.02,R.uniform(.42,.98)*low(x,w,H),flip=i%2,lit=('#aaffd8','#aaffd8','#ff5a78')[i%3]) for i,x in enumerate(np.linspace(.0,1.0,int(w/H*6)))];[T(m,'viaduct',x,1.03,.60,flip=q) for x,q in((.19,0),(.81,1))];[T(m,'gantry',x,1.05,.90,flip=q,lit='#8affd4',f=.8) for x,q in((.235,0),(.765,1))];[cables(m,(x*w,H*.20),((x+.27)*w,H*.20),H*.10,1.5) for x in(.10,.37,.63)]
 def S_market(L,w,H,R):
-    f,m,n=L;[block(f,x*w,H*1.0,H*R.uniform(.14,.26),H*R.uniform(.35,.85)*low(x,w,H),R,(110,170,255),.26) for x in np.linspace(.0,1.0,int(w/H*5))];ribs(m,w*.5,H*1.0,w*.46,H*.96,7,H*.055)
+    f,m,n=L;[T(f,('house2','house','house3')[i%3],x,1.02,R.uniform(.38,.86)*low(x,w,H),flip=i%2,lit=('#ffb05a','#ff8ab8','#ffb05a')[i%3]) for i,x in enumerate(np.linspace(.0,1.0,int(w/H*5)))];T(m,'ribs2',.5,1.10,1.20,d=.16)
     for i in range(10):
-        x=(i+.5)/10*w;y=H*(.30+.16*math.sin(i*2.3));m.line((x,H*.12),(x,y),1.4);[m.circ(x,y+H*.045,H*.040),m.glow(x,y+H*.047,H*.022,[(40,150,255),(190,60,255),(60,90,255),(50,200,255)][i%4])]
-    m.path(curve([(0,H*.05),(w*.25,H*.17),(w*.5,H*.07),(w*.75,H*.18),(w,H*.05)],30),1.8,1.8)
-    for x in(.06,.20,.80,.94):n.poly([(x*w-H*.24,H*1.05),(x*w-H*.24,H*.62),(x*w-H*.30,H*.62),(x*w,H*.42),(x*w+H*.30,H*.62),(x*w+H*.24,H*.62),(x*w+H*.24,H*1.05)]);[n.lamp(x*w+(q-1.5)*H*.075,H*.78,H*.045,H*.12,(50,140,255)) for q in range(4)]
+        x=(i+.5)/10*w;y=H*(.30+.16*math.sin(i*2.3));m.line((x,H*.12),(x,y),1.4);[m.circ(x,y+H*.045,H*.034),m.glow(x,y+H*.047,H*.024,[(40,150,255),(190,60,255),(60,90,255),(50,200,255)][i%4])]
+    m.path(curve([(0,H*.05),(w*.25,H*.17),(w*.5,H*.07),(w*.75,H*.18),(w,H*.05)],30),1.8,1.8);[T(n,'stall',x,1.07,h,flip=q,lit='#ff9a4a',f=.45) for x,h,q in((.05,.86,0),(.225,.68,1),(.775,.68,0),(.95,.86,1))]
 def S_works(L,w,H,R):
-    f,m,n=L;[f.poly([(x*w-H*.05*k,H*1.02),(x*w-H*.05*k,H*(1-.75*k)),(x*w+H*.05*k,H*(1-.85*k)),(x*w+H*.05*k,H*1.02)]) for x,k in((.05,.9),(.14,1.1),(.27,.7),(.38,.95),(.62,.95),(.72,.75),(.85,1.1),(.95,.85))]
-    for x in(.18,.82):
-        m.circ(x*w,H*1.02,H*.44);m.poly([(x*w-H*.015,H*.6),(x*w,H*.08),(x*w+H*.015,H*.6)]);[m.lamp(x*w+(i-2)*H*.13,H*.90,H*.05,H*.09,(255,190,110)) for i in range(5)]
-    figure(m,'mantis',w*.355,H*1.03,H*.62);figure(m,'mantis',w*.645,H*1.03,H*.62,1);[n.poly([(x*w-H*.09,H*1.05),(x*w-H*.09,-5),(x*w+H*.09,-5),(x*w+H*.09,H*1.05)]) for x in(-.005,1.005)]
+    f,m,n=L;[T(f,'fin',x,1.02,h,flip=i%2,lit='#8cc4ff',f=.9,d=.10) for i,(x,h) in enumerate(((.05,.86),(.13,1.0),(.27,.68),(.385,.84),(.615,.86),(.72,.72),(.86,1.0),(.95,.84)))];[T(m,'dome',x,1.04,.74,flip=q,lit='#a8d4ff',f=.9,d=.12) for x,q in((.185,0),(.815,1))];T(m,'=mantis',.36,1.04,.60,d=.5);T(m,'=mantis',.64,1.04,.60,flip=1,d=.5);[T(n,'fin',x,1.10,1.7,flip=q,lit='#8cc4ff',f=.9,d=.07) for x,q in((-.01,0),(1.01,1))]
 def shafts(src,X,Y,reach=.86,n=7,fade=.965):  # light that streams past whatever stands before it: the picture drawn out away from the sun, in 2^n steps
     h,w=src.shape[:2];N=2**n;q=(1-reach)**(1/N);o=src
     for k in range(n):
@@ -195,20 +201,26 @@ def sky(name,w,H,cx=.5,cy=.50,rr=.30,seed=5,air=1.):  # air: how much of the lig
     g=np.exp(-np.maximum(d-1,0)*(2.2-1.3*ra))*(.45+.9*ra*ra+.35*rb)*.95+np.exp(-np.maximum(d-1,0)*17)*2.6+.10/(np.maximum(d,1)**1.5);im+=K*(g*pw*(d>.98))[...,None]
     disc=ss(1.012,.985,d);im=im*(1-disc[...,None])+(lin('#040306') if not bright else lin('#10141c'))*disc[...,None]
     fl=np.exp(-((np.hypot(x-(X+r*.72),y-(Y-r*.70)))/(r*.10))**2)*2.6+np.exp(-((np.hypot(x-(X+r*.72),y-(Y-r*.70)))/(r*.42))**2)*.5;im+=K*(fl*pw*(1-disc*.93))[...,None]
-    R=np.random.default_rng(seed+1);L=[Ink(w,H) for _ in range(3)];globals()['S_'+name](L,w,H,R);em=np.zeros((H,w,3),np.float32);cov=np.zeros((H,w),np.float32)
+    R=np.random.default_rng(seed+1);L=[Ink(w,H) for _ in range(3)];globals()['S_'+name](L,w,H,R);em=np.zeros((H,w,3),np.float32);cov=np.zeros((H,w),np.float32);dep=np.zeros((H,w),np.float32);T_=T
     for k,I in enumerate(L):
-        a=cv2.resize(I.a,(w,H),interpolation=cv2.INTER_AREA).astype(np.float32)/255;q=(.30,.68,1.)[k];cov=np.maximum(cov,a*(.6,1,1)[k]);hz=((ss(.15,1.0,v)*(1-q)*.95+.55*(1-q))*(.30+.70*air))[...,None]
+        a=cv2.resize(I.a,(w,H),interpolation=cv2.INTER_AREA).astype(np.float32)/255;q=(.30,.68,1.)[k];aS=np.clip(I.b[...,3],0,1) if I.b is not None else None;a=np.maximum(a,aS) if aS is not None else a;cov=np.maximum(cov,a*(.6,1,1)[k]);dep=np.where(a>.5,(.30,.60,.92)[k],dep).astype(np.float32);hz=((ss(.15,1.0,v)*(1-q)*.95+.55*(1-q))*(.30+.70*air))[...,None]
         # round where the light comes from: a thin edge and a soft one behind it
         dx,dy=X-x,Y-y;l=np.hypot(dx,dy)+1e-3;rim=0
         for sg,am in((max(.7,H*.0016),1.5),(H*.009,.46*(.55+.45*air)),(H*.030,.20*(.25+.75*air))):
             m=cv2.GaussianBlur(a,(0,0),sg);gx=cv2.Sobel(m,cv2.CV_32F,1,0);gy=cv2.Sobel(m,cv2.CV_32F,0,1);rim=rim+np.clip(-(gx*dx+gy*dy)/l*sg*.62,0,1)*am
-        tx=.35+1.1*noise(w,H,w/H*9,14,5,seed+40+k)**1.5;rim=rim*tx*a*np.exp(-np.maximum(d-1,0)*.42)*(.55,.75,.8)[k]
-        col=N*(1-hz)*(.6+.9*tx[...,None])+(O*.42+Z*.16)*hz*(.62 if not bright else 1.15)*(.75+.35*tx[...,None]);im=im*(1-a[...,None])+(col+K*(rim*pw)[...,None])*a[...,None]
+        tx=.35+1.1*noise(w,H,w/H*9,14,5,seed+40+k)**1.5;rim=rim*tx*a*np.exp(-np.maximum(d-1,0)*.42)*(.55,.75,.8)[k];lm=cv2.resize(I.l,(w,H),interpolation=cv2.INTER_AREA).astype(np.float32)[...,::-1]/255;lm=(lm**2.2)*(1.1+.8*k)*(.45+.55*q)
+        if aS is not None:lm=lm*(1-aS[...,None])+I.e*(1.35+.8*k)*(.45+.55*q)
+        col=N*(1-hz)*(.6+.9*tx[...,None])
+        if aS is not None:
+            s_=np.maximum(aS,1e-3);C=I.b[...,:3]/s_[...,None];nx,ny=I.b[...,4]/s_,I.b[...,5]/s_;nz=np.sqrt(np.clip(1-nx*nx-ny*ny,0,1));sx,sy=dx/l,-dy/l;t=nx*sx+ny*sy;E=1-nz;fall=np.exp(-np.maximum(d-1,0)*.40)
+            r1=(E**2.6)*np.clip(t*1.1+.05,0,1)*4.6+(E**1.2)*np.clip(t,0,1)**2*.75;r1=r1*(.45+1.1*tx)*fall*(.62,.85,.85)[k]*(.55+.45*air);up_=np.clip(ny*.6+.4,0,1)[...,None];AM=(O*.85+Z*.35)*(1-up_*.45)+(T_+O*.25)*up_*1.1+.010
+            gl=cv2.GaussianBlur(lm,(0,0),max(1,H*.012))*1.4+cv2.GaussianBlur(lm,(0,0),H*.05)*2.2;cS=C*(AM*(2.6 if not bright else 2.2)+gl*2.4)+K*((r1*pw)[...,None])*(.12+np.minimum(C*3,.9));w_=(aS/np.maximum(a,1e-3))[...,None];col=col*(1-w_)+cS*(1-hz)*w_;rim=rim*(1-.72*w_[...,0])
+        col=col+(O*.42+Z*.16)*hz*(.62 if not bright else .66)*(.75+.35*tx[...,None]);im=im*(1-a[...,None])+(col+K*(rim*pw)[...,None])*a[...,None]
         if k>=1:  # shafts of light in front of what is further off
             b=np.minimum(np.maximum(im-(.55 if not bright else 1.3),0),5);z=shafts(cv2.resize(b,(w//2,H//2),interpolation=cv2.INTER_AREA),X/2,Y/2);z=cv2.resize(z,(w,H));dst=np.exp(-np.maximum(d-1,0)*.30);im+=z*((.95*(.15+.85*air),.42*air*air)[k-1]*(.55+.9*noise(w,H,w/H*1.1,2.2,4,seed+60+k))*dst)[...,None]
-        lm=cv2.resize(I.l,(w,H),interpolation=cv2.INTER_AREA).astype(np.float32)[...,::-1]/255;em+=(lm**2.2)*(1.1+.8*k)*(.45+.55*q)
-        f=noise(w,H,w/H*1.6,3,5,seed+20+k);mist=ss(.30+.18*(1-air),1.02,v)*(.30+.62*f)*(.62,.52*(.5+.5*air),.42*(.45+.55*air))[k];im=im*(1-mist[...,None])+(Z*.26+O*.14+K*(.22*np.exp(-np.abs(x-X)/(r*2.4)))[...,None])*(1 if not bright else 1.6)*mist[...,None]
-    return im,em,1-cov[int(H*.42):int(H*.94)].mean(0)
+        em=em*(1-a[...,None])+lm
+        f=noise(w,H,w/H*1.6,3,5,seed+20+k);mist=ss(.30+.18*(1-air),1.02,v)*(.30+.62*f)*(.62,.52*(.5+.5*air),.42*(.45+.55*air))[k];im=im*(1-mist[...,None])+(Z*.26+O*.14+K*(.22*np.exp(-np.abs(x-X)/(r*2.4)))[...,None])*(1 if not bright else 1.25)*mist[...,None]
+    globals()['MAP']=np.dstack([dep,np.clip(em.max(2)*1.2,0,1),np.clip(cl*(1-disc),0,1)*(dep<.1)]).astype(np.float32);return im,em,1-cov[int(H*.42):int(H*.94)].mean(0)
 def film(x):x=x*.95;x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);return np.clip(x,0,1)**(1/2.2)
 def bloom(e,w):
     s=cv2.resize(np.minimum(e,4),(max(2,e.shape[1]//2),max(2,e.shape[0]//2)),interpolation=cv2.INTER_AREA);g=cv2.GaussianBlur(s,(0,0),w*.0045)*.55+cv2.GaussianBlur(s,(0,0),w*.020)*.8;return cv2.resize(g,(e.shape[1],e.shape[0]))
@@ -229,6 +241,8 @@ def arena(name,kind,k=1.):
     x=grade(film(im+em*1.5+bloom(em+np.maximum(im-1.6,0)*.35,w)),name);x+=(np.random.default_rng(1).random((h,w,1),np.float32)-.5)/255*1.5
     m=a[...,6:9];m=np.dstack([m[...,0]*1.4*.5+.5,m[...,1]*1.4*.5+.5,m[...,2]]);m=cv2.resize(np.clip(m,0,1).astype(np.float32),(w//2,fh//2),interpolation=cv2.INTER_AREA)
     return (np.clip(x,0,1)[...,::-1]*255+.5).astype(np.uint8),(m[...,::-1]*255+.5).astype(np.uint8)
+def skyMap(f,q=slice(None)):  # what the sky is made of, for the chip (12d-lens.js): how near, what burns, where clouds are. A small picture: 0 far to 255 near, lamps, clouds
+    m=globals()['MAP'][:,q];h,w=m.shape[:2];k=min(1,440/w);cv2.imwrite(f,(np.clip(cv2.resize(m,(int(w*k),int(h*k)),interpolation=cv2.INTER_AREA),0,1)[...,::-1]*255+.5).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,70])
 def skyOnly(name,kind,k=1.):
     src,H,cut=SKIES[kind];w0,h0,edge,_=SIZES[src];H,cut=int(H*k),int(cut*k);hh=int(round(H/edge));w=int(round(w0/(h0*edge)*H));s,se,_=sky(name,w,H,*SUN[src],air=AIR.get(src,1.));x0=(w-cut)//2;q=slice(x0,x0+cut);yy=np.arange(H,dtype=np.float32)[:,None]
     b=np.exp(-((yy-H)/(hh*(.020 if src!='v' else .035)))**2)*(.55+.4*noise(w,hh,9,20,4,77)[:H]);Z=lin(SKY[name][4])*.28+lin(SKY[name][1])*.14;im=s*(1-b[...,None]*.8)+Z*(b*.8)[...,None]
@@ -239,7 +253,7 @@ if __name__=='__main__':
     if not all(os.path.exists(f'/tmp/sil_{k}.png') for k in('golem','wisp','fox','mantis')):subprocess.run(['node',os.path.join(ROOT,'tools/silhouettes.js')],check=True)
     for n in names:
         for k in kinds:
-            if k in SKIES:f=os.path.join(to,f'b_{n}_{k}.webp');cv2.imwrite(f,skyOnly(n,k,K_),[cv2.IMWRITE_WEBP_QUALITY,q]);print(n,k,os.path.getsize(f)//1024,'KB',flush=True);continue
-            im,mp=arena(n,k,K_);f=os.path.join(to,f'b_{n}_{k}.webp');cv2.imwrite(f,im,[cv2.IMWRITE_WEBP_QUALITY,q]);g=os.path.join(to,f'n_{n}_{k}.webp');print(n,k,os.path.getsize(f)//1024,'KB',flush=True)
+            if k in SKIES:f=os.path.join(to,f'b_{n}_{k}.webp');cv2.imwrite(f,skyOnly(n,k,K_),[cv2.IMWRITE_WEBP_QUALITY,q]);skyMap(os.path.join(to,f's_{n}_{k}.webp'),slice((MAP.shape[1]-int(SKIES[k][2]*K_))//2,(MAP.shape[1]+int(SKIES[k][2]*K_))//2));print(n,k,os.path.getsize(f)//1024,'KB',flush=True);continue
+            im,mp=arena(n,k,K_);k!='l' and skyMap(os.path.join(to,f's_{n}_{k}.webp'));f=os.path.join(to,f'b_{n}_{k}.webp');cv2.imwrite(f,im,[cv2.IMWRITE_WEBP_QUALITY,q]);g=os.path.join(to,f'n_{n}_{k}.webp');print(n,k,os.path.getsize(f)//1024,'KB',flush=True)
             if k!='v':cv2.imwrite(g,mp,[cv2.IMWRITE_WEBP_QUALITY,72])  # which way the floor slopes and how well it mirrors, for the light on the table; menus stand on the floors of p and l
             if k=='v':cv2.imwrite(os.path.join(to,f'b_{n}_s.webp'),cv2.resize(im[int(im.shape[0]*.1125):int(im.shape[0]*.7125)],(720,288),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,q])  # the strip above a room on the road

@@ -32,9 +32,10 @@ const ride=(pts,n,fn,u0=0,u1=1)=>{for(let i=0;i<n;i++){const u=n===1?(u0+u1)/2:l
 class Forge{
   constructor(){this.q=[];this.m=[];this.mk=new Map();this.pr=[];this.pk=new Map();this.l=[];this.T={R:I3,t:[0,0,0],s:1}}
   // a material. r roughness, m metal, e glow, g its colour, bump [kind, strength, size], crack [share, size], soft, worn, dirt, back (light through it), graft {c, n, seed, f}
+  // film: an oil sheen, coat: a clear coat, brush: highlights drawn out across the strokes (beaten metal has some by itself)
   // kinds: 1 char, 2 scales, 3 muscle, 4 beaten metal, 5 bone, 6 cloth, 7 chitin
   mat(c,o={}){const k=c+JSON.stringify(o);if(this.mk.has(k))return this.mk.get(k);const a=rgb(c),g=rgb(o.g||'#000000'),b=o.bump||[0,0,1],x=o.crack||[0,1],G=o.graft||{},gc=rgb(G.c||c),i=this.m.length;
-    this.m.push([a[0],a[1],a[2],o.r??.5,o.m||0,o.e||0,g[0],g[1],g[2],b[0],b[1],b[2],x[0],x[1],o.soft||0,o.worn||0,gc[0],gc[1],gc[2],G.n||0,G.seed||0,G.f||1.3,o.dirt||0,o.back||0]);this.mk.set(k,i);return i}
+    this.m.push([a[0],a[1],a[2],o.r??.5,o.m||0,o.e||0,g[0],g[1],g[2],b[0],b[1],b[2],x[0],x[1],o.soft||0,o.worn||0,gc[0],gc[1],gc[2],G.n||0,G.seed||0,G.f||1.3,o.dirt||0,o.back||0,o.film||0,o.coat||0,o.brush??(b[0]===4&&(o.m||0)>.5?.62:0),0]);this.mk.set(k,i);return i}
   place(p,R){const T=this.T;return{t:add(T.t,mv(T.R,scl(p,T.s))),R:R?mm(T.R,R):T.R}}
   in(t,r,s,fn){const T=this.T,p=this.place(t,Array.isArray(r)&&r.length===9?r:eul(r));this.T={R:p.R,t:p.t,s:T.s*(s||1)};const v=fn();this.T=T;return v}
   at(F,fn,s=1){const T=this.T;this.T={R:F.R,t:F.t,s:F.s*s};const v=fn();this.T=T;return v}
@@ -43,7 +44,7 @@ class Forge{
   lamp(p,c,e,r){const w=this.place(p),a=rgb(c);this.l.push([w.t[0],w.t[1],w.t[2],a[0]*e,a[1]*e,a[2]*e,r*this.T.s,0])}
   put(ty,p,R,a,b,c,d,br,m,o={}){const w=this.place(p,R),T=w.R,s=this.T.s,i=[ty,o.op||0,m,(o.k||0)*s,w.t[0],w.t[1],w.t[2],T[0],T[3],T[6],T[1],T[4],T[7],T[2],T[5],T[8],a,b,c,d,br,(o.lift||0)*s,(o.edge||0)*s,o.str||0,(o.r0||0)*s,(o.r1||0)*s,o.pow??1,0];
     if(i.some(v=>!Number.isFinite(v))){if(typeof console!=='undefined')console.warn('bad shape',ty,p,a,b,c,d);return i}
-    if(this.q.length<418)this.q.push(i);return i}
+    if(this.q.length<638)this.q.push(i);return i}
   r(o){return o&&o.rot?(o.rot.length===9?o.rot:eul(o.rot)):null}
   ell(p,r,m,o){const s=this.T.s;if(typeof r==='number')r=[r,r,r];return this.put(0,p,this.r(o),r[0]*s,r[1]*s,r[2]*s,0,Math.max(...r)*s,m,o)}
   cone(p,q,r1,r2,m,o={}){const s=this.T.s,d=sub(q,p),h=len(d);if(h<=Math.abs(r1-r2)*1.02+1e-4)return this.ell(r1>r2?p:q,Math.max(r1,r2),m,o);
@@ -83,16 +84,16 @@ class Forge{
   line(E,pts,r,m,o={}){this.at(E.T,()=>{const P=pts.map(a=>{const s=this.spot(E,a[0],a[1]);return add(s.p,scl(s.n,o.up||0))});this.tube(P,typeof r==='number'?P.map((_,i)=>r*(i===0||i===P.length-1?.6:1)):r,m,{k:.01,...o})})}
 }
 // what the camera and the lamps do; angles in degrees. key from the upper left, a coloured lamp low behind on either side
-const VIEW={yaw:30,pitch:7,dist:8,half:1.5,ty:.98,key:[-.62,.88,.42],keyc:[2.5,2.4,2.45],sky:[.10,.11,.16],gnd:[.05,.035,.05],rim:[.92,.32,-.55],rimc:[2.3,.62,.36],rim2:[-.86,.18,-.62],rim2c:[.42,.95,2.4],hor:[.14,.13,.20],cor:[1.15,1.0,.92],back:1.5,side:0,sat:1.16,env:1,exp:.86,lump:.005,bump:1,shade:14,off:0,bloom:1.0,br:.022,fade:[0,.45,.35]};
+const VIEW={yaw:30,pitch:7,dist:8,half:1.5,ty:.98,key:[-.62,.88,.42],keyc:[2.5,2.4,2.45],sky:[.10,.11,.16],gnd:[.05,.035,.05],rim:[.92,.32,-.55],rimc:[2.3,.62,.36],rim2:[-.86,.18,-.62],rim2c:[.42,.95,2.4],hor:[.14,.13,.20],cor:[1.15,1.0,.92],back:1.5,side:0,sat:1.16,env:1,exp:.86,lump:.005,bump:1,shade:14,off:0,bloom:1.0,br:.022,fade:[0,.45,.35],gi:1.5,haze:.62}; // gi: how much of the glow falls on the body itself, haze: how much hangs before it
 class Studio{
   constructor(ex,maxPx=512*512){this.x=ex;ex._initialize&&ex._initialize();ex.init(maxPx)}
   f32(p,n){return new Float32Array(this.x.memory.buffer,p,n)}
-  load(S,v,w,h,boil=0){const x=this.x,n=S.q.length,P=this.f32(x.prims(),n*28),M=this.f32(x.mats(),S.m.length*24),L=this.f32(x.prof(),24*34),C=this.f32(x.cam(),80),Q=this.f32(x.lamps(),12*8);
-    for(let i=0;i<n;i++)P.set(S.q[i],i*28);S.m.forEach((a,i)=>M.set(a,i*24));S.pr.slice(0,24).forEach((a,i)=>L.set(a,i*34));const lp=S.l.slice(0,12);lp.forEach((a,i)=>Q.set(a,i*8));
+  load(S,v,w,h,boil=0){const x=this.x,n=S.q.length,P=this.f32(x.prims(),n*28),M=this.f32(x.mats(),S.m.length*28),L=this.f32(x.prof(),24*34),C=this.f32(x.cam(),80),Q=this.f32(x.lamps(),12*8);
+    for(let i=0;i<n;i++)P.set(S.q[i],i*28);S.m.forEach((a,i)=>M.set(a,i*28));S.pr.slice(0,24).forEach((a,i)=>L.set(a,i*34));const lp=S.l.slice(0,12);lp.forEach((a,i)=>Q.set(a,i*8));
     const c={...VIEW,...v},y=c.yaw*D2R,p=c.pitch*D2R,cy=Math.cos(y),sy=Math.sin(y),turn=d=>nrm([d[0]*cy+d[2]*sy,d[1],-d[0]*sy+d[2]*cy]);
     C.fill(0);C[2]=c.dist;C[3]=c.half;C[4]=c.tx||0;C[5]=c.ty;C[6]=c.tz||0;C.set(turn(c.key),7);C.set(c.keyc,10);C.set(c.sky,13);C.set(c.gnd,16);C.set(turn(c.rim),19);C.set(c.rimc,22);
     C[25]=c.exp;C[26]=c.lump;C[27]=boil*5.3;C[28]=c.bump;C[30]=c.half/w*.5;C[31]=c.shade;C[32]=sy;C[33]=cy;C[34]=Math.sin(p);C[35]=Math.cos(p);C[36]=c.off;C[37]=c.aa??.10;C[38]=c.lite||0;C[39]=c.floor??-.03;
-    C.set(turn(c.rim2),40);C.set(c.rim2c,43);C.set(c.hor,46);C.set(c.cor,55);C[58]=c.side;C[59]=c.back;C[61]=c.sat;C[49]=c.env;C[50]=c.bloom;C[51]=c.br;C[60]=c.debug||0;C[52]=c.fade[0];C[53]=c.fade[1];C[54]=c.fade[2];
+    C.set(turn(c.rim2),40);C.set(c.rim2c,43);C.set(c.hor,46);C.set(c.cor,55);C[58]=c.side;C[59]=c.back;C[61]=c.sat;C[49]=c.env;C[50]=c.bloom;C[51]=c.br;C[60]=c.debug||0;C[62]=c.gi;C[63]=c.haze;C[52]=c.fade[0];C[53]=c.fade[1];C[54]=c.fade[2];
     if(!this.only)x.prep(n,w,h,lp.length)}
   fit(figs,v,o={}){const c={...VIEW,...v},n=90,H=o.wide||2.3;let x0=9,x1=-9,y0=9,y1=-9,out=0;
     for(const S of figs){this.load(S,{...c,half:H,lump:0,ty:.95},n,n);const b=this.f32(this.x.box(),4);if(b[1]<b[0])continue;if(b[0]<1||b[2]<1||b[1]>n-2)out=1;const X=i=>((i+.5)/n*2-1)*H;x0=Math.min(x0,X(b[0]));x1=Math.max(x1,X(b[1]));y0=Math.min(y0,-X(b[3]));y1=Math.max(y1,-X(b[2]))}
@@ -103,6 +104,8 @@ class Studio{
     const t=[0,1,2].map(i=>rt[i]*cx+up[i]*cy+[0,.95,0][i]);
     return{...c,tx:t[0],ty:t[1],tz:t[2],half,gx:.5-cx/(2*half),gy:o.from!=null?1:.5+(.95*Math.cos(P)+cy)/(2*half),u:1/(2*half)}}
   // twice as fine and then made smaller, for pictures that are baked
-  fine(S,v,w,h,sharp=45){this.load(S,{...v,aa:v.aa??9},w*2,h*2);this.x.rows(0,h*2);this.x.finish(0,h*2,0);const o=this.x.halve(sharp);return new Uint8ClampedArray(this.x.memory.buffer.slice(o,o+w*h*4))}
+  fine(S,v,w,h,sharp=45){this.load(S,{...v,aa:v.aa??9},w*2,h*2);this.x.rows(0,h*2);this.x.finish(0,h*2,0);const o=this.x.halve(sharp);const px=new Uint8ClampedArray(this.x.memory.buffer.slice(o,o+w*h*4));if(v.relief)px.g=this.relief(v.relief);return px}
+  // the second picture that belongs to the last one: n wide, 3n high, one byte a point (forge.c says what lies where)
+  relief(n){const p=this.x.relief(n);return new Uint8Array(this.x.memory.buffer.slice(p,p+n*n*3))}
   shoot(S,v,w,h,boil=0,all=0){this.load(S,v,w,h,boil);this.x.rows(0,h);const o=this.x.finish(0,h,all);return new Uint8ClampedArray(this.x.memory.buffer.slice(o,o+w*h*4))}
 }
