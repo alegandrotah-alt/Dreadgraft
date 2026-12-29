@@ -43,6 +43,8 @@ A graft's first picture takes 0.5 seconds instead of 0.4. Then, when nobody wait
 - `soft()`: the well-known formula for soft shadows gives 0 when the distance more than doubles between two steps. That put dark patches on everything flat (the big button looked like camouflage).
 - A comment put into the middle of a long line of C or Python swallows the rest of the line. A failed build leaves the old `.wasm` in place, so read what the compiler says.
 - Fine relief has to fade with polish: on marble it turned into leather, on glass into waves.
+- The burning edge of `suit()` also lay on the zone where a rival's bust fades out, and looked like a pale plank at the waist. Busts get none there, and what shows through while they fade is themselves upside down (`rivalFloor()`), not the bright haze.
+- A pool of light that reaches the horizon ended there like cut with a knife. `poolPic()` lets it get lost in the haze.
 - A busy sky in a rough surface sparkles. Rough things see the blurred sky (`soft` in `arenas.py`).
 - `mirrorOf()` once drew outside its own picture, and nobody missed it, because the floors mirror the sky by themselves. `browser-check.js light` looks whether shadow, mirror image and lit figure have something in them.
 - A figure cut off by the edge of its cell shows as a straight edge: `fit()` steps back when something reaches out of its window, rivals get wider cells (`near`, `w` in the frame data: how big they stand there, wings left aside). `bake.js` says when a picture touches its edge.
