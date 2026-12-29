@@ -5,7 +5,7 @@ const KEEP={grow:n=>n*1.2,tend:n=>n*1.6,mend:n=>n*.9,burnout:n=>-n*.8,fuse:n=>n*
  symb:()=>140,toll:()=>260,heads:n=>n*.7,melt:()=>420,cleave:()=>200,nil:()=>60,tyranny:n=>n*.8,stride:()=>220,glass:()=>90,trophy:()=>130,clone:()=>300,
  symb2:n=>n*4,toll2:n=>n*2,heads2:n=>n*1.4,melt2:()=>850,surge2:n=>n*3,cleave2:()=>420,nil2:()=>320,tyranny2:n=>n*4,stride2:()=>520,glass2:n=>n*1.6,trophy2:()=>330,clone2:()=>800};
 // how far the chains of an apex are, and what a free one is worth that isn't in the arena yet
-const chained=S=>{let v=0;for(const k in S.ap||{}){const q=S.ap[k];v+=q.on?S.row.some(c=>c&&c.parts.includes(k))?0:350:750*Math.pow(q.n/BIND[k].need,1.5)}return v};
+const chained=S=>{let v=0;for(const k in S.ap||{}){const q=S.ap[k];v+=q.on?S.row.some(c=>c&&c.parts.includes(k))?0:350:750*Math.pow(q.n/needs(k,q),1.5)}return v};
 // how far a wonder is, and what is under way for next round
 const wondrous=S=>{let v=0;const w=S.wn;if(w&&!w.on){const K=WONDERS[w.k];v+=K.v*.7*Math.pow(w.n/K.need,1.5)}if(S.next)v+=(S.next.dbl?700:0)+(S.next.safe?700:0);if(S.plate)v+=sum(S.plate)*.5;return v};
 function worth(D,s){const S=D.side[s],O=D.side[1-s];if(D.over!=null&&D.over<2)return D.over===s?20000:-20000;let v=(S.pot-O.pot);

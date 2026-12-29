@@ -41,7 +41,7 @@ function forge(){while(FUSE.q.length){const w=FUSE.wks.find(w=>w.up&&!w.job);if(
     const t=w.job=FUSE.q.splice(bi,1)[0],f=t.f;w.w.postMessage({id:f.id,parts:f.parts.map(partSpec),wear:f.wear,tokens:(f.tokens||[]).map(partSpec),N:t.hi?FINE:f.N,fr:t.fr,one:f.one,view:f.view||null})}}
 let FORGE_SRC='',FORGE_WASM='';/*@@WORKER@@*/
 function fig(parts,o={}){parts=parts.slice(0,4);const wear=o.wear,tok=o.tokens,key=figKey(parts,wear,tok)+(o.N?'@'+o.N:'');
-  if(!o.N&&parts.length===1&&!(wear&&wear.length)&&!(tok&&tok.length)&&(!isMe(parts[0])||parts[0]==='me'&&GFX.c&&GFX.c.me)){const g=GFX.c&&GFX.c[parts[0]];return{base:parts[0],strip:'c_'+parts[0],...g,ready:()=>img('c_'+parts[0]).ok}}
+  if(!o.N&&parts.length===1&&!(wear&&wear.length)&&!(tok&&tok.length)&&(!isMe(parts[0])||parts[0]==='me'&&GFX.c&&GFX.c.me)){const g=GFX.c&&GFX.c[parts[0]];return{base:parts[0],strip:stripOf(parts[0]),...g,ready:()=>img(stripOf(parts[0])).ok}}
   let f=FUSE.map.get(key);if(f){FUSE.map.delete(key);FUSE.map.set(key,f);if(o.now)f.now=1;return f}
   f={key,parts,wear,tokens:tok,got:{},any:false,base:isMe(parts[0])?'me':parts[0],second:parts[1],one:!!o.still,N:o.N||FUSE.N,now:o.now?1:0};FUSE.map.set(key,f);
   const ask=()=>{if(f.any||f.id||f.gone||!DOM||FUSE.ok===false||!FUSE.src)return;f.id=FUSE.seq++;for(const fr of o.still?['i0']:['i0','hit','ow','i1','i3','shut'])FUSE.q.push({f,fr});forge()};
@@ -49,7 +49,7 @@ function fig(parts,o={}){parts=parts.slice(0,4);const wear=o.wear,tok=o.tokens,k
   while(FUSE.map.size>34||FUSE.map.size>12&&figBytes()>64e6){const k=FUSE.map.keys().next().value,q=FUSE.map.get(k);q.gone=1;FUSE.q=FUSE.q.filter(t=>t.f!==q);FUSE.map.delete(k)}
   return f}
 // Finished figures are kept on the phone, so nothing is sculpted twice
-const OVEN={db:null,has:new Set(),v:'d3|'};
+const OVEN={db:null,has:new Set(),v:'d4|'};
 function openOven(){if(!DOM||!window.indexedDB)return Promise.resolve();return new Promise(r=>{let done=0;const end=()=>{if(!done){done=1;r()}};setTimeout(end,900);try{const q=indexedDB.open('claymash-figures',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'k'}).createIndex('t','t');q.onerror=end;q.onsuccess=()=>{OVEN.db=q.result;try{const g=OVEN.db.transaction('f').objectStore('f').getAllKeys();g.onerror=end;g.onsuccess=()=>{for(const k of g.result)if(k.startsWith(OVEN.v))OVEN.has.add(k.slice(OVEN.v.length));else OVEN.db.transaction('f','readwrite').objectStore('f').delete(k);end()}}catch(e){end()}}}catch(e){end()}})}
 function keepFig(f){if(!OVEN.db||!f.cv||!f.key||Object.keys(f.got).length<6)return;try{f.cv.toBlob(b=>{if(!b)return;try{const st=OVEN.db.transaction('f','readwrite').objectStore('f');st.put({k:OVEN.v+f.key,b,gx:f.gx,gy:f.gy,u:f.u,N:f.N,view:f.view,t:Date.now()});OVEN.has.add(f.key);if(OVEN.has.size>120){let n=24;st.index('t').openCursor().onsuccess=e=>{const c=e.target.result;if(!c||n--<=0)return;OVEN.has.delete(c.value.k.slice(OVEN.v.length));c.delete();c.continue()}}}catch(e){}},'image/webp',.9)}catch(e){}}
 function fromOven(f){return new Promise(r=>{try{const q=OVEN.db.transaction('f').objectStore('f').get(OVEN.v+f.key);q.onerror=()=>r(false);q.onsuccess=()=>{const v=q.result;if(!v||!v.b){r(false);return}const i=new Image(),u=URL.createObjectURL(v.b);i.onload=()=>{f.cv=mkCanvas(v.N*6,v.N);f.cv.getContext('2d').drawImage(i,0,0);URL.revokeObjectURL(u);Object.assign(f,{gx:v.gx,gy:v.gy,u:v.u,N:v.N,view:v.view,any:true});for(let j=0;j<6;j++)f.got[j]=1;if(v.view)finer(f);(f.wait||[]).forEach(q=>q());f.wait=null;r(true)};i.onerror=()=>r(false);i.src=u}}catch(e){r(false)}})}
@@ -61,7 +61,7 @@ function drawFig(c,f,fr,x,y,S,o={}){let im,N=320,i=FRI[fr]||0,g=f;
   if(f.strip){const a=img(f.strip);if(!a.ok)return false;im=a.im;N=a.h}
   else if(f.any){im=f.cv;N=f.N;if(!f.got[i])i=f.got[FRI[fr==='ow'?'i0':fr]]?FRI[fr]:0;if(!f.got[i])i=0}
   else{ // not forged yet (or it can't be): show the first creature, with the second one peeking over its shoulder
-    g=GFX.c&&GFX.c[f.base];const a=img('c_'+f.base);if(!a.ok||!g)return false;if(f.second&&FUSE.ok===false){const b=GFX.c[f.second],q=img('c_'+f.second);if(q.ok){const W=S*.62/b.u;c.save();c.translate(x+(o.flip?-1:1)*S*.55,y-S*.9);c.drawImage(q.im,0,0,q.h,q.h,-b.gx*W,-b.gy*W,W,W);c.restore()}}im=a.im;N=a.h}
+    g=GFX.c&&GFX.c[f.base];const a=img(stripOf(f.base));if(!a.ok||!g)return false;if(f.second&&FUSE.ok===false){const b=GFX.c[f.second],q=img('c_'+f.second);if(q.ok){const W=S*.62/b.u;c.save();c.translate(x+(o.flip?-1:1)*S*.55,y-S*.9);c.drawImage(q.im,0,0,q.h,q.h,-b.gx*W,-b.gy*W,W,W);c.restore()}}im=a.im;N=a.h}
   const W=S/g.u;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale((o.flip?-1:1)*(o.sx||1),o.sy||1);if(o.a!=null)c.globalAlpha*=o.a;
   c.drawImage(im,i*N,0,N,N,-g.gx*W,-g.gy*W,W,W);
   if(o.flash>0){c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,o.flash);c.drawImage(im,i*N,0,N,N,-g.gx*W,-g.gy*W,W,W)}
@@ -83,4 +83,5 @@ function drawThumb(c,k,x,y,h){const i=(GFX.thumbs||[]).indexOf(k),im=img('thumbs
 // lighter and darker versions of a colour
 const hexRGB=h=>h.length<6?[1,2,3].map(i=>parseInt(h[i]+h[i],16)):[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toHex=a=>'#'+a.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
 const blend=(a,b,t)=>{const A=hexRGB(a),B=hexRGB(b);return toHex(A.map((v,i)=>mix(v,B[i],t)))};
-const partCol=k=>{if(k==='egg')return'#ff8a3a';const f=CR[k]?CR[k].f:'stone';return FAMS[f].col};
+// name:u is an apex without its chains
+const stripOf=k=>'c_'+k.replace(':','_'),partCol=k=>{if(k==='egg')return'#ff8a3a';k=bare(k);const f=CR[k]?CR[k].f:'stone';return FAMS[f].col};

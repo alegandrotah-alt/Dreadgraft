@@ -1,7 +1,7 @@
 // ---------- hunts on the table: shadows that show where it will strike, eggs, a mouth in the floor ----------
 const huntH=()=>G&&G.D&&G.D.tb&&G.D.tb.h?hq(G.D):null;
 // does everything lie open? In a hunt always, and while a Signalwatchman of yours stands the rival's shells are glass
-const openNow=()=>!!(G&&(G.o.open||G.D.side[0].row.some(c=>c&&!c.fresh&&c.tr.some(t=>t[0]==='glass'))));
+const openNow=()=>!!(G&&(G.o.open||G.D.side[0].row.some(c=>c&&!c.fresh&&c.tr.some(t=>t[0]==='glass'||t[0]==='glass2'))));
 // what will stand opposite in lane l although nobody does yet: {pow}. And whether a hit there counts at all
 function huntFoe(D,l){const h=D.tb&&D.tb.h?hq(D):null;if(!h||h.k!=='stalk'&&h.k!=='brute'||huntLane(D,h.k)!==l)return null;return{pow:h.k==='stalk'?h.p+(h.g||0)*(D.tb.beat||0):brutePow(D,h),body:1}}
 const huntDeaf=(D,l)=>{const T=D.tb,h=T&&T.h?hq(D):null;return!!h&&(!!D.side[1].md.none||h.k==='stalk'&&huntLane(D,'stalk')!==l||h.k==='prey'&&T.at!==l)};

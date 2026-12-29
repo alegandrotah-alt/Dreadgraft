@@ -16,7 +16,7 @@ const APF={
   u(S,o,M){const L=lean_(o);for(const s of[-1,1]){fwing_(S,M,o,[s*.34,1.50,-.30+L*.5],s,8,s<0?1.42:1.22,.135,{a:.55,b:1.0,c:.95});torn_(S,o,M,[s*.40,1.52,.30+L],[s*.8,-.2,.6],4,.046)}
    // the swords of everybody who wore it before, in a ring behind the crown
    for(let i=0;i<11;i++){const a=(i-5)*.40;S.blade([Math.sin(a)*.34,1.86+Math.cos(a)*.30,-.36+L*.6],[Math.sin(a),Math.cos(a),-.10],.86-.05*Math.abs(i-5),.046,.016,M.gold,{face:[0,0,1]})}
-   S.ell([0,1.30,.27+L*.7],[.10,.15,.07],M.glow);S.lamp([0,1.30,.74+L],M.gl,2.6,1.2);flame(S,[0,1.24,.37+L*.7],.34,.085,M,o,{n:4,sp:.2,e:1.2,sd:3})}},
+   S.ell([0,1.28,.27+L*.7],[.09,.10,.06],M.fl2);flame(S,[0,1.21,.37+L*.7],.40,.095,M,o,{n:5,sp:.26,lamp:0,sd:3})}},
  elder:{b(S,o,M){const L=LN(o,.12,.08);links_(S,loop_([0,.06+L*.4],.44,.45,.60,.76,-205,205,13),.052,M.iron);links_(S,loop_([0,.06+L*.6],.41,.42,1.22,1.04,-150,150,11),.050,M.iron);lock_(S,[0,.66,.56+L*.5],1.15,M);for(const s of[-1,1]){const up=o.hit?.34:0;cuff_(S,M,[s*.72,.80+up*1.3,.42+L],.115);leash_(S,M,[s*.72,.72+up*1.3,.44+L],[s*.88,0,.58])}},
   u(S,o,M){const L=LN(o,.12,.08),b=o.br*.02,bk=S.mat('#33281a',{r:.78,bump:[1,1.3,3.0],dirt:.35,crack:[.7,2.2],g:M.gl}),w=o.sw*.05;
    // the crown it had before the sun went out. Every branch of it watches

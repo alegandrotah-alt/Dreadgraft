@@ -2,11 +2,13 @@
 // Everything here runs without a screen. slam(D,ev) plays one round out and, when ev is a list, writes down what happened for the screen to show.
 const HAND=3,POT=10000,LATE_ROUND=9,down50=v=>Math.floor(v/50)*50;
 function rnd(D){D.rs=D.rs+0x6D2B79F5|0;let t=Math.imul(D.rs^D.rs>>>15,1|D.rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
-function newSide(o){return{name:o.name||'',pot:o.pot||POT,max:o.max||o.pot||POT,cr:o.max?(o.pot<=o.max/3?2:o.pot<=o.max*2/3?1:0):0,deck:o.deck.slice(),hand:[],row:[null,null,null],tool:[null,null,null],scrap:[],lost:[],swap:1,extra:0,mashed:0,played:0,md:{...(o.md||{})},f:{},bo:o.bonus||bonusOf(o.deck),wn:o.w&&WONDERS[o.w]?{k:o.w,n:0,on:0}:null,ap:chainsOf(o.deck),plate:[0,0,0]}}
+function newSide(o){return{name:o.name||'',pot:o.pot||POT,max:o.max||o.pot||POT,cr:o.max?(o.pot<=o.max/3?2:o.pot<=o.max*2/3?1:0):0,deck:o.deck.slice(),hand:[],row:[null,null,null],tool:[null,null,null],scrap:[],lost:[],swap:1,extra:0,mashed:0,played:0,md:{...(o.md||{})},f:{},bo:o.bonus||bonusOf(o.deck),wn:o.w&&WONDERS[o.w]?{k:o.w,n:0,on:0}:null,ap:chainsOf(o.deck,o.md),save:o.md&&o.md.save||0,plate:[0,0,0]}}
 const bo=(S,f)=>S.bo[f]?BONUS[f].v[S.bo[f]-1]:0;
 // a and b: {name, deck:[cards], pot, md}. tiles: up to three plate names. rules: boss rules, for side 1
 function newDuel(o){const D={rs:o.seed>>>0||1,round:0,side:[newSide(o.a),newSide(o.b)],tiles:(o.tiles||[null,null,null]).slice(),rules:(o.rules||[]).slice(),blind:o.blind||0,splats:0,over:null,tb:{...(o.tb||{})}};
   for(const S of D.side){for(let i=S.deck.length-1;i>0;i--){const j=Math.floor(rnd(D)*(i+1));[S.deck[i],S.deck[j]]=[S.deck[j],S.deck[i]]}
+    // whoever leads the night steps forward first
+    if(S.md.apFirst){const i=S.deck.findIndex(c=>(c.m||[c.c]).some(p=>BIND[p]));if(i>=0)S.deck.push(S.deck.splice(i,1)[0])}
     if(S.md.start)S.md.start.forEach((c,i)=>{S.row[i]=c?Object.assign(born(c),{fresh:0}):null})}
   startRound(D);return D}
 function draw(D,S,n,ev,s){while(S.hand.length<n&&(S.deck.length||S.scrap.length)){if(!S.deck.length){S.deck=S.scrap;S.scrap=[];for(let i=S.deck.length-1;i>0;i--){const j=Math.floor(rnd(D)*(i+1));[S.deck[i],S.deck[j]]=[S.deck[j],S.deck[i]]}if(ev)ev.push({t:'reshuffle',s})}S.hand.push(S.deck.pop())}}
@@ -26,7 +28,7 @@ const barred=(D,s,c,l)=>{const R=D.rules;if(R.length){if(l===1&&R.includes('gap'
 const canPlay=(D,s,c,l)=>!barred(D,s,c,l);
 function play(D,s,i,l){const S=D.side[s],c=S.hand[i];if(!c||!canPlay(D,s,c,l))return false;S.hand.splice(i,1);S.played++;
   if(isTool(c)){S.tool[l]=c;return'tool'}
-  let n=freeIn(S,born(c));if(S.md.small&&n.pow<=400)n.pow+=S.md.small;const b=S.row[l];if(!b){S.row[l]=n;return'place'}
+  let n=freeIn(S,born(c));if(S.md.apPow&&bears(n))n.pow+=S.md.apPow;if(S.md.small&&n.pow<=400)n.pow+=S.md.small;const b=S.row[l];if(!b){S.row[l]=n;return'place'}
   if(D.rules.includes('apart')){S.scrap.push(...b.cards);S.row[l]=n;return'place'}
   let lamb=0;for(const q of[b,n])for(const t of q.tr){if(t[0]==='treat')S.extra++;else if(t[0]==='lamb')lamb=Math.max(lamb,t[1])}
   S.row[l]=mashed(D,S,l,b,n);S.mashed++;if(lamb){const j=[0,1,2].find(j=>!S.row[j]&&!(j===1&&D.rules.includes('gap')));if(j!=null)S.row[j]={id:uid(),parts:['sheep'],cards:[],pow:lamb,tr:[],fam:'sugar',age:0,fresh:1,mix:[],amber:0,st:{},sprout:1,lamb:1}}if(S.md.mashDraw&&S.mashed===1)S.extra++;return'mash'}
@@ -41,7 +43,7 @@ function slam(D,ev){
   // what a wonder counts
   const wk=(s,by,n=1)=>{const w=A[s].wn;if(w&&!w.on&&n>0&&WONDERS[w.k].by===by)w.n=Math.min(WONDERS[w.k].need,w.n+n)},wset=(s,by,n)=>{const w=A[s].wn;if(w&&!w.on&&WONDERS[w.k].by===by)w.n=Math.max(w.n,Math.min(WONDERS[w.k].need,n))},wn0=A.map(S=>S.wn?S.wn.n:0),took=[null,null,null];
   // what the chains of an apex count. c: the creature that did it, for those that only count what it does itself
-  const ap0=A.map(S=>S.ap?Object.fromEntries(Object.keys(S.ap).map(k=>[k,S.ap[k].n])):null),bk=(s,by,n=1,c,max)=>{const P=A[s].ap;if(!P||!(n>0))return;for(const k in P){const q=P[k],K=BIND[k];if(q.on||K.by!==by||K.it&&!(c&&!c.sprout&&c.parts.includes(k)))continue;q.n=Math.min(K.need,max?Math.max(q.n,n):q.n+n)}};
+  const ap0=A.map(S=>S.ap?Object.fromEntries(Object.keys(S.ap).map(k=>[k,S.ap[k].n])):null),bk=(s,by,n=1,c,max)=>{const P=A[s].ap;if(!P||!(n>0))return;for(const k in P){const q=P[k],K=BIND[k];if(q.on||K.by!==by||K.it&&!(c&&!c.sprout&&c.parts.includes(k)))continue;q.n=Math.min(needs(k,q),max?Math.max(q.n,n):q.n+n)}};
   // a Hollowobelisk anywhere, and nobody's skills work
   const still=()=>{for(let s=0;s<2;s++)for(let l=0;l<3;l++){const c=A[s].row[l];if(c&&!c.st.pin&&T[l]!=='dark'&&raw(c,'nil'))return true}return false};
   // a free one only silences the other side
@@ -59,17 +61,19 @@ function slam(D,ev){
     if(D.over!=null)return;const S=A[s];
     // a beast's core: in some hunts nothing hurts it, in others only what hits the right lane
     if(s===1&&(why==='hit'||why==='burn')&&(S.md.none||why==='hit'&&from&&D.tb.only&&!D.tb.only.includes(from.l))){if(n>0&&why==='hit')say('crust',{s,d:n,miss:S.md.none?1:2});return}
-    if(S.f.safe&&why!=='price'){if(n>0)say('crust',{s,d:n});return}if((why==='hit'||why==='burn')&&A[1-s].f.dbl)n*=2;if(why==='hit'){let g=(S.f.nougat||0)+(S.md.guard||0)+bo(S,'stone');for(let l=0;l<3;l++)if(has(s,l,'guard'))for(const t of S.row[l].tr)if(t[0]==='guard')g+=t[1];
+    if(S.f.safe&&why!=='price'){if(n>0)say('crust',{s,d:n});return}if((why==='hit'||why==='burn')&&A[1-s].f.dbl)n*=2;if(why==='hit'){let g=(S.f.nougat||0)+(S.md.guard||0)+(S.md.apGuard&&S.row.some(bears)?S.md.apGuard:0)+bo(S,'stone');for(let l=0;l<3;l++)if(has(s,l,'guard'))for(const t of S.row[l].tr)if(t[0]==='guard')g+=t[1];
       if(g>0){const m=Math.max(0,n-g);if(m<n)say('guard',{s,d:n-m});n=m}if(S.md.crust&&n<S.md.crust){if(n>0)say('crust',{s,d:n});return}if(S.md.once&&!S.f0){S.f0=1;say('crust',{s,d:n});return}}
     else if(why==='burn')n+=(A[1-s].md.burn||0)+bo(A[1-s],'ember');
-    if(n<=0)return;if(why==='burn'){wk(1-s,'burn',n);bk(1-s,'burn',n)}else if(why==='hit'&&from){S.f['br'+from.l]=1;bk(1-s,'hits',1,A[1-s].row[from.l])}S.pot-=n;say('pot',{s,d:-n,v:Math.max(0,S.pot),why,from});crack(s);if(why==='hit'&&A[1-s].md.leech)heal(1-s,Math.min(A[1-s].md.leech,n));if(over())return;
+    if(n<=0)return;if(why==='burn'){wk(1-s,'burn',n);bk(1-s,'burn',n)}else if(why==='hit'&&from){S.f['br'+from.l]=1;bk(1-s,'hits',1,A[1-s].row[from.l])}S.pot-=n;say('pot',{s,d:-n,v:Math.max(0,S.pot),why,from});keep(s);crack(s);if(why==='hit'&&A[1-s].md.leech)heal(1-s,Math.min(A[1-s].md.leech,n));if(over())return;
     if(why==='hit'){S.f.hit=1;for(let l=0;l<3;l++)if(has(s,l,'spite'))for(const t of S.row[l].tr)if(t[0]==='spite'&&D.over==null){say('trick',{s,l,k:'spite',n:t[1],id:S.row[l].id});pot(1-s,t[1],'burn',{s,l})}}};
   // a pot cracks at two thirds and at one third: some clay falls out, so its owner draws one more card
   const crack=s=>{const S=A[s];while(S.pot>0&&(S.cr||0)<2&&S.pot<=S.max*(2-(S.cr||0))/3){S.cr=(S.cr||0)+1;S.extra++;say('crack',{s,n:S.cr})}};
+  // once a night the apex that leads throws itself before the core
+  const keep=s=>{const S=A[s];if(S.pot>0||!S.save)return;const d=S.save-S.pot;S.pot=S.save;S.save=0;say('save',{s,d,v:S.pot})};
   const heal=(s,n)=>{const S=A[s],d=Math.min(n,S.max-S.pot);if(d<=0||D.over!=null)return;S.pot+=d;say('pot',{s,d,v:S.pot,why:'mend'})};
-  const splat=(s,l,by,why)=>{const S=A[s],c=S.row[l];if(!c)return;const q=quiet(s,l);if(!q&&why!=='rule'){const i=c.tr.findIndex(t=>t[0]==='crumble');if(i>=0){const n=c.tr[i][1];say('trick',{s,l,k:'crumble',n,id:c.id});c.tr=c.tr.filter((_,j)=>j!==i);const d=n-c.pow;c.pow=n;say('pow',{s,l,id:c.id,d,v:n,why:'flat'});return}}S.row[l]=null;D.splats++;wk(0,'splat');wk(1,'splat');bk(0,'splat');bk(1,'splat');bk(s,'slain',1,c);say('splat',{s,l,id:c.id,why});
+  const splat=(s,l,by,why)=>{const S=A[s],c=S.row[l];if(!c)return;const q=quiet(s,l);if(!q&&why!=='rule'){const i=c.tr.findIndex(t=>t[0]==='crumble');if(i>=0){const n=c.tr[i][1];say('trick',{s,l,k:'crumble',n,id:c.id});c.tr=c.tr.filter((_,j)=>j!==i);const d=n-c.pow;c.pow=n;say('pow',{s,l,id:c.id,d,v:n,why:'flat'});return}}S.row[l]=null;D.splats++;wk(0,'splat');wk(1,'splat');bk(0,'splat');bk(1,'splat');bk(1-s,'felled');bk(s,'slain',1,c);say('splat',{s,l,id:c.id,why});
     const cards=c.cards.slice();S.lost.push(c);const tohand=k=>{const j=cards.indexOf(k);if(j>=0)cards.splice(j,1);S.hand.push(k);S.extra++;say('tohand',{s,l,c:k})};
-    if(c.st.crypt)cards.slice().forEach(tohand);
+    if(c.st.crypt)cards.slice().forEach(tohand);else if(S.md.apBack&&bears(c)&&!c.tr.some(t=>t[0]==='heads2')){const k=cards.find(k=>(k.m||[k.c]).some(p=>BIND[p]));if(k)tohand(k)}
     if(!q)for(const t of c.tr){if(t[0]==='thorns'){if(A[1-s].row[l])say('trick',{s,l,k:'thorns',n:t[1],id:c.id}),lose(1-s,l,t[1],s,'thorns')}
       else if(t[0]==='backfire'){say('trick',{s,l,k:'backfire',n:t[1],id:c.id});pot(1-s,t[1],'burn',{s,l})}
       else if(t[0]==='back'&&!c.st.crypt){const k=cards.find(k=>(k.m||[k.c]).includes('cat'));if(k){say('trick',{s,l,k:'back',id:c.id});tohand(k)}}
@@ -91,7 +95,7 @@ function slam(D,ev){
   const X={D,A,T:D.tb,count,say,gain,lose,splat,pot,heal,bounce,least,most,LN,turn,took,spawn,md:(s,k,n)=>{A[s].md[k]=(A[s].md[k]||0)+n},next:(s,k)=>{(A[s].next=A[s].next||{})[k]=1}};
   // 1. cloths off. Creatures that sit out their first slam
   say('up',{rows:ev?[A[0].row.map(snap),A[1].row.map(snap)]:0});
-  for(let s=0;s<2;s++)for(let l=0;l<3;l++){const c=A[s].row[l];if(!c)continue;if(!c.age&&raw(c,'late')){c.st.sit=1}if(c.fresh&&A[s].md.left&&l===0)gain(s,l,A[s].md.left,'glaze');if(c.fresh&&A[s].md.all)gain(s,l,A[s].md.all,'glaze');
+  for(let s=0;s<2;s++)for(let l=0;l<3;l++){const c=A[s].row[l];if(!c)continue;if(!c.age&&raw(c,'late')){c.st.sit=1}if(c.fresh&&A[s].md.left&&l===0)gain(s,l,A[s].md.left,'glaze');if(c.fresh&&A[s].md.all)gain(s,l,A[s].md.all,'glaze');if(c.fresh&&A[s].md.apCourt&&!c.sprout&&c.parts.some(p=>CR[p]&&CR[p].f===A[s].md.apFam))gain(s,l,A[s].md.apCourt,'glaze');
     if(c.fresh&&!c.sprout&&A[s].wn&&!A[s].wn.on&&WONDERS[A[s].wn.k].by==='clays'){const w=A[s].wn;w.seen=w.seen||[];for(const f of famsOf(c.parts))if(!w.seen.includes(f))w.seen.push(f);w.n=Math.min(6,w.seen.length)}}
   for(let s=0;s<2;s++){wk(s,'mash',A[s].mashed);bk(s,'laid',A[s].played)}
   if(D.rules.length){const need=D.rules.find(k=>k.startsWith('need_')),f=need&&need.slice(5),small=D.rules.includes('small');let told=0;const tell=k=>{if(!told++)say('rule',{k})};
@@ -207,11 +211,12 @@ function slam(D,ev){
   if(D.over==null)for(let s=0;s<2;s++){const S=A[s];wk(s,'stand',S.row.filter(c=>c&&!c.st.wait).length);wk(s,'held',LN.filter(l=>!S.f['br'+l]).length);const won=took.filter(q=>q===s).length;wk(s,'lanes',won);if(S.wn&&!S.wn.on&&WONDERS[S.wn.k].by==='pair')S.wn.n=won>1?S.wn.n+1:0;if(S.pot<3000)wk(s,'low')}
   for(let s=0;s<2&&D.over==null;s++){const w=A[s].wn;if(!w||w.on)continue;const K=WONDERS[w.k];if(w.n!==wn0[s])say('wn',{s,k:w.k,n:w.n,d:w.n-wn0[s]});if(w.n>=K.need){w.on=1;say('wonder',{s,k:w.k});K.go(X,s)}}
   // the chains: what this round broke, and whoever is out of them
+  function burst_(s,k,l){const M=A[s].md;if(M.apBurn)pot(1-s,M.apBurn,'burn',l==null?undefined:{s,l});if(M.apCopy&&D.over==null){const j=LN.find(j=>!A[s].row[j]);if(j!=null)spawn(s,j,[k],CR[k].p+freeUp(M),CR[k].f,{free:[k]})}}
   if(D.over==null)for(let s=0;s<2;s++){const S=A[s],P=S.ap;if(!P)continue;for(const c of S.row)if(c&&!c.st.wait){bk(s,'stood',1,c);bk(s,'reach',c.pow,c,1)}
-    for(const k in P){const q=P[k],K=BIND[k];if(q.on)continue;if(q.n!==ap0[s][k])say('bind',{s,k,n:q.n,d:q.n-ap0[s][k]});if(q.n<K.need)continue;q.on=1;
-      const l=[0,1,2].find(l=>S.row[l]&&!S.row[l].sprout&&S.row[l].parts.includes(k));if(l!=null){const c=setFree(S.row[l],k);say('free',{s,k,l,cr:snap(c)});say('pow',{s,l,id:c.id,d:FREEP,v:c.pow,why:'free'});continue}
-      let c=null;for(const L of[S.deck,S.scrap]){const i=L.findIndex(c=>(c.m||[c.c]).includes(k));if(i>=0){c=L.splice(i,1)[0];break}}say('free',{s,k,l:-1,c:c||S.hand.find(c=>!isTool(c)&&(c.m||[c.c]).includes(k)),here:c?0:1});if(c){S.hand.push(c);S.extra++}}}
-  if(D.over==null&&D.round>=LATE_ROUND){const n=300*(D.round-LATE_ROUND+1);say('dark',{n});A[0].pot-=n;say('pot',{s:0,d:-n,v:Math.max(0,A[0].pot),why:'dark'});if(!A[1].md.none){A[1].pot-=n;say('pot',{s:1,d:-n,v:Math.max(0,A[1].pot),why:'dark'})}crack(0);crack(1);over()}
+    for(const k in P){const q=P[k],K=BIND[k];if(q.on)continue;if(q.n!==ap0[s][k])say('bind',{s,k,n:q.n,d:q.n-ap0[s][k],of:needs(k,q)});if(q.n<needs(k,q))continue;q.on=1;
+      const l=[0,1,2].find(l=>S.row[l]&&!S.row[l].sprout&&S.row[l].parts.includes(k));if(l!=null){const c=setFree(S.row[l],k,S.md);say('free',{s,k,l,cr:snap(c)});say('pow',{s,l,id:c.id,d:freeUp(S.md),v:c.pow,why:'free'});burst_(s,k,l);continue}
+      let c=null;for(const L of[S.deck,S.scrap]){const i=L.findIndex(c=>(c.m||[c.c]).includes(k));if(i>=0){c=L.splice(i,1)[0];break}}say('free',{s,k,l:-1,c:c||S.hand.find(c=>!isTool(c)&&(c.m||[c.c]).includes(k)),here:c?0:1});if(c){S.hand.push(c);S.extra++}burst_(s,k)}}
+  if(D.over==null&&D.round>=LATE_ROUND){const n=300*(D.round-LATE_ROUND+1);say('dark',{n});A[0].pot-=n;say('pot',{s:0,d:-n,v:Math.max(0,A[0].pot),why:'dark'});keep(0);if(!A[1].md.none){A[1].pot-=n;say('pot',{s:1,d:-n,v:Math.max(0,A[1].pot),why:'dark'})}crack(0);crack(1);over()}
   return finish();
   function finish(){D.twice=null;D.fog=null;for(const S of A){S.tool.forEach((t,l)=>{if(t){S.scrap.push(t);S.tool[l]=null}});for(const c of S.row)if(c){c.age++;c.fresh=0;c.mix=[];c.st={}}}return D}
 }
@@ -231,4 +236,4 @@ const RULES={
 };
 const cloneCr=c=>c&&({...c,st:{...c.st}});
 const cloneTb=t=>{const o={};for(const k in t)o[k]=t[k]&&typeof t[k]==='object'?Array.isArray(t[k])?t[k].slice():{...t[k]}:t[k];return o};
-function cloneDuel(D){return{rs:D.rs,round:D.round,tiles:D.tiles,rules:D.rules,blind:D.blind,splats:D.splats,over:D.over,ta:D.ta,post:D.post,tb:cloneTb(D.tb),side:D.side.map(S=>({...S,deck:S.deck.slice(),hand:S.hand.slice(),row:S.row.map(cloneCr),tool:S.tool.slice(),scrap:S.scrap.slice(),lost:S.lost.slice(),f:{...S.f},next:S.next?{...S.next}:null,md:{...S.md},plate:S.plate?S.plate.slice():[0,0,0],wn:S.wn?{...S.wn,seen:S.wn.seen&&S.wn.seen.slice()}:null,ap:S.ap?Object.fromEntries(Object.entries(S.ap).map(([k,q])=>[k,{...q}])):null}))}}
+function cloneDuel(D){return{rs:D.rs,round:D.round,tiles:D.tiles,rules:D.rules,blind:D.blind,splats:D.splats,over:D.over,ta:D.ta,post:D.post,rv:D.rv,tb:cloneTb(D.tb),side:D.side.map(S=>({...S,deck:S.deck.slice(),hand:S.hand.slice(),row:S.row.map(cloneCr),tool:S.tool.slice(),scrap:S.scrap.slice(),lost:S.lost.slice(),f:{...S.f},next:S.next?{...S.next}:null,md:{...S.md},plate:S.plate?S.plate.slice():[0,0,0],wn:S.wn?{...S.wn,seen:S.wn.seen&&S.wn.seen.slice()}:null,ap:S.ap?Object.fromEntries(Object.entries(S.ap).map(([k,q])=>[k,{...q}])):null}))}}

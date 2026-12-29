@@ -2,7 +2,7 @@
 const SAVE_V=1,NEWS_V=5;let META=null;
 const SET={sfx:.8,mus:.6,hap:1,speed:1,calm:0,low:0,fps:0};
 const store={get(k){try{return DOM?localStorage.getItem(k):null}catch(e){return null}},set(k,v){try{if(DOM)localStorage.setItem(k,v)}catch(e){}},del(k){try{if(DOM)localStorage.removeItem(k)}catch(e){}}};
-function freshMeta(){const own={};many(START).forEach(k=>own[k]=(own[k]||0)+1);return{v:SAVE_V,own,kiln:[],decks:[{n:'First horrors',c:many(START)}],cur:0,beat:{},shards:0,mixes:{},pot:'me',wear:[],me:{wear:[]},dr:{},kid:1,run:null,duel:null,stats:{duels:0,wins:0,mashes:0,slams:0,best:0},runs:[],best:0,puz:{},tips:{},seenNew:[],born:Date.now(),ghosts:[],vis:null,vn:0,won:0,feats:{},post:[],giant:null,way:{},at:null,res:null,news:NEWS_V}}
+function freshMeta(){const own={};many(START).forEach(k=>own[k]=(own[k]||0)+1);return{v:SAVE_V,own,kiln:[],lead:{},freed:{},decks:[{n:'First horrors',c:many(START)}],cur:0,beat:{},shards:0,mixes:{},pot:'me',wear:[],me:{wear:[]},dr:{},kid:1,run:null,duel:null,stats:{duels:0,wins:0,mashes:0,slams:0,best:0},runs:[],best:0,puz:{},tips:{},seenNew:[],born:Date.now(),ghosts:[],vis:null,vn:0,won:0,feats:{},post:[],giant:null,way:{},at:null,res:null,news:NEWS_V}}
 // the result that was on the screen when the app went away: only when everything in it still exists
 const resOk=q=>{const L=(a,f)=>!a||Array.isArray(a)&&a.every(f),c=k=>!!(CR[k]||TOOLS[k]);return!!q&&typeof q==='object'&&!!q.mode&&(!q.id||!!RIVALS[q.id])&&L(q.pick3,c)&&(!q.gift||c(q.gift))&&(!q.mash||!!q.mash.m&&L(q.mash.m,k=>!!CR[k]))&&L(q.wg,k=>!!WONDERS[k])&&L(q.fts,k=>!!FEATS[k])&&(!q.who||!!q.who.parts&&L(q.who.parts,k=>/^me(:|$)/.test(k)||!!CR[k]))};
 // a save made whole: what it lacks is filled in, cards the game doesn't know are dropped

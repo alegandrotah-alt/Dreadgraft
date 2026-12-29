@@ -40,7 +40,7 @@ const FLARE={flash:q=>q.r>Q.S*.9&&[q.x,q.y+q.r*.45,q.r*2,.60*(q.a||.9),q.l*1.35]
 function flareOf(q){if(!LQ()||V.scene!=='duel')return;const f=FLARE[q.k]&&FLARE[q.k](q);if(f&&f[1]>Q.edge)flare(f[0],f[1],f[2],q.col,f[3],f[4])}
 // ---- figures
 // where the picture of one frame is
-function figSrc(f,fr){let i=FRI[fr]||0;if(f.strip){const a=img(f.strip);return a.ok?{im:a.im,N:a.h,sx:i*a.h,sy:0,k:f.strip+i,g:f}:null}if(f.any){if(!f.got[i])i=f.got[FRI[fr==='ow'?'i0':fr]]?FRI[fr]:0;if(!f.got[i])i=0;return{im:f.cv,N:f.N,sx:i*f.N,sy:0,k:f.key+'@'+f.N+'.'+i,g:f}}const g=GFX.c&&GFX.c[f.base],a=img('c_'+f.base);return a.ok&&g?{im:a.im,N:a.h,sx:i*a.h,sy:0,k:'c_'+f.base+i,g}:null}
+function figSrc(f,fr){let i=FRI[fr]||0;if(f.strip){const a=img(f.strip);return a.ok?{im:a.im,N:a.h,sx:i*a.h,sy:0,k:f.strip+i,g:f}:null}if(f.any){if(!f.got[i])i=f.got[FRI[fr==='ow'?'i0':fr]]?FRI[fr]:0;if(!f.got[i])i=0;return{im:f.cv,N:f.N,sx:i*f.N,sy:0,k:f.key+'@'+f.N+'.'+i,g:f}}const g=GFX.c&&GFX.c[f.base],a=img(stripOf(f.base));return a.ok&&g?{im:a.im,N:a.h,sx:i*a.h,sy:0,k:stripOf(f.base)+i,g}:null}
 const rivSrc=(id,fr)=>{const g=GFX.r&&GFX.r[id],a=img('r_'+id),i=RRI[fr]||0;return a.ok&&g?{im:a.im,N:a.h,sx:i*a.h,sy:0,k:'r_'+id+i,g}:null},thingSrc=n=>{const t=thingAt(n),a=img('things');return t&&a.ok?{im:a.im,N:320,sx:t[0],sy:t[1],k:'t_'+n,g:t[2]}:null};
 const SUITS=new Map(),SUITM=40e6;let suitB=0;const suitKeep=(k,v)=>{SUITS.set(k,v);suitB+=v.width*v.height*4;while(suitB>SUITM&&SUITS.size>1){const o=SUITS.keys().next().value,z=SUITS.get(o);suitB-=z.width*z.height*4;SUITS.delete(o)}return v},
   // when the size, the arena or the amount of light changes

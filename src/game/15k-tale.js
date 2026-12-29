@@ -5,8 +5,8 @@ const crName=c=>c.name||(c.egg?'An egg':c.beast||c.head?mashName(c.parts):c.lamb
 const LANEN=['Left lane','Middle lane','Right lane'];
 function tale(ev,round){const L=LANEN.map(()=>({pair:null,gone:[null,null],out:[],rel:[null,null],mix:[[],[]]})),core=[{d:0,why:[],cr:0},{d:0,why:[],cr:0}],by={},at=[[null,null,null],[null,null,null]],say=[];let cause=null,over=null;
   const add=(A,t,n,g)=>{const q=A.find(q=>q.t===t&&(q.n<0)===(n<0));if(q){q.n+=n;q.x++}else A.push({t,n,x:1,g})},note=(r,t)=>{if(r&&!r.ch.some(q=>q.t===t))r.ch.push({t,n:0,x:1})};
-  const rec=(c,s,l)=>{const r={id:c.id,s,l,parts:c.parts.slice(),wear:c.wear,n:crName(c),sprout:!!c.sprout,p0:c.pow,p:c.pow,pc:null,ch:[],aft:[],fate:''};by[c.id]=r;at[s][l]=r;return r};
-  const why=e=>{const w=e.why;if(w==='dent')return'Wound';if(BONUS[w]&&BONUS[w].n)return BONUS[w].n;if(w==='glaze')return'Brand';if(w==='spores')return'Spores';if(w==='amber')return MIXES['moss stone'].n;if(w==='tile')return'The altar';if(w==='egg')return'Struck';if(w==='wonder'&&!cause)return'Engine';if(TRICKS[w]&&w!=='none')return TRICKS[w].n;return cause||''};
+  const rec=(c,s,l)=>{const r={id:c.id,s,l,parts:looks(c).slice(),wear:c.wear,n:crName(c),sprout:!!c.sprout,p0:c.pow,p:c.pow,pc:null,ch:[],aft:[],fate:''};by[c.id]=r;at[s][l]=r;return r};
+  const why=e=>{const w=e.why;if(w==='dent')return'Wound';if(BONUS[w]&&BONUS[w].n)return BONUS[w].n;if(w==='glaze')return'Brand';if(w==='free')return'Broke its chains';if(w==='spores')return'Spores';if(w==='amber')return MIXES['moss stone'].n;if(w==='tile')return'The altar';if(w==='egg')return'Struck';if(w==='wonder'&&!cause)return'Engine';if(TRICKS[w]&&w!=='none')return TRICKS[w].n;return cause||''};
   for(const e of ev){const T=e.t,r=e.id!=null?by[e.id]:null;
     if(T==='up'){if(e.rows)for(let s=0;s<2;s++)for(let l=0;l<3;l++)if(e.rows[s][l])rec(e.rows[s][l],s,l)}
     else if(T==='tool'){cause=TOOLS[e.k].n;L[e.l].rel[e.s]=e.k}else if(T==='mix'){cause=MIXES[e.k].n;L[e.l].mix[e.s].push(e.k)}else if(T==='trick')cause=TRICKS[e.k].n;else if(T==='bonus')cause=BONUS[e.k].n;else if(T==='rule')cause=RULES[e.k]?RULES[e.k].n:'';
@@ -20,7 +20,10 @@ function tale(ev,round){const L=LANEN.map(()=>({pair:null,gone:[null,null],out:[
     else if(T==='move'){const R=e.row.map(id=>id!=null?by[id]||null:null);at[e.s]=R;R.forEach((q,l)=>{if(q)q.l=l})}
     else if(T==='shift'){at[e.s][e.l]=null;at[e.s][e.j]=r;if(r)r.l=e.j}
     else if(T==='spawn'){const q=rec(e.cr,e.s,e.l);q.new=1}
-    else if(T==='shape'){if(r)r.parts=e.cr.parts.slice()}
+    else if(T==='shape'){const q=by[e.cr.id];if(q)q.parts=looks(e.cr).slice()}
+    else if(T==='bind'){if(e.n<e.of)say.push(`${e.s?'Their':'Your'} ${CR[e.k].a+CR[e.k].b}: ${numK(e.n)} of ${numK(e.of)}.`)}
+    else if(T==='save'){const c=core[e.s];c.d+=e.d;add(c.why,'It bled for you',e.d)}
+    else if(T==='free'){const q=e.cr&&by[e.cr.id];if(q)q.parts=looks(e.cr).slice();say.push(`${e.s?'Their':'Your'} ${CR[e.k].a+CR[e.k].b} broke its chains${e.l<0?` and came to ${e.s?'their':'your'} hand`:''}.`)}
     else if(T==='clash'||T==='hit'){const a=at[0][e.l],b=at[1][e.l],q=L[e.l];q.pair=[a,b];for(const c of[a,b])if(c&&c.pc==null)c.pc=c.p;q.out.push(T==='clash'?{k:'clash',w:e.win,bang:e.bang}:{k:'hit',s:e.s,g:e.ghost});cause=null}
     else if(T==='smash'){const q=L[e.l];q.pair=[at[0][e.l],at[1][e.l]];for(const c of q.pair)if(c&&c.pc==null)c.pc=c.p;q.out.push({k:'egg'})}
     else if(T==='splat'||T==='leave'){if(r){const l=r.l;r.dead=1;if(r.pc==null)r.fate=T==='leave'?'Back in the hand':e.why==='drown'?'Drowned':'Gone before the clash';if(at[r.s][l]===r)at[r.s][l]=null;if(!L[l].gone[r.s])L[l].gone[r.s]=r}}

@@ -2,7 +2,7 @@
 // G: the duel on the table. {D, mode, rival, lv, onEnd, undo:[], hot (two players on one phone), sees}
 let G=null;
 const DROP_MS=260;
-function resetView(){V.fig.clear();V.parts.length=V.fly.length=V.tags.length=0;V.tw.length=0;V.decals=[];V.shards=null;V.cardFx=[];V.toolFx=null;V.ptool=[null,null,null];V.rtool=[0,0,0];V.focus=null;V.actor=null;V.dim=0;V.shake=0;V.white=0;V.slow=0;V.drag=null;V.sel=null;V.over=null;V.hand=[];V.riv={fr:null,until:0,hop:0};V.speed=1;V.info=null;V.hint=null;V.lean=null;V.boss=null;V.hurry=1;V.fast=0;V.ball=null;V.balls=[];V.won=null;V.wcut=null;V.acut=null;V.town=null;V.hunt=null;V.tramFx=V.waveFx=V.boltFx=V.findFx=V.fistFx=null;V.lum=null;V.flares=[];V.smoke=[]}
+function resetView(){V.fig.clear();V.parts.length=V.fly.length=V.tags.length=0;V.tw.length=0;V.decals=[];V.shards=null;V.cardFx=[];V.toolFx=null;V.ptool=[null,null,null];V.rtool=[0,0,0];V.focus=null;V.actor=null;V.dim=0;V.shake=0;V.white=0;V.slow=0;V.drag=null;V.sel=null;V.over=null;V.hand=[];V.riv={fr:null,until:0,hop:0};V.speed=1;V.info=null;V.hint=null;V.lean=null;V.boss=null;V.hurry=1;V.fast=0;V.ball=null;V.balls=[];V.won=null;V.wcut=null;V.acut=null;V.fcut=null;V.guard=null;V.ap=null;V.early=null;V.town=null;V.hunt=null;V.tramFx=V.waveFx=V.boltFx=V.findFx=V.fistFx=null;V.lum=null;V.flares=[];V.smoke=[]}
 function setPot(s,id,D){V.pots[s]={id,img:'p_'+id,sv:D.side[s].pot,max:D.side[s].max,cr:D.side[s].cr||0,dx:0,rot:0,sq:0,flash:0,pk:1,gone:0}}
 // o: {rival (id or null), a:{deck,pot,md}, b:{deck,pot,md}, tiles, rules, lv, mode, look, onEnd(win), name, seed, resume}
 async function startDuel(o){if(DOM&&$('talk'))$('talk').hidden=true;const seed=o.seed||(Math.random()*4e9>>>0);const D=o.resume?o.resume.D:newDuel({seed,a:o.a,b:o.b,tiles:o.tiles,rules:o.rules,blind:o.blind,tb:o.tb});
@@ -19,9 +19,9 @@ async function nextRound(resumed){const g=G,D=g.D;V.phase='deal';V.speed=1;g.und
     if(g.mode!=='puz'&&!g.o.peek&&!(D.tb&&D.tb.h))aiTurn(D,1,{lv:g.lv,max:g.lv<1?80:140,tame:g.o.tame})}
   syncFigs(1);lumps();await wait(resumed?60:420);if(G!==g)return;
   const H=D.side[0].hand;V.hand=H.map((c,i)=>({c,x:Q.deck.x,y:Q.deck.y,w:Q.deck.w,r:.4,k:1,d:i}));H.forEach((c,i)=>setTimeout(()=>sfx('card'),i*70));syncFigs(0);
-  V.phase='plan';hud();if(g.mode!=='hot')stash();coach('plan')}
+  V.phase='plan';hud();if(g.mode!=='hot')stash();coach('plan');early()}
 // make the figures on the table match the rules
-function syncFigs(s){const D=G.D,seen=new Set();for(let l=0;l<3;l++){const c=D.side[s].row[l];if(!c)continue;seen.add(c.id);let f=V.fig.get(c.id);const isNew=!f;if(!f){f=mkFig(c,s,l)}const p=plateAt(s,l);f.l=l;if(Math.abs(f.x-p.x)>1&&!isNew)tw(f,{x:p.x},200);f.y=p.y;if(f.parts.length!==c.parts.length||f.parts.join()!==c.parts.join())look(f,c);f.cr=c;f.pow=c.pow;if(s===0){if(!isNew)tw(f,{sp:c.pow},220);else f.sp=c.pow;f.mat=c.fresh?FAMS[c.fam].col:null}}
+function syncFigs(s){const D=G.D,seen=new Set();for(let l=0;l<3;l++){const c=D.side[s].row[l];if(!c)continue;seen.add(c.id);let f=V.fig.get(c.id);const isNew=!f;if(!f){f=mkFig(c,s,l)}const p=plateAt(s,l);f.l=l;if(Math.abs(f.x-p.x)>1&&!isNew)tw(f,{x:p.x},200);f.y=p.y;if(f.parts.join()!==looks(c).join())look(f,c);f.cr=c;f.pow=c.pow;if(s===0){if(!isNew)tw(f,{sp:c.pow},220);else f.sp=c.pow;f.mat=c.fresh?FAMS[c.fam].col:null}}
   for(const f of[...V.fig.values()])if(f.s===s&&!seen.has(f.id)&&!f.dead)V.fig.delete(f.id)}
 // the rival's fresh creatures: only their size and their clay show
 function lumps(){const D=G.D;let n=0;for(let l=0;l<3;l++){const c=D.side[1].row[l];if(c&&c.fresh&&!openNow()){const f=V.fig.get(c.id);if(!f)continue;const z=sizeOf(c.pow);f.cloth={z:G.o.blind===2?1:z,col:G.o.blind?'#cfc6e6':FAMS[c.fam].col,y:Q.S*5,a:1};tw(f.cloth,{y:0},DROP_MS,'in',n*90).then(()=>{sfx('drop',{r:1-z*.12});shake(.05+z*.05)});n++}V.rtool[l]=D.side[1].tool[l]?(openNow()?2:1):0}}
@@ -30,17 +30,21 @@ function handSpots(){const n=V.hand.length,s=Q.cards(Math.max(1,n));return s}
 // cards you kept lie on the pile while the slam goes on: your side needs their place
 const handAway=()=>V.phase==='slam'||V.phase==='over';
 function moveHand(){const s=handSpots(),aw=handAway()&&Q.deck,k=1-Math.pow(.0001,DT);V.hand.forEach((h,i)=>{if(V.drag&&V.drag.h===h)return;const p=aw?{x:Q.deck.x,y:Q.deck.y,w:Q.deck.w*.9,h:Q.deck.w,r:.10+.07*i}:s[i];if(!p)return;const up=V.sel===h?p.h*.10:0;h.x+=(p.x-h.x)*k;h.y+=(p.y-up-h.y)*k;h.w+=(p.w-h.w)*k;h.r+=((V.sel===h?0:p.r)-h.r)*k})}
-const cardAt=(x,y)=>{for(let i=V.hand.length-1;i>=0;i--){const h=V.hand[i],w=h.w*.56,q=h.w*.76;if(Math.abs(x-h.x)<w&&Math.abs(y-h.y)<q)return h}return null};
+const cardAt=(x,y)=>{for(let i=V.hand.length-1;i>=0;i--){const h=V.hand[i],w=h.w*.56,q=h.w*.76;if(Math.abs(x-h.x)<w&&Math.abs(y-h.y)<q)return h}
+  // still on its way: the place where it will lie counts as well
+  const s=V.phase==='plan'?handSpots():[];for(let i=s.length-1;i>=0;i--){const h=V.hand[i],p=s[i];if(h&&V.sel!==h&&Math.hypot(h.x-p.x,h.y-p.y)>6&&Math.abs(x-p.x)<p.w*.56&&Math.abs(y-p.y)<p.w*.76)return h}return null};
+// A finger that comes a moment too early is not forgotten: what it touched while the cards were being dealt counts as soon as they are there
+function early(){const e=V.early;V.early=null;if(!e||V.phase!=='plan'||!cardAt(e.x0,e.y0))return;if(!e.up){down(e.x0,e.y0,e.id);if(V.drag&&(e.x!==e.x0||e.y!==e.y0))moveTo(e.x,e.y)}else if(NOW-e.up<450){down(e.x0,e.y0,e.id);up(e.x0,e.y0)}}
 const inBox=(x,y,b,w,h)=>Math.abs(x-b.x)<w/2&&Math.abs(y-b.y)<h/2;
 function laneUnder(x,y){const top=Q.port?Q.edge-10:0,bot=Q.port?Q.hand.y-Q.hand.w*.52:H;if(y<top||y>bot)return-1;if(!Q.port&&(x<Q.cxs[0]-Q.cw*.6||x>Q.cxs[2]+Q.cw*.6))return-1;let b=0;for(let l=1;l<3;l++)if(Math.abs(x-Q.cxs[l])<Math.abs(x-Q.cxs[b]))b=l;return b}
 function preview(c,l){const S=G.D.side[0],no=barred(G.D,0,c,l);if(no)return{no,l};if(isTool(c))return{tool:c,ok:true,l};const b=G.D.rules.includes('apart')?null:S.row[l],n=born(c);if(S.md.small&&n.pow<=400)n.pow+=S.md.small;return b?{cr:mashed(G.D,S,l,b,n),mix:mixKey(b.fam,n.fam),base:b,l}:{cr:n,l}}
-function down(x,y,id){if(V.phase!=='plan'){if(V.phase==='slam'||V.boss)V.fast=1;return}if(V.drag)return;hideCoach(1);
+function down(x,y,id){if(V.phase!=='plan'){if(V.phase==='slam'||V.boss)V.fast=1;else if(V.phase==='deal')V.early={x0:x,y0:y,x,y,id,up:0};return}V.early=null;if(V.drag)return;hideCoach(1);
   const h=cardAt(x,y);if(h){V.drag={h,x,y,x0:x,y0:y,id,t:NOW,moved:false,dx:h.x-x,dy:h.y-y};V.drag.c=h.c;sfx('pick');buzz(8);strip(h.c);return}
   if(inBox(x,y,Q.slam,Q.slam.w*.92,Q.slam.w*.80)){V.press=1;sfx('press');return}
   V.tap={x,y}}
-function moveTo(x,y){const d=V.drag;if(!d)return;if(!d.moved&&Math.hypot(x-d.x0,y-d.y0)>9){d.moved=true;V.sel=null}if(!d.moved)return;d.x=x;d.y=y;const l=laneUnder(x,y-Q.S*.4),k=l>=0?{s:0,l}:null;if((V.over&&V.over.l)!==(k&&k.l)){V.over=k;if(k){const p=preview(d.c,l);d.pv=p;strip(d.c,p);if(p.cr&&p.base)fig(p.cr.parts,{now:1});sfx('tick',{v:.3})}else{d.pv=null;strip(d.c)}}
+function moveTo(x,y){const d=V.drag;if(!d)return;if(!d.moved&&Math.hypot(x-d.x0,y-d.y0)>9){d.moved=true;V.sel=null}if(!d.moved)return;d.x=x;d.y=y;const l=laneUnder(x,y-Q.S*.4),k=l>=0?{s:0,l}:null;if((V.over&&V.over.l)!==(k&&k.l)){V.over=k;if(k){const p=preview(d.c,l);d.pv=p;strip(d.c,p);if(p.cr&&p.base)fig(looks(p.cr),{now:1});sfx('tick',{v:.3})}else{d.pv=null;strip(d.c)}}
   const deck=Q.port?y>Q.deck.y-Q.deck.w*1.1&&x>Q.deck.x-Q.deck.w*1.2:inBox(x,y,Q.deck,Q.deck.w*1.9,Q.deck.w*2);if(deck!==!!V.overDeck){V.overDeck=deck;if(deck)strip(null);else strip(d.c)}}
-function up(x,y){V.fast=0;if(V.press){V.press=0;if(inBox(x,y,Q.slam,Q.slam.w,Q.slam.w))pressSlam();return}
+function up(x,y){V.fast=0;if(V.early&&!V.early.up){V.early.up=NOW;return}if(V.press){V.press=0;if(inBox(x,y,Q.slam,Q.slam.w,Q.slam.w))pressSlam();return}
   const d=V.drag;if(d){V.drag=null;const l=V.over?V.over.l:-1,deck=V.overDeck;V.over=null;V.overDeck=false;
     if(!d.moved){if(V.sel===d.h){V.sel=null;strip(null)}else{V.sel=d.h;strip(d.c);sfx('press',{v:.5})}return}
     if(deck){doSwap(d.h);strip(null);return}if(l>=0)putCard(d.h,l);else sfx('back');strip(null);return}
@@ -66,7 +70,7 @@ function putCard(h,l){const g=G,S=g.D.side[0],i=S.hand.indexOf(h.c);if(i<0||V.ph
 // V.balls: the balls of clay being kneaded right now, V.ball the newest. While there is one, neither SLAM nor undo works.
 // two lumps become one: they are drawn together, kneaded into a ball, and something new stands up
 async function mashShow(c,h,l){META.stats.mashes++;const g=G,f=V.fig.get(c.id),p=plateAt(0,l),old=f?f.cols.slice():[],card=h.c,cols=(card.m||[card.c]).map(partCol),all=old.concat(cols),b={x:p.x,y:p.y-Q.S*.85,r:0,cols:all,rot:0,a:1,sq:0,l},end=()=>{const i=V.balls.indexOf(b);if(i>=0)V.balls.splice(i,1);V.ball=last(V.balls)||null};V.balls.push(V.ball=b);G.best.push({m:c.parts.slice(),pow:c.pow,t:NOW});sfx('mash');buzz(30);
-  const nf=fig(c.parts,{now:1});if(f){f.x=p.x;tw(f,{sx:.62,sy:.62,hop:Q.S*.55},190,'in');const o={c:card,x:h.x,y:h.y,w:h.w,rot:0,a:1};V.cardFx.push(o);tw(o,{x:p.x,y:p.y-Q.S*.9,w:Q.S*.5,rot:1.4,a:.2},190,'in').then(()=>V.cardFx.splice(V.cardFx.indexOf(o),1))}
+  const nf=fig(looks(c),{now:1});if(f){f.x=p.x;tw(f,{sx:.62,sy:.62,hop:Q.S*.55},190,'in');const o={c:card,x:h.x,y:h.y,w:h.w,rot:0,a:1};V.cardFx.push(o);tw(o,{x:p.x,y:p.y-Q.S*.9,w:Q.S*.5,rot:1.4,a:.2},190,'in').then(()=>V.cardFx.splice(V.cardFx.indexOf(o),1))}
   await wait(180);if(G!==g){end();return}b.r=Q.S*.30;if(f)f.a=0;tw(b,{r:Q.S*.74},160,'back');tw(b,{rot:9},640,'io');const t0=NOW;for(let i=0;i<4;i++){burst(b.x,b.y,all,4,{v:210,s:Q.S*.07});await wait(95)}
   // wait for the sculptor, but not for ever
   while(!figReady(nf)&&NOW-t0<2600){b.sq=.10*Math.sin(NOW/60);await wait(60)}
@@ -85,7 +89,7 @@ async function pressSlam(){const g=G;if(!g||V.phase!=='plan')return;if(V.ball){g
   lean(1);hud();const ev=[];slam(g.D,ev);g.log=ev;tellTale(g,ev);tally(g.D,ev);if(g.mode!=='hot')stash();await wait(270);if(G!==g)return;await show(ev);if(G!==g)return;await afterSlam(g)}
 async function afterSlam(g){const D=g.D;V.hand=[];if(g.mode==='puz'&&D.over==null){V.phase='over';hud();await wait(300);if(G===g)g.o.onEnd(false,g);return}if(D.over!=null){V.phase='over';hud();await wait(200); /* whoever gives what it brings also clears META.duel: another one may be waiting there */ if(G===g)g.o.onEnd(D.over===0,g);return}
   // whatever the rules say is what stands on the table
-  syncFigs(0);syncFigs(1);for(const f of V.fig.values()){f.sx=f.sy=1;f.hop=0;f.a=1;f.fr=null;f.pin=0;f.sp=f.cr.pow;const p=plateAt(f.s,f.l);f.x=p.x;f.y=p.y}for(let s=0;s<2;s++)V.pots[s].sv=D.side[s].pot;
+  syncFigs(0);syncFigs(1);for(const f of V.fig.values()){f.sx=f.sy=1;f.hop=0;f.a=1;f.fr=null;f.pin=0;f.sp=f.cr.pow;const p=plateAt(f.s,f.l);f.x=p.x;f.y=p.y}for(let s=0;s<2;s++)V.pots[s].sv=D.side[s].pot;setAp(D);
   const ev=[];g.kept=D.side[0].hand.length;g.fill=drawsNext(D.side[0]);startRound(D,ev);g.round=D.round;if(ev.length)await show(ev);if(G!==g)return;lean(0);await nextRound()}
 // what the slam did, kept for whoever wants to read it: during the duel, and once it is over
 function tellTale(g,ev,round){try{const o=g.o,r=RIVALS[g.rival];g.tale=V.tale=tale(ev,round||g.D.round);g.tale.foe=g.D.tb&&g.D.tb.h?'Its core':o.name?'Their core':r?r.n:'Their core';/* two players on one phone: each reads it from their own side */if(g.hot){g.taleB=tale(ev.map(flipEv),g.D.round);g.taleB.foe='Their core'}}catch(e){oops(e)}}
@@ -119,8 +123,8 @@ function drawDuel(c){if(!V.bg)buildBG();if(V.lean)V.lean.step();const sh=V.shake
   if(V.dim>0){const my=Q.mid;c.globalAlpha=Math.min(1,V.dim*1.15);putKept(c,atSize('dim'+Math.round(my/8),W+20,H+20,k=>{const g=k.createRadialGradient(W/2+10,my+10,Q.cw*.5,W/2+10,my+10,Math.max(W,H)*.62);g.addColorStop(0,'rgba(3,2,6,.30)');g.addColorStop(1,'rgba(3,2,6,1)');k.fillStyle=g;k.fillRect(0,0,W+20,H+20)}),-10,-10);c.globalAlpha=1}
   c.restore();
   if(V.phase!=='intro')drawControls(c);
-  for(const k of V.cardFx||[])drawCard(c,k.c,k.x,k.y,k.w,{rot:k.rot,a:k.a});
-  if(V.boss)drawBoss(c);if(V.wcut)drawWcut(c);if(V.acut)drawAcut(c);
+  for(const k of V.cardFx||[])drawCard(c,nowCard(k.c,k.s||0),k.x,k.y,k.w,{rot:k.rot,a:k.a});
+  if(V.boss)drawBoss(c);if(V.wcut)drawWcut(c);if(V.acut)drawAcut(c);if(V.guard)drawGuard(c);if(V.fcut)drawFcut(c);
   drawTags(c);
   if(V.white>0){V.white=Math.max(0,V.white-DT*1.6);c.fillStyle=`rgba(255,255,255,${V.white})`;c.fillRect(0,0,W,H)}}
 // The small plate between two altars: one arrow is what somebody is ahead by, two arrows go straight through to a core. The rule book draws the same ones
@@ -153,7 +157,8 @@ function drawControls(c){const plan=V.phase==='plan',D=G.D;
   // the pile
   const d=Q.deck,left=D.side[0].deck.length;if(!(strip0&&stripCovers&&!V.overDeck&&!(V.drag&&V.drag.moved&&Q.port&&0))){c.save();if(V.overDeck){c.translate(d.x,d.y);c.scale(1.14,1.14);c.translate(-d.x,-d.y)}drawBack(c,d.x,d.y,d.w,Math.max(1,left));if(V.overDeck){c.lineWidth=3;c.strokeStyle='#fff';cutR(c,d.x-d.w*.58,d.y-d.w*.74,d.w*1.16,d.w*1.48,d.w*.12);c.stroke()}c.restore();const h=clamp(d.w*.34,15,24);c.fillStyle='#0d0b13';cutR(c,d.x+d.w*.12,d.y+d.w*.40,d.w*.56,h,h*.28);c.fill();c.lineWidth=1.2;c.strokeStyle='#8a80a6';c.stroke();say(c,String(left),d.x+d.w*.40,d.y+d.w*.40+h*.54,h*.72,'#fff',{w:700});
     const dn=plan&&!V.overDeck&&G.mode!=='puz'?drawsNext(D.side[0]):null;if(dn!=null){const px=clamp(d.w*.30,12,19);say(c,'+'+dn,d.x,d.y-d.w*.43,px,dn?'#7fe89a':'#8d86a0',{w:700,st:'#0a080f',lw:3})}
+    if(V.ap&&V.ap[0]&&!V.overDeck)drawAway(c);
     if(V.drag&&V.drag.moved&&D.side[0].swap>0&&!V.over){const px=clamp(d.w*.24,11,15);c.font=font(px,600);const w=c.measureText('Swap here').width+14;paper(c,Math.min(d.x-w/2,W-w-6),d.y-d.w*1.06,w,px*1.7,'#ffc04a',{sh:2});say(c,'Swap here',Math.min(d.x,W-w/2-6),d.y-d.w*1.06+px*.88,px,INK,{w:600})}}
   // cards
-  moveHand();const dim=!plan;for(const h of V.hand){if(V.drag&&V.drag.h===h&&V.drag.moved)continue;const aw=handAway()?clamp((Math.abs(h.x-Q.deck.x)+Math.abs(h.y-Q.deck.y)-6)/(Q.hand.w*.9),0,1):1;if(aw>.02)drawCard(c,h.c,h.x,h.y,h.w,{rot:h.r,a:(dim?.6:1)*aw,k:1+(V.sel===h?.05:0)});if(V.sel===h){c.save();c.lineWidth=3;c.strokeStyle='#fff';c.translate(h.x,h.y);c.scale(1.05,1.05);cutR(c,-h.w/2-3,-h.w*.68-3,h.w+6,h.w*1.36+6,h.w*.10);c.stroke();c.restore()}}
-  drawHint(c);const g=V.drag;if(g&&g.moved){const kx=1-Math.pow(.00001,DT),h=g.h,tx=g.x+g.dx*.35,ty=g.y+g.dy*.35-h.w*.42;h.r+=(clamp((tx-h.x)*.012,-.28,.28)-h.r)*.3;h.x+=(tx-h.x)*kx;h.y+=(ty-h.y)*kx;drawCard(c,g.c,h.x,h.y,h.w,{rot:h.r,k:V.over?.86:1.06,a:V.over?.94:1})}}
+  moveHand();const dim=!plan;for(const h of V.hand){if(V.drag&&V.drag.h===h&&V.drag.moved)continue;const aw=handAway()?clamp((Math.abs(h.x-Q.deck.x)+Math.abs(h.y-Q.deck.y)-6)/(Q.hand.w*.9),0,1):1;if(aw>.02)drawCard(c,nowCard(h.c),h.x,h.y,h.w,{rot:h.r,a:(dim?.6:1)*aw,k:1+(V.sel===h?.05:0)});if(V.sel===h){c.save();c.lineWidth=3;c.strokeStyle='#fff';c.translate(h.x,h.y);c.scale(1.05,1.05);cutR(c,-h.w/2-3,-h.w*.68-3,h.w+6,h.w*1.36+6,h.w*.10);c.stroke();c.restore()}}
+  drawHint(c);const g=V.drag;if(g&&g.moved){const kx=1-Math.pow(.00001,DT),h=g.h,tx=g.x+g.dx*.35,ty=g.y+g.dy*.35-h.w*.42;h.r+=(clamp((tx-h.x)*.012,-.28,.28)-h.r)*.3;h.x+=(tx-h.x)*kx;h.y+=(ty-h.y)*kx;drawCard(c,nowCard(g.c),h.x,h.y,h.w,{rot:h.r,k:V.over?.86:1.06,a:V.over?.94:1})}}

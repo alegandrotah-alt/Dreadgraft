@@ -122,9 +122,10 @@ function drawFigure(c,f){const S=Q.S*f.k*sizeFor(f.sp),bob=RM()?0:Math.sin(NOW/5
   if(f.mat&&!f.cloth)drawThing(c,'mat',f.x,f.y+1,Q.S*.92,{col:f.mat,a:.95*f.a,keep:1});
   if(f.cloth){const z=f.cloth.z,cl=f.cloth;c.save();if(cl.a>.5)glow(c,f.x,f.y-Q.S*(.5+.3*z)-cl.y,Q.S*(1.2+.35*z),cl.col,(.34+(RM()?0:.10*Math.sin(NOW/420+f.id)))*cl.a);drawThing(c,'cloth'+z,f.x,f.y+Q.S*.06-cl.y,Q.S*.86,{col:cl.col,a:cl.a,rot:cl.r||0,keep:1});c.restore();if(cl.y<Q.S*.4&&!f.under)return}
   const o={flip,sx:f.sx*(1-bob*.7),sy:f.sy*(1+bob),rot:f.rot,a:f.a,flash:f.flash,side:1-f.l,far:f.s===1,v},q2=lq?figSrc(f.sprite,fr):null;if(q2)drawLit(c,q2,f.x+f.ox,y,S,o);else drawFig(c,f.sprite,fr,f.x+f.ox,y,S,o);
+  if(gagged(f))gagArt(c,f,S,y);
   if(f.pin){c.save();c.globalAlpha=f.a;c.lineCap='round';for(let i=0;i<3;i++){const g=NOW/500+i*2.09,px=f.x+Math.cos(g)*S*.6,py=y-S*1.9+Math.sin(g)*S*.16,q=S*.12;for(const[w,k]of[[S*.11,INK],[S*.055,'#c79bff']]){c.strokeStyle=k;c.lineWidth=w;c.beginPath();c.moveTo(px-q,py-q);c.lineTo(px+q,py+q);c.moveTo(px+q,py-q);c.lineTo(px-q,py+q);c.stroke()}}c.restore()}}
 function figPill(c,f){if(f.a<.5||(f.cloth&&!f.under)||f.nopill)return;const h=Q.pill,n=Math.round(f.sp);(V.notes=V.notes||[]).push({x:f.x,y:f.y+Q.S*.36,w:h*2.5,h});pill(c,f.x+f.ox*.6,f.y+Q.S*.36,h,Math.max(0,n),f.cols,{k:f.pk||1,col:f.numCol});
-  if(f.cr&&!f.cr.copy&&f.cr.parts.some(p=>CA.includes(p))){const r=h*.46,w=Math.max(h*1.75,numWidth(String(Math.max(0,n)),h*.62)+h*.80);putKept(c,atSize('apexpin',r*3,r*3,q=>seal(q,'apex',r*1.5,r*1.5,r)),f.x+f.ox*.6-w/2-r*1.75,f.y+Q.S*.36-r*1.5)}}
+  if(f.cr&&!f.cr.copy&&f.cr.parts.some(p=>CA.includes(p))){const r=h*.46,w=Math.max(h*1.75,numWidth(String(Math.max(0,n)),h*.62)+h*.80);const k=f.cr.parts.find(p=>CA.includes(p)&&!(f.cr.free||[]).includes(p))||f.cr.parts.find(p=>CA.includes(p));sealAt(c,f.x+f.ox*.6-w/2-r*1.75,f.y+Q.S*.36,r,k,(f.cr.free||[]).includes(k)?{n:0,on:1}:apOf(f.s,k))}}
 // ---------- cards ----------
 const CARDC=new Map();
 const TSHORT={thumb:'+300',pin:'All to 300',wire:'Half gone',sponge:'−450',pick:'−150, no skills',cutter:'Half-size copy',dryer:'+150, untouchable',table:'All move right',magnet:'Two trade places',glove:'Blocks all hits',match:'Core −300',can:'All +100, twice',mirror:'+150, copies skills',bag:'+2 cards next',glue:'Core +600',timer:'Lane fights twice',box:'One comes back',cracker:'Both slain'};
@@ -133,7 +134,7 @@ const trickText=(k,n)=>{const t=TRICKS[k];return t.nn||!n?t.n:t.n+' '+n};
 const trickSum=tr=>{const o=[];for(const[k,n]of tr){const q=o.find(q=>q[0]===k&&q[1]===n);if(q)q[2]++;else o.push([k,n,1])}return o},trickShort=tr=>trickSum(tr).map(([k,n,c])=>trickText(k,n)+(c>1?' ×'+c:''));
 // a card: an iron frame, a black sun in the light of its bloodline, and the creature before it
 const RELC='#9fb8d6';
-function cardArt(cd,w,lite){if(lite&&cd.c&&!isTool(cd))cd={...cd,lite:1};const k=(cd.m?'m'+cd.m.join('+')+cd.p+(cd.name||'')+(cd.wear||''):cd.c)+'|'+Math.round(w*DPR);const k2=k+(cd.lite?'L':'');let q=CARDC.get(k2);const tool=isTool(cd),f=!tool&&!cd.lite&&fig(cd.m||[cd.c],{wear:cd.wear}),ok=!!(tool?img('tools').ok:cd.lite?img('thumbs').ok:figReady(f)&&(f.strip||f.any||FUSE.ok===false))&&img('badges').ok;if(q&&q.ok===ok&&(q.any===(f&&!!f.any)))return q.c;
+function cardArt(cd,w,lite){if(lite&&cd.c&&!isTool(cd))cd={...cd,lite:1};const k=(cd.m?'m'+cd.m.join('+')+cd.p+(cd.name||'')+(cd.wear||''):cd.c)+(cd.u?'~'+cd.u.join('+'):'')+(cd.ch?'^'+cd.ch:'')+'|'+Math.round(w*DPR);const k2=k+(cd.lite?'L':'');let q=CARDC.get(k2);const tool=isTool(cd),f=!tool&&!cd.lite&&fig(looks({parts:cd.m||[cd.c],free:cd.u}),{wear:cd.wear}),ok=!!(tool?img('tools').ok:cd.lite?img('thumbs').ok:figReady(f)&&(f.strip||f.any||FUSE.ok===false))&&img('badges').ok;if(q&&q.ok===ok&&(q.any===(f&&!!f.any)))return q.c;
   const h=w*1.36,pad=w*.16,cc=mkCanvas((w+pad*2)*DPR,(h+pad*2)*DPR),c=cc.getContext('2d');c.scale(DPR,DPR);c.translate(pad,pad);c.imageSmoothingQuality='high';
   const fams=tool?[]:[...new Set((cd.m||[cd.c]).map(p=>CR[p].f))],cols=tool?[RELC]:fams.map(f=>FAMS[f].col),col=cols[0],n=cols.length,tiny=w<80,by=tiny?h:h*.705,cut=w*.085,m=w*.030,kd=cardKinds(cd),M=KINDS[kd[0]||'beast'].m;
   c.fillStyle='rgba(0,0,0,.55)';cutR(c,1.5,4,w,h,cut);c.fill();if(kd.includes('apex'))horns(c,w,KINDS.apex.m);
@@ -148,11 +149,11 @@ function cardArt(cd,w,lite){if(lite&&cd.c&&!isTool(cd))cd={...cd,lite:1};const k
   else{const g2=f.strip||f.any?f:GFX.c[f.base]||{u:.4,gy:.9},fs=Math.min(w*1.06*(g2.u||.4),(h*.72)/(g2.gy||.9)*(g2.u||.4));glow(c,w*.5,h*.665,w*.40,col,.5);drawFig(c,f,'i0',w*.5,h*.678,fs)}
   if(!tiny){g=c.createLinearGradient(0,by,0,h);g.addColorStop(0,'#1a1722');g.addColorStop(1,'#0b0910');c.fillStyle=g;c.fillRect(0,by,w,h-by);cols.forEach((k,i)=>{seam(c,()=>{c.beginPath();c.moveTo(w*i/n,by);c.lineTo(w*(i+1)/n,by)},k,1.1,.95)})}
   c.restore();c.save();cols.forEach((k,i)=>{c.save();if(n>1){c.beginPath();c.rect(w*i/n,0,w/n,h);c.clip()}c.globalAlpha=.85;c.lineWidth=Math.max(1,w*.010);c.strokeStyle=blend(k,'#ffffff',.18);cutR(c,m,m,w-m*2,h-m*2,cut*.86);c.stroke();c.restore()});c.restore();
-  if(!tiny){const name=cardName(cd),t=tool?TSHORT[cd.c]:cd.m?trickShort(tricksOf(cd)).slice(0,2).join(', ')||'No skill':trickText(CR[cd.c].t,CR[cd.c].n);
+  if(!tiny){const name=cardName(cd),t=tool?TSHORT[cd.c]:trickShort(trNow(tricksOf(cd),cd.u)).slice(0,2).join(', ')||'No skill';
   say(c,name,w*.5,by+h*.088,fit(c,name,w*.88,w*.138,700),TX,{w:700});say(c,t,w*.5,by+h*.205,fit(c,t,w*.88,w*.112,600),blend(col,'#ffffff',.42),{w:600})}
-  if(!tool){const p=cd.m?cd.p:CR[cd.c].p,ph=tiny?w*.30:w*.205;const tw=Math.max(ph*1.75,numWidth(p,ph*.62)+ph*.80);pill(c,tw/2-w*.045,ph*.40,ph,p,cols);if(!tiny)fams.forEach((f,i)=>drawBadge(c,f,w*.895-i*w*.17,w*.115,w*.205))}
+  if(!tool){const p=(cd.m?cd.p:CR[cd.c].p)+(cd.u?cd.u.length*FREEP:0),ph=tiny?w*.30:w*.205;const tw=Math.max(ph*1.75,numWidth(p,ph*.62)+ph*.80);pill(c,tw/2-w*.045,ph*.40,ph,p,cols);if(!tiny)fams.forEach((f,i)=>drawBadge(c,f,w*.895-i*w*.17,w*.115,w*.205))}
   // the sign of its kind: an apex left, a forged one right, a relic where a creature has its power
-  if(kd.includes('apex')){const r=w*(tiny?.135:.092),x=tiny?w*.125:w*.105,y=tiny?h*.90:by-w*.112;glow(c,x,y,r*2.1,KINDS.apex.col,.55);seal(c,'apex',x,y,r)}
+  if(kd.includes('apex')){const r=w*(tiny?.135:.092),x=tiny?w*.125:w*.105,y=tiny?h*.90:by-w*.112;glow(c,x,y,r*2.1,KINDS.apex.col,.55);const L=(cd.m||[cd.c]).filter(p=>BIND[p]),b=L.find(p=>!(cd.u||[]).includes(p));apexSeal(c,x,y,r,b||L[0],cd.ch||0,!b)}
   if(kd[0]==='forged'){const r=w*(tiny?.135:.092),x=tiny?w*.875:w*.895,y=tiny?h*.90:by-w*.112;glow(c,x,y,r*2.1,KINDS.forged.col,.55);seal(c,'forged',x,y,r)}
   if(tool)seal(c,'relic',w*(tiny?.14:.115),w*(tiny?.14:.115),w*(tiny?.155:.115));
   q={c:cc,ok,any:f&&!!f.any,pad};CARDC.set(k2,q);if(CARDC.size>90)CARDC.delete(CARDC.keys().next().value);return cc}
@@ -186,6 +187,7 @@ function drawFx(c){for(let i=V.fx.length-1;i>=0;i--){V.fx[i].t+=DT*Math.max(1,V.
     else if(q.k==='slash'){const r=q.r,p=clamp(u*2.4,0,1),z=clamp((u-.25)*1.5,0,1);c.save();c.translate(q.x,q.y);c.rotate(q.a||0);c.globalAlpha=a;for(const[w,col]of[[r*.20,q.col],[r*.07,'#ffffff']]){c.fillStyle=col;c.beginPath();const x0=mix(-r,r,z*.8),x1=mix(-r,r,p);c.moveTo(x0,-Math.sin((x0/r+1)*1.571)*r*.16);for(let j=0;j<=10;j++){const x=mix(x0,x1,j/10),h=Math.sin((x/r+1)*1.571);c.lineTo(x,-h*r*.16-h*w)}for(let j=10;j>=0;j--){const x=mix(x0,x1,j/10),h=Math.sin((x/r+1)*1.571);c.lineTo(x,-h*r*.16+h*w*.5)}c.closePath();c.fill()}c.restore()}
     else if(q.k==='flash'){c.globalAlpha=a*(q.a||.9);const r=q.r*(.7+.5*e);c.drawImage(glowPic(q.col),q.x-r,q.y-r,r*2,r*2)}
     else if(q.k==='column'){const w=q.r*(1-.6*e),h=q.h;c.globalAlpha=a;c.drawImage(pillarPic(q.col),q.x-w/2,q.y-h,w,h)}
+    else if(q.k==='fn')q.fn(c,u,a);
     else if(q.k==='bolt'){c.globalAlpha=a;c.lineJoin='round';for(const[w,col]of[[q.w||6,q.col],[(q.w||6)*.35,'#ffffff']]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();q.p.forEach((z,j)=>j?c.lineTo(z[0],z[1]):c.moveTo(z[0],z[1]));c.stroke()}}}c.restore()}
 const zig=(x0,y0,x1,y1,w=22,n=7)=>{const p=[[x0,y0]];for(let i=1;i<n;i++)p.push([mix(x0,x1,i/n)+(Math.random()-.5)*w*2,mix(y0,y1,i/n)+(Math.random()-.5)*w]);p.push([x1,y1]);return p};
 // a number with a dark rim, made once

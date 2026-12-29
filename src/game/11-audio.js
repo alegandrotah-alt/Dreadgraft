@@ -56,6 +56,9 @@ const SND={
  lamp:()=>smp(.9,a=>{hiss(a,0,.5,500,2600,.45,.8,{at:1500,dec:1.6});boom(a,0,.3,120,60,.5);bell(a,.12,440,.7,.35)}),
  spin:()=>smp(1.1,a=>{let t=0;for(let i=0;i<13;i++){iron(a,t,620-i*12,.05,.55);t+=.028+i*.0068}bell(a,.86,294,.24,.6)}),
  fire:()=>smp(1.7,a=>{hiss(a,0,1.6,260,1900,.42,1,{at:9000,dec:1});growl(a,0,1.4,46,64,.6,{f:240,at:9000});for(let i=0;i<34;i++)hiss(a,.2+Math.abs(nz())*1.3,.012,4200,2400,.6,.65,{at:2});boom(a,0,.5,130,44,.7)}),
+ chain:()=>smp(.60,a=>{for(let i=0;i<12;i++)iron(a,.010+i*.036+.014*Math.abs(nz()),500+420*Math.abs(nz()),.07,.30+.34*Math.abs(nz()));hiss(a,0,.36,2600,4400,.7,.15,{at:900})}),
+ snap:()=>smp(.55,a=>{iron(a,0,880,.17,.7);iron(a,.005,1318,.12,.5);hiss(a,0,.03,6000,2400,.5,.9,{at:2});boom(a,0,.22,270,92,.55);for(let i=0;i<5;i++)iron(a,.11+i*.055+.02*Math.abs(nz()),700+520*Math.abs(nz()),.05,.20)}),
+ unbind:()=>smp(2.2,a=>{boom(a,0,1.5,230,33,1.3);iron(a,0,196,.9,.5);iron(a,.004,277,.6,.35);hiss(a,0,.30,6000,900,.45,.9,{at:4});for(let i=0;i<26;i++){const t=.05+1.1*Math.pow(Math.abs(nz()),1.4);iron(a,t,480+720*Math.abs(nz()),.08,.30*(1-t/1.5))}tone(a,.04,1.7,110,109,.5,{at:3000,dec:1.2,fm:2,fmr:1.5});tone(a,.04,1.7,165,164,.28,{at:3000,dec:1.2,fm:1.2,fmr:1.5})}),
  roar:()=>smp(1.6,a=>{growl(a,0,1.45,150,62,1.1,{f:760,am:26,at:2600,r:1.8,n:.9});growl(a,.04,1.35,75,40,.8,{f:300,am:19,at:4000,r:1.8});boom(a,0,.8,110,34,.6)}),
 };
 // They are worked out in a worker of their own right after the start, so nothing stutters (some take a tenth of a second on a phone).
