@@ -1,6 +1,6 @@
-- Every card says what it is: creatures, relics, forged ones and apexes each have a frame and a sign of their own.
-- Your deck shows how much room is left for each of them. Tap a number for its rule. A card that doesn't fit says why and offers a swap.
-- After a slam, the eye above your pile tells you what happened: lane by lane, who gained what, and why.
-- A rule book with pictures and your own numbers, on the start screen, in your deck and in every duel.
-- Every apex has a plan, a deck the game builds around it, and an entrance.
-- "Fill it for me" builds better decks. And Swap trades 1,000 at most now: two Maskweavers won far too much.
+- Every arena has a light of its own: shadows fall away from the black sun, wet floors mirror whoever stands on them, and what burns lights up the stones around it.
+- Weather: rain, embers, ash, spores, snow, fog, and light that streams past the towers.
+- All creatures, rivals, relics and arenas are forged again: wet scales, cracked rock, worn iron, wings you can see the light through.
+- A third of the rivals were cut off at the side of their picture. They're whole now.
+- Charges blur, blows light up the floor, and dust stays behind.
+- Settings, Light and weather: Full, Some or Plain. A phone that can't keep up turns it down by itself.

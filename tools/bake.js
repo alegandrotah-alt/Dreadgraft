@@ -1,13 +1,16 @@
-// Makes the pictures in www/gfx with the forge. node tools/bake.js <what> [part of]   e.g. node tools/bake.js creatures 0 2 ; ONLY=fox,hound limits it
+// Makes the pictures in www/gfx with the forge. node tools/bake.js <what> [part of]   e.g. node tools/bake.js creatures 0 2 ; ONLY=fox,hound limits it; OUT=/tmp/try puts everything there, to look at first
 // what: creatures me rivals tools things pots props wonders letters logo ui thumbs. Frame data goes to art/frames/*.json (the build puts it in the page). The arenas come from tools/arenas.py.
 const fs=require('fs'),path=require('path'),K=require('./forge.js'),st=K.native(K.studio(3100*1100)),g=require('./engine.js')();
-const root=path.join(__dirname,'..'),out=path.join(root,'www/gfx'),meta=path.join(root,'art/frames');fs.mkdirSync(out,{recursive:true});fs.mkdirSync(meta,{recursive:true});
+const root=path.join(__dirname,'..'),out=process.env.OUT||path.join(root,'www/gfx'),meta=process.env.OUT||path.join(root,'art/frames');fs.mkdirSync(out,{recursive:true});fs.mkdirSync(meta,{recursive:true});
 const what=process.argv[2]||'all',part=+(process.argv[3]||0),of=+(process.argv[4]||1),only=process.env.ONLY?process.env.ONLY.split(','):null;
 const J=s=>JSON.parse(g('JSON.stringify('+s+')')),CR=J('CR'),RIV=J('RIVALS');
 const r3=v=>Math.round(v*1000)/1000,mt=v=>({gx:r3(v.gx),gy:r3(v.gy),u:r3(v.u)}),FR=['i0','i1','i3','shut','hit','ow'];
 const CN=384; // a creature's or a rival's picture (10-art.js knows it too)
 const shot=(S,v,w,h=w)=>st.fine(S,v,w,h);
-const strip=(name,figs,view,N,q=82)=>{const v=st.fit([figs[0],figs[figs.hit]],view,{pad:.10});const sh=K.sheet(N*figs.length,N);figs.forEach((S,i)=>sh.put(shot(S,v,N),N,N,i*N,0));sh.save(path.join(out,name+'.webp'),q);return{...mt(v),n:figs.length}};
+// a figure that touches the side of its picture is cut off there, and it shows
+const whole=(p,N,name,i,low=N)=>{let n=0;for(let y=0;y<low;y++)n+=(p[y*N*4+3]>70)+(p[(y*N+N-1)*4+3]>70);for(let x=0;x<N;x++)n+=p[x*4+3]>70;if(n>2)console.log(`\n  ${name}, frame ${i}: cut off at the edge of its picture`);return p};
+const strip=(name,figs,view,N,q=82)=>{const v=st.fit([figs[0],figs[figs.hit]],view,{pad:.10});const sh=K.sheet(N*figs.length,N);figs.forEach((S,i)=>sh.put(whole(shot(S,v,N),N,name,i),N,N,i*N,0));sh.save(path.join(out,name+'.webp'),q);return{...mt(v),n:figs.length}};
+// a rival down to the hips. near: how big they stand there when arms and weapons that reach far out are left aside
 const bust=(figs,m)=>st.fit([figs[0],figs[2]],m.view,{pad:.03,from:m.from??.80,max:.88}),mist=(p,N)=>{for(let y=Math.floor(N*.84);y<N;y++){const k=Math.max(0,1-(y/N-.84)/.15),a=k*k*(3-2*k);for(let x=0;x<N;x++)p[(y*N+x)*4+3]*=a}return p};
 // one file of frame data a kind; a part or a single one is added to what is there
 const put=(f,o)=>{const p=path.join(meta,f+'.json'),lock=p+'.lock';for(let i=0;i<200;i++){try{fs.mkdirSync(lock);break}catch(e){Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,50)}}try{const a=fs.existsSync(p)?JSON.parse(fs.readFileSync(p)):{};fs.writeFileSync(p,JSON.stringify(Array.isArray(o)?o:Object.assign(a,o)))}finally{fs.rmdirSync(lock)}};
@@ -21,7 +24,7 @@ const jobs={
  creatures(){Object.keys(CR).concat('egg').filter(k=>K.MON[k]).forEach((k,i)=>{if(!mine(k,i))return;const figs=FR.map(p=>K.figure([{k}],p).S);figs.hit=4;put('creatures',{[k]:strip('c_'+k,figs,K.MON[k].view,CN)});process.stdout.write(k+' ')})},
  me(){const L=FR.map(p=>K.figure([{k:'me'}],p).S);L.hit=4;put('creatures',{me:strip('c_me',L,K.MON.me.view,CN)})},
  // rivals down to the hips: they loom over the far edge of the arena, and fade out below
- rivals(){Object.values(RIV).forEach((r,i)=>{if(!mine(r.id,i)||!K.MON['r_'+r.id])return;const N=CN,F=['i0','i1','hit','ow'],figs=F.map(p=>K.figure([{k:'r_'+r.id}],p).S),v=bust(figs,K.MON['r_'+r.id]),sh=K.sheet(N*4,N);figs.forEach((S,j)=>sh.put(mist(shot(S,v,N),N),N,N,j*N,0));sh.save(path.join(out,'r_'+r.id+'.webp'),82);put('rivals',{[r.id]:mt(v)});process.stdout.write(r.id+' ')})},
+ rivals(){Object.values(RIV).forEach((r,i)=>{if(!mine(r.id,i)||!K.MON['r_'+r.id])return;const F=['i0','i1','hit','ow'],figs=F.map(p=>K.figure([{k:'r_'+r.id}],p).S),v=bust(figs,K.MON['r_'+r.id]),N=Math.round(CN*Math.min(1.42,Math.max(1,v.half/.95))/16)*16,sh=K.sheet(N*4,N);figs.forEach((S,j)=>sh.put(mist(whole(shot(S,v,N),N,r.id,j,N*.8|0),N),N,N,j*N,0));sh.save(path.join(out,'r_'+r.id+'.webp'),82);put('rivals',{[r.id]:{...mt(v),w:r3(v.near)}});process.stdout.write(r.id+' ')})},
  tools(){const T=J('TK'),N=240,c=6,sh=K.sheet(N*c,N*Math.ceil(T.length/c)),m={};T.forEach((k,i)=>{const f=K.thing(k),v=st.fit([f.S],f.view,{pad:.10});sh.put(shot(f.S,v,N),N,N,(i%c)*N,Math.floor(i/c)*N);m[k]=mt(v)});sh.save(path.join(out,'tools.webp'),84);put('tools',m)},
  things(){const m={},L=['cloth0','cloth1','cloth2','mat','splat0','splat1','splat2','plateA','plateB','shard','star','heart','lump'],N=320,c=5,sh=K.sheet(N*c,N*Math.ceil(L.length/c));
   L.forEach((n,i)=>{const f=K.thing(n),v=st.fit([f.S],f.view,{pad:.08});sh.put(shot(f.S,v,N),N,N,(i%c)*N,Math.floor(i/c)*N);m[n]={...mt(v),i}});sh.save(path.join(out,'things.webp'),86);put('things',m);

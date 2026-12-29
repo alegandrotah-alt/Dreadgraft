@@ -11,6 +11,7 @@ The sun has been a black hole in the sky for nine hundred years. You wake up in 
 - **75 creatures in seven bloodlines**, each with its own way to win: Blight keeps growing, Inferno goes for the core, the Abyss withers what stands opposite, Storm sends power along the lanes, the Void steals and comes back, Flesh loves being grafted, Iron guards and takes no wounds. Five or nine cards of one bloodline switch on its bonus. 18 relics on top.
 - **The crucible:** forge something you made and it becomes a card of your own, with the name you gave it, in what you took off your rivals. Send a portrait of it.
 - **Nothing hidden:** every kind of card has a frame and a sign of its own, your deck counts how many relics, forged creatures and apexes still fit, and a card that doesn't fit says why and offers a swap. A rule book with pictures and your own numbers is one tap away, also in a duel, and after every slam you can read what happened, lane by lane, and why.
+- **Twelve places, each with a light of its own.** Whoever stands in an arena wears its colour, throws a shadow away from the black sun and is mirrored in its wet floor; a burning creature lights up the stones around it. Spores, embers, ash, rain or snow drift through, and light streams past the towers. One setting says how much of it you see, and a phone that can't keep up turns it down by itself.
 - **The road** runs through twelve painted regions, one after the other, and you walk it: 31 rivals from the Rotwood to the Black Throne, eight bosses that bend the rules, and an ending.
 - **Beside the road** there's more. *Hunts:* 36 beasts, nine ways to fight that no duel has. One flees from lane to lane, one charges your strongest, one lays what you laid a round ago, one is a mouth in the floor that wants to be fed. They hide nothing, and what you beat serves you; then its alpha comes. *Lairs:* twelve apexes, one in every region, that fight three different ways. There is one of each, and a deck bears only one. *Vaults:* twelve locks that open to a single slam, with an old horror behind each.
 - **The last city:** past the throne the wall has fallen. Sixteen more rivals in four arenas that each do something of their own: things lie about for whoever wins the lane, a war train comes through, lanterns favour one bloodline after the other, a belt moves everybody along. Their bosses change the rules again when their core cracks. Fourteen new creatures live out there, and the second ending.
@@ -47,13 +48,13 @@ node tools/sim.js --mode cards|levels|family   # which cards, how sharp opponent
 node tools/puzzles.js 60 7               # invents the executions again (vaults 8: the locks of the vaults)
 node tools/perf.js ../old/www www        # how long a frame and a new graft take, here and in another version
 node tools/bake.js creatures|me|rivals|tools|things|pots|props|wonders|letters|logo|ui|thumbs   # forges the pictures in www/gfx (minutes)
-python3 tools/arenas.py                  # paints the arenas (floors in C, skies in Python; needs opencv and pillow)
+python3 tools/arenas.py [arena] [--only p,l,v] [--k .5 --to /tmp/try]   # paints the arenas and the maps of their floors (floors in C, skies in Python; needs opencv and pillow; half an hour for all)
 python3 tools/wastes.py [region]         # paints the landscapes of the road from the same numbers that place its stops
 python3 tools/music.py                   # composes and renders the music in www/music
 node tools/icon.js                       # the app icon and start picture
 tools/build-forge.sh                     # compiles the forge (needs: pip install ziglang)
 ```
-Inside the code many things still carry the names of the clay world (pots, plates, tricks, wonders, visitors): `art/LOOK.md` has the list of old and new words, `art/WASTES.md` the design of the road. Those names are in people's saves, codes and letters, so they stay.
+Inside the code many things still carry the names of the clay world (pots, plates, tricks, wonders, visitors): `art/LOOK.md` has the list of old and new words, `art/WASTES.md` the design of the road, `art/LIGHT.md` how the light is made. Those names are in people's saves, codes and letters, so they stay.
 
 Every push to `main` runs the checks, builds a signed Android APK, installs it over the released one in an emulator to see whether the player's game is still there, and only then puts it on Releases. It also puts the web version on GitHub Pages, once that is switched on (Settings, Pages, Source: GitHub Actions).
 

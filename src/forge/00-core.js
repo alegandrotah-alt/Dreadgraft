@@ -94,10 +94,11 @@ class Studio{
     C[25]=c.exp;C[26]=c.lump;C[27]=boil*5.3;C[28]=c.bump;C[30]=c.half/w*.5;C[31]=c.shade;C[32]=sy;C[33]=cy;C[34]=Math.sin(p);C[35]=Math.cos(p);C[36]=c.off;C[37]=c.aa??.10;C[38]=c.lite||0;C[39]=c.floor??-.03;
     C.set(turn(c.rim2),40);C.set(c.rim2c,43);C.set(c.hor,46);C.set(c.cor,55);C[58]=c.side;C[59]=c.back;C[61]=c.sat;C[49]=c.env;C[50]=c.bloom;C[51]=c.br;C[60]=c.debug||0;C[52]=c.fade[0];C[53]=c.fade[1];C[54]=c.fade[2];
     if(!this.only)x.prep(n,w,h,lp.length)}
-  fit(figs,v,o={}){const c={...VIEW,...v},n=90,H=o.wide||2.3;let x0=9,x1=-9,y0=9,y1=-9;
-    for(const S of figs){this.load(S,{...c,half:H,lump:0,ty:.95},n,n);const b=this.f32(this.x.box(),4);if(b[1]<b[0])continue;const X=i=>((i+.5)/n*2-1)*H;x0=Math.min(x0,X(b[0]));x1=Math.max(x1,X(b[1]));y0=Math.min(y0,-X(b[3]));y1=Math.max(y1,-X(b[2]))}
+  fit(figs,v,o={}){const c={...VIEW,...v},n=90,H=o.wide||2.3;let x0=9,x1=-9,y0=9,y1=-9,out=0;
+    for(const S of figs){this.load(S,{...c,half:H,lump:0,ty:.95},n,n);const b=this.f32(this.x.box(),4);if(b[1]<b[0])continue;if(b[0]<1||b[2]<1||b[1]>n-2)out=1;const X=i=>((i+.5)/n*2-1)*H;x0=Math.min(x0,X(b[0]));x1=Math.max(x1,X(b[1]));y0=Math.min(y0,-X(b[3]));y1=Math.max(y1,-X(b[2]))}
+    if(out&&H<3.6)return this.fit(figs,v,{...o,wide:H*1.35}); // wings that reach out of the window: step back
     if(x1<x0)return c;if(o.from!=null)y0=o.from-.95; // a bust: cut off below that height
-    const m=H/n*2.4+(o.pad||.05);let cx=(x0+x1)/2,cy=(y0+y1)/2,half=Math.max((x1-x0)/2,(y1-y0)/2)+m;if(o.from!=null){half=Math.max((x1-x0)/2+m,(y1-y0+m)/2);if(o.max)half=Math.min(half,Math.max(o.max,(y1-y0+m)/2));cy=y0+half}
+    const m=H/n*2.4+(o.pad||.05);let cx=(x0+x1)/2,cy=(y0+y1)/2,half=Math.max((x1-x0)/2,(y1-y0)/2)+m;if(o.from!=null){half=Math.max((x1-x0)/2+m,(y1-y0+m)/2);c.near=1/(2*(o.max?Math.min(half,Math.max(o.max,(y1-y0+m)/2)):half));cy=y0+half}
     const Y=c.yaw*D2R,P=c.pitch*D2R,rt=[Math.cos(Y),0,-Math.sin(Y)],up=[-Math.sin(Y)*Math.sin(P),Math.cos(P),-Math.cos(Y)*Math.sin(P)];
     const t=[0,1,2].map(i=>rt[i]*cx+up[i]*cy+[0,.95,0][i]);
     return{...c,tx:t[0],ty:t[1],tz:t[2],half,gx:.5-cx/(2*half),gy:o.from!=null?1:.5+(.95*Math.cos(P)+cy)/(2*half),u:1/(2*half)}}

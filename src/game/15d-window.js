@@ -27,9 +27,9 @@ ACT.vkeep=i=>{const q=tonight(),v=visitors(q.d)[+i];if(q.w!==7||q.st)return;if(M
 // ---------- at home: somebody stands in the fog ----------
 const peekAt=()=>{const S=stageS()*(Q.port?2.05:1.75);return{x:W*(Q.port?.235:.115),y:V.stageY+S*(Q.port?.16:.30),S}};
 function drawPeek(c){const v=V.peek;if(!v)return;const f=fig(v.look,{wear:v.wear}),p=peekAt();if(!figReady(f)){V.peekT=null;return}if(V.peekT==null){V.peekT=NOW;if(NOW-(V.knT??-1e9)>45000){V.knT=NOW;setTimeout(()=>{if(SCR==='home'&&V.peek)sfx('knock')},900)}}const up=RM()?1:clamp((NOW-V.peekT-250)/1100,0,1),fr=['i0','i0','i1','i1','i0','shut','i3','i0'][(NOW/260|0)%8],col=FAMS[CR[v.look[0]].f].col;
-  c.save();c.globalAlpha=up;glow(c,p.x,p.y-p.S*1.1,p.S*1.9,col,.22+(RM()?0:.05*Math.sin(NOW/900)));drawFig(c,f,RM()?'i0':fr,p.x,p.y+p.S*.10*(1-up),p.S);
+  c.save();c.globalAlpha=up;glow(c,p.x,p.y-p.S*1.1,p.S*1.9,col,.22+(RM()?0:.05*Math.sin(NOW/900)));{const q=LQ()?figSrc(f,RM()?'i0':fr):null;if(q)drawLit(c,q,p.x,p.y+p.S*.10*(1-up),p.S,{far:1,side:p.x<W/2?1:-1});else drawFig(c,f,RM()?'i0':fr,p.x,p.y+p.S*.10*(1-up),p.S)}
   // the fog it came out of
-  const w=p.S*2.6,y0=p.y-p.S*.70,g=c.createLinearGradient(0,y0,0,p.y+p.S*.12),[r,gg,b]=hexRGB(LOOK[hereNow()].sky[1]);g.addColorStop(0,`rgba(${r},${gg},${b},0)`);g.addColorStop(1,`rgba(${r},${gg},${b},.62)`);c.globalCompositeOperation='source-atop';c.fillStyle=g;c.beginPath();c.ellipse(p.x,p.y-p.S*.16,w*.5,p.S*.62,0,0,7);c.fill();c.restore()}
+  haze(c,p.x,p.y-p.S*.05,p.S*1.9,p.S*.62,LOOK[hereNow()].sky[1],.85);c.restore()}
 // a note beside them; it is the button
 const peekTag=()=>{const v=atWindow();if(!v)return'';const n=3-visN();return`<button class="pap knk" data-a="knock"><b>${n?'They found you':'Spare me'}</b><span>${n?`${n===3?'Three hunters':n===2?'Two hunters':'One hunter'} at the gate`:'Pick one of the three'}</span><i></i></button>`};
 function placePeek(el){const e=el.querySelector('.knk');V.peek=e?atWindow():null;V.peekT=null;if(!e)return;const p=peekAt(),lg=el.querySelector('.logo').getBoundingClientRect().bottom+3;let h=e.offsetHeight,y=p.y-p.S*2.05;

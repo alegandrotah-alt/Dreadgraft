@@ -42,7 +42,7 @@ function layout(){const p=H>=W*1.02;const st=SAFE.t,sb=SAFE.b;let q;
   q.pill=clamp(q.S*.48,19,38);
   // upright there is always room for a plate's name between your plates and your cards
   if(q.port)q.row[0]=Math.min(q.row[0],q.hand.y-q.hand.w*.68-(q.S*.36+q.pill*.5+clamp(q.S*.235,10.5,15)*1.9+8));
-  q.row0=q.row[0];Q=q;Q.cards=n=>{const g=Q.hand,mx=Q.port?W-16:g.max,W1=n>3?Math.min(g.w,Math.max(g.w*.78,(mx-g.gap*(n-1))/n)):g.w,step=n>1?Math.min(W1+g.gap,(mx-W1)/(n-1)):0;return Array.from({length:n},(_,i)=>({x:g.x+(i-(n-1)/2)*step,y:g.y+(n>3?Math.abs(i-(n-1)/2)*2:0),w:W1,h:W1*1.36,r:(i-(n-1)/2)*.022}))};V.bg=null;return q}
+  Q=q;Q.cards=n=>{const g=Q.hand,mx=Q.port?W-16:g.max,W1=n>3?Math.min(g.w,Math.max(g.w*.78,(mx-g.gap*(n-1))/n)):g.w,step=n>1?Math.min(W1+g.gap,(mx-W1)/(n-1)):0;return Array.from({length:n},(_,i)=>({x:g.x+(i-(n-1)/2)*step,y:g.y+(n>3?Math.abs(i-(n-1)/2)*2:0),w:W1,h:W1*1.36,r:(i-(n-1)/2)*.022}))};V.bg=null;return q}
 const plateAt=(s,l)=>({x:Q.cxs[l],y:Q.row[s]});
 // a tool waits at the right of its plate, never off the screen
 const toolX=l=>Math.min(Q.cxs[l]+Q.S*.90,(Q.port?W-SAFE.r:Q.hand.x-Q.strip.w*.5)-Q.S*.46),toolAt=l=>({x:toolX(l),y:Q.row[0]-Q.S*.18});
@@ -67,22 +67,22 @@ function wrap(c,t,w){const out=[];let l='';for(const q of t.split(' ')){const n=
 const fit=(c,t,w,px,wt,f)=>{c.font=font(px,wt,f);const m=c.measureText(t).width;return m>w?px*w/m:px};
 
 // ---------- the arena ----------
-const BGM=8,ARENA={p:.148,l:.12,v:.56}; // where the floor begins, in shares of the picture's height
+const BGM=8,ARENA={p:.148,l:.12,v:.56,u:1,h:1}; // where the floor begins, in shares of the picture's height. u and h are skies only: v's and l's, sharper
 // draws an arena so that the edge of its floor lies at e: the sky keeps to the edge from above, the floor from below
 // kind: one letter for both, or one for the sky and one for the floor
 function drawArena(c,name,kind,w,h,e,again){let ok=true;const[s,f=s]=kind,part=(q,go)=>{const a=img('b_'+name+'_'+q);if(a.ok)go(a.im,a.w,a.h,ARENA[q]);else{ok=false;if(!a.bad)(a.wait=a.wait||[]).push(again||(()=>{V.bg=null}))}};
   part(s,(im,iw,ih,q)=>{const ie=Math.round(ih*q),k=Math.max(w/iw,e/ie),sw=w/k,sh=e/k;c.drawImage(im,(iw-sw)/2,Math.max(0,ie-sh),sw,Math.min(sh,ie),0,0,w,e+.5)});part(f,(im,iw,ih,q)=>{const ie=Math.round(ih*q),k=Math.max(w/iw,(h-e)/(ih-ie)),sw=w/k,sh=(h-e)/k;c.drawImage(im,(iw-sw)/2,ie,sw,sh,0,e,w,h-e)});return ok}
 function buildBG(){const L=LOOK[V.look]||LOOK.sill,b=mkCanvas(W*DPR,H*DPR),c=b.getContext('2d');c.scale(DPR,DPR);c.imageSmoothingQuality='high';const e=Q.edge;V.bgKey=W+'x'+H+V.look;
-  let g=c.createLinearGradient(0,0,0,e*1.2);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,H);g=c.createLinearGradient(0,e,0,H);g.addColorStop(0,blend(L.sky[1],'#000000',.35));g.addColorStop(1,'#08070b');c.fillStyle=g;c.fillRect(0,e,W,H);drawArena(c,V.look,Q.port?'p':'l',W,H,e);
+  let g=c.createLinearGradient(0,0,0,e*1.2);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,H);g=c.createLinearGradient(0,e,0,H);g.addColorStop(0,blend(L.sky[1],'#000000',.35));g.addColorStop(1,'#08070b');c.fillStyle=g;c.fillRect(0,e,W,H);drawArena(c,V.look,Q.port?'p':'hl',W,H,e);
   // the arena steps back, so that whatever stands on it comes forward; a pool of light lies between the altars
   c.save();c.globalCompositeOperation='multiply';const lx=Q.cxs[1],sw=Q.cw*2.3;g=c.createLinearGradient(0,e,0,H);g.addColorStop(0,'#ffffff');g.addColorStop(.16,'#d2cdda');g.addColorStop(.5,'#aaa5b6');g.addColorStop(1,'#77728a');c.fillStyle=g;c.fillRect(0,e,W,H-e);g=c.createLinearGradient(lx-sw,0,lx+sw,0);g.addColorStop(0,'#6e6a7e');g.addColorStop(.30,'#e4e0ea');g.addColorStop(.5,'#ffffff');g.addColorStop(.70,'#e4e0ea');g.addColorStop(1,'#6e6a7e');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();
-  V.fm=LQ()?floorMap(Q.port?'p':'l',e,()=>{V.bg=null}):null;groundAltars(c);
+  if(LQ())horizon(c,e);V.fm=LQ()?floorMap(Q.port?'p':'l',e,()=>{V.bg=null}):null;groundAltars(c);if(LQ())for(let i=0;i<4;i++)puffBase(i);
   // darker where cards and buttons lie
   if(Q.port){g=c.createLinearGradient(0,Q.row[0]+Q.S*.2,0,H);g.addColorStop(0,'rgba(6,4,10,0)');g.addColorStop(.35,'rgba(6,4,10,.56)');g.addColorStop(1,'rgba(6,4,10,.86)');c.fillStyle=g;c.fillRect(0,Q.row[0],W,H)}
   else{const x=Q.hand.x-Q.strip.w*.5;g=c.createLinearGradient(x-Q.cw*.35,0,x+Q.cw*.3,0);g.addColorStop(0,'rgba(6,4,10,0)');g.addColorStop(1,'rgba(6,4,10,.72)');c.fillStyle=g;c.fillRect(x-Q.cw*.35,0,W,H);g=c.createLinearGradient(0,0,Q.cxs[0]-Q.cw*.4,0);g.addColorStop(0,'rgba(6,4,10,.70)');g.addColorStop(1,'rgba(6,4,10,0)');c.fillStyle=g;c.fillRect(0,0,Q.cxs[0],H)}
   // the lanes: a groove between the two altars, red on their side and cold on yours
   const y1=Q.row[1]+Q.S*.42,y0=Q.row[0]-Q.S*.52,m=(y0+y1)/2;g=c.createLinearGradient(0,y1,0,y0);g.addColorStop(0,'rgba(0,0,0,.0)');g.addColorStop(.5,'rgba(0,0,0,.34)');g.addColorStop(1,'rgba(0,0,0,0)');
-  if(y0-y1>14)for(let l=0;l<3;l++){const x=Q.cxs[l],w=Q.S*.36;c.fillStyle='rgba(4,3,8,.34)';c.beginPath();c.moveTo(x-w*.86,y1);c.lineTo(x+w*.86,y1);c.lineTo(x+w*1.05,y0);c.lineTo(x-w*1.05,y0);c.fill();for(const[a,z,col]of[[y1,m-Q.S*.20,THEIRS],[m+Q.S*.20,y0,MINE]])for(const d of[-1,1])seam(c,()=>{c.beginPath();c.moveTo(x+d*w*mix(.86,1.05,(a-y1)/(y0-y1)),a);c.lineTo(x+d*w*mix(.86,1.05,(z-y1)/(y0-y1)),z)},col,1.0,.42)}
+  if(y0-y1>14&&!V.lk)for(let l=0;l<3;l++){const x=Q.cxs[l],w=Q.S*.36;c.fillStyle=g;c.beginPath();c.moveTo(x-w*.86,y1);c.lineTo(x+w*.86,y1);c.lineTo(x+w*1.05,y0);c.lineTo(x-w*1.05,y0);c.fill();for(const[a,z,col]of[[y1,m-Q.S*.20,THEIRS],[m+Q.S*.20,y0,MINE]])for(const d of[-1,1])seam(c,()=>{c.beginPath();c.moveTo(x+d*w*mix(.86,1.05,(a-y1)/(y0-y1)),a);c.lineTo(x+d*w*mix(.86,1.05,(z-y1)/(y0-y1)),z)},col,1.0,.42)}
   if(V.scene==='duel'&&G)glow(c,Q.rival.x,Q.rival.y-Q.rival.S*.8,Q.rival.S*1.7,THEIRS,.20);
   const big=V.bg=mkCanvas((W+BGM*2)*DPR,(H+BGM*2)*DPR);big.getContext('2d').drawImage(b,0,0,big.width,big.height)}
 // copies a piece of the background to the same place on the screen
@@ -94,7 +94,7 @@ function brokenPlate(c,s,p,r){glow(c,p.x,p.y,r*1.1,s?THEIRS:MINE,.35);CRACK.forE
 const ring=(c,x,y,rx,ry,col,w,a)=>{c.globalAlpha=a;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.stroke()};
 function drawPlate(c,s,l){const p=plateAt(s,l),r=Q.S*.98,t=V.tiles&&V.tiles[l],hot=V.over&&V.over.s===s&&V.over.l===l;
   if(l===1&&G&&G.D.rules.includes('gap')){brokenPlate(c,s,p,r);return}
-  const aw=r*3.1,ah=r*2.4;if(img('things').ok)putKept(c,atSize('altar'+s,aw,ah,k=>{k.fillStyle='rgba(0,0,0,.42)';k.beginPath();k.ellipse(aw/2,ah*.6+r*.20,r*1.12,r*.52,0,0,7);k.fill();drawThing(k,s?'plateB':'plateA',aw/2,ah*.6+r*.10,Q.S*.98)}),p.x-aw/2,p.y-ah*.6);
+  const aw=r*3.1,ah=r*2.4;if(img('things').ok)putKept(c,atSize('altar'+s,aw,ah,k=>{contact(k,aw/2,ah*.6+r*.20,r*1.12*1.32,r*.52*1.38,.61);drawThing(k,s?'plateB':'plateA',aw/2,ah*.6+r*.10,Q.S*.98)}),p.x-aw/2,p.y-ah*.6);
   if(t){const k=TILECOL[t],y=p.y-r*.01,T=NOW/1000;c.save();glow(c,p.x,y,r*.95,k,t==='dark'?.55:.62);c.globalAlpha=t==='dark'?.80:.30;c.fillStyle=t==='dark'?'#06030f':k;c.beginPath();c.ellipse(p.x,y,r*.68,r*.34,0,0,7);c.fill();c.globalCompositeOperation='lighter';
     if(t==='puddle'||t==='echo'){const n=t==='echo'?3:2;for(let i=0;i<n;i++){const q=((T*(t==='echo'?.4:.3)+i/n)%1);ring(c,p.x,y,r*.72*q,r*.36*q,k,2.2,(1-q)*.9)}}
     else if(t==='hot'){for(let i=1;i<4;i++)ring(c,p.x,y,r*.21*i,r*.105*i,i===2?'#ffd27a':k,2,.5+.3*Math.sin(T*3+l+i))}
@@ -116,8 +116,8 @@ function groundAltars(c){if(!LQ())return;const r=Q.S*.98,s=sunAt();for(let l=0;l
 }
 function drawFigure(c,f){const S=Q.S*f.k*sizeFor(f.sp),bob=RM()?0:Math.sin(NOW/520+f.id*1.7)*.016,y=f.y-f.hop;let fr=f.fr;if(!fr){const t=(NOW/190+f.id*3)|0,m=t%24;fr=m===17?'shut':RM()?'i0':['i0','i0','i1','i1','i0','i0','i3','i3'][t%8]}
   const lq=LQ(),q=lq?f.cloth&&!f.under&&f.cloth.y<Q.S*.4?thingSrc('cloth'+f.cloth.z):figSrc(f.sprite,fr):null,flip=f.s===1,v=[f.x+f.ox-(f.px??f.x+f.ox),y-(f.py??y)];f.px=f.x+f.ox;f.py=y;
-  if(q&&f.shadow!==0){const cl=f.cloth&&!f.under;c.fillStyle='rgba(0,0,0,'+(.40*clamp(1-f.hop/(Q.S*2.4),.2,1)*f.a)+')';c.beginPath();c.ellipse(f.x,f.y+Q.S*.03,S*.60*(1-f.hop/(Q.S*7)),S*.20*(1-f.hop/(Q.S*7)),0,0,7);c.fill();castShadow(c,q,f.x,f.y+Q.S*.05,cl?Q.S*.86:S,flip&&!cl,.95*f.a*(cl?f.cloth.a:1),f.hop);if(lq>1&&!f.dead){const p=plateAt(f.s,f.l),d=(Math.abs(f.x-p.x)+Math.abs(f.y-p.y))/(Q.S*.5)+f.hop/(Q.S*.9);if(d<1)glassMirror(c,q,p,cl?Q.S*.86:S,flip&&!cl,.80*f.a*(1-d))}}
-  else if(f.shadow!==0){c.fillStyle='rgba(0,0,0,'+(.52*clamp(1-f.hop/(Q.S*2.4),.25,1)*f.a)+')';c.beginPath();c.ellipse(f.x,f.y+Q.S*.03,S*.74*(1-f.hop/(Q.S*7)),S*.26*(1-f.hop/(Q.S*7)),0,0,7);c.fill()}
+  if(q&&f.shadow!==0){const cl=f.cloth&&!f.under;contact(c,f.x,f.y+Q.S*.04,S*.82*(1-f.hop/(Q.S*7)),S*.27*(1-f.hop/(Q.S*7)),.72*clamp(1-f.hop/(Q.S*2.2),.15,1)*f.a);castShadow(c,q,f.x,f.y+Q.S*.05,cl?Q.S*.86:S,flip&&!cl,.95*f.a*(cl?f.cloth.a:1),f.hop);if(lq>1&&!f.dead){const p=plateAt(f.s,f.l),d=(Math.abs(f.x-p.x)+Math.abs(f.y-p.y))/(Q.S*.5)+f.hop/(Q.S*.9);if(d<1)glassMirror(c,q,p,cl?Q.S*.86:S,flip&&!cl,.80*f.a*(1-d))}}
+  else if(f.shadow!==0){contact(c,f.x,f.y+Q.S*.03,(S*.74*(1-f.hop/(Q.S*7)))*1.32,(S*.26*(1-f.hop/(Q.S*7)))*1.38,(.52*clamp(1-f.hop/(Q.S*2.4),.25,1)*f.a)*1.4)}
   if(!f.cloth&&f.a>.6)glow(c,f.x,f.y,Q.S*1.05,f.cols[0],(lq?.17:.26)*f.a);
   if(f.mat&&!f.cloth)drawThing(c,'mat',f.x,f.y+1,Q.S*.92,{col:f.mat,a:.95*f.a,keep:1});
   if(f.cloth){const z=f.cloth.z,cl=f.cloth;c.save();if(cl.a>.5)glow(c,f.x,f.y-Q.S*(.5+.3*z)-cl.y,Q.S*(1.2+.35*z),cl.col,(.34+(RM()?0:.10*Math.sin(NOW/420+f.id)))*cl.a);drawThing(c,'cloth'+z,f.x,f.y+Q.S*.06-cl.y,Q.S*.86,{col:cl.col,a:cl.a,rot:cl.r||0,keep:1});c.restore();if(cl.y<Q.S*.4&&!f.under)return}
@@ -161,7 +161,7 @@ function drawBack(c,x,y,w,n){for(let i=Math.min(3,n);i>0;i--){const o=(i-1)*2.4,
 // ---------- the cores ----------
 function crackLines(seed,lv){const R=rng32(seed),L=[];const n=[0,3,7][lv]||0;for(let i=0;i<n;i++){let x=.28+R()*.44,y=.30+R()*.2,a=1.2+R()*.8*(R()<.5?-1:1);const p=[[x,y]];for(let j=0;j<5;j++){a+=(R()-.5)*1.5;x+=Math.cos(a)*.075;y+=Math.abs(Math.sin(a))*.075+.015;p.push([x,y])}L.push(p)}return L}
 function drawPot(c,s,o={}){const P=V.pots[s],q=Q.pot[s];if(!P.img)return;const a=img(P.img),g=GFX.p&&GFX.p[P.id];if(!a.ok||!g)return;const h=q.h*(o.k||1),x=q.x+(P.dx||0),y=q.y;
-  c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.ellipse(x,y,h*.46,h*.13,0,0,7);c.fill();if(P.gone)return;const beat=RM()?.5:.5+.5*Math.sin(NOW/(260+520*clamp(P.sv/P.max,0,1))+s*2),gc=P.gc||(P.gc=coreCol(P.id));glow(c,x,y-h*.46,h*(.72+.10*beat),gc,.34+.22*beat);
+  contact(c,x,y,h*.46*1.32,h*.13*1.38,.72);if(P.gone)return;const beat=RM()?.5:.5+.5*Math.sin(NOW/(260+520*clamp(P.sv/P.max,0,1))+s*2),gc=P.gc||(P.gc=coreCol(P.id));glow(c,x,y-h*.46,h*(.72+.10*beat),gc,.34+.22*beat);
   const k=`${P.id}|${P.cr||0}|${Math.round(h*DPR)}`;if(P.ck!==k){const N=Math.round(h*1.16*DPR),t=mkCanvas(N,N),d=t.getContext('2d');d.drawImage(a.im,0,0,N,N);const L=crackLines(hash(P.id),P.cr||0);if(L.length){const m=mkCanvas(N,N),e=m.getContext('2d');e.lineCap='round';e.lineJoin='round';const hot=coreCol(P.id);for(const[w,col,off]of[[N*.050,hot+'66',0],[N*.026,'#120608',0],[N*.013,blend(hot,'#ffffff',.55),0]]){e.lineWidth=w;e.strokeStyle=col;for(const l of L){e.beginPath();l.forEach((p,i)=>i?e.lineTo(p[0]*N+off,p[1]*N+off):e.moveTo(p[0]*N+off,p[1]*N+off));e.stroke()}}e.globalCompositeOperation='destination-in';e.drawImage(a.im,0,0,N,N);d.drawImage(m,0,0)}P.cv=t;P.ck=k}
   const Z=h*1.16;c.save();c.translate(x,y);c.rotate(P.rot||0);c.scale(1+(P.sq||0),1-(P.sq||0));c.drawImage(P.cv,-g.gx*Z,-g.gy*Z,Z,Z);if(P.flash>0){c.globalCompositeOperation='lighter';c.globalAlpha=P.flash;c.drawImage(P.cv,-g.gx*Z,-g.gy*Z,Z,Z)}c.restore();}
 // the light of a core: the strongest of its colours
@@ -178,8 +178,9 @@ function drawParts(c){const L=V.parts;for(let i=L.length-1;i>=0;i--){const p=L[i
   for(const p of L){if(p.k===1)continue;const k=p.t/p.l,f=k>.5?(1-k)/.5:1,s=p.s;if(p.k===2){dot(p,s*(1.6+k*2.6),.44*f);continue}const w=s>5?2:s>3.4?1:0,q=p.c+w;let t=T.get(q);if(!t)T.set(q,t=[p.c,w,[]]);t[2].push(p.x,p.y,p.x-p.vx*.036*f,p.y-p.vy*.036*f);dot(p,s*1.3*(.4+.6*f),f)}
   c.globalAlpha=.9;for(const[col,w,z]of T.values()){c.strokeStyle=col;c.lineWidth=[1.2,1.8,2.5][w];c.beginPath();for(let i=0;i<z.length;i+=4){c.moveTo(z[i],z[i+1]);c.lineTo(z[i+2],z[i+3])}c.stroke()}c.restore()}
 // what flashes over the table for a moment: rings of force, slashes, beams. add(kind, options), drawn from old to young
-function fx(k,o){if(RM()&&k!=='ring')return;const q={k,t:0,l:.32,col:'#ffffff',...o};V.fx.push(q);if(V.fx.length>16)V.fx.shift();return q}
-const PILLARS=new Map();function pillarPic(col){let q=PILLARS.get(col);if(q)return q;q=mkCanvas(50,100);const x=q.getContext('2d');let g=x.createLinearGradient(0,0,0,100);g.addColorStop(0,col+'00');g.addColorStop(1,col+'cc');x.fillStyle=g;x.fillRect(0,0,50,100);g=x.createLinearGradient(0,20,0,100);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,.9)');x.fillStyle=g;x.fillRect(18,20,14,80);x.globalCompositeOperation='destination-in';g=x.createLinearGradient(0,0,50,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.18,'#000');g.addColorStop(.82,'#000');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,50,100);PILLARS.set(col,q);return q}
+function fx(k,o){if(RM()&&k!=='ring')return;const q={k,t:0,l:.32,col:'#ffffff',...o};V.fx.push(q);flareOf(q);if(V.fx.length>16)V.fx.shift();return q}
+// a pillar of light: white hot in the middle, soft at its sides, thin at the top
+const PILLARS=new Map();function pillarPic(col){let q=PILLARS.get(col);if(q)return q;const w=64,h=96;q=mkCanvas(w,h);const x=q.getContext('2d'),I=x.createImageData(w,h),o=I.data,[r,g,b]=hexRGB(col);for(let j=0;j<h;j++){const v=j/(h-1),up=v*v*(3-2*v),foot=clamp((1-v)*9,0,1);for(let i=0;i<w;i++){const d=Math.abs((i+.5)/w*2-1),wide=Math.pow(1-d,1.6),core=Math.exp(-d*d*46)*(.25+.75*v),k=clamp(core*1.1,0,1),p=(j*w+i)*4;o[p]=r+(255-r)*k;o[p+1]=g+(255-g)*k;o[p+2]=b+(255-b)*k;o[p+3]=clamp((wide*.78+core*.55)*up*foot,0,1)*255}}x.putImageData(I,0,0);PILLARS.set(col,q);return q}
 function drawFx(c){for(let i=V.fx.length-1;i>=0;i--){V.fx[i].t+=DT*Math.max(1,V.speed*.8);if(V.fx[i].t>V.fx[i].l)V.fx.splice(i,1)}if(!V.fx.length)return;c.save();c.lineCap='round';for(const q of V.fx){const u=clamp(q.t/q.l,0,1),e=1-Math.pow(1-u,3),a=1-u;
     if(q.k==='ring'){for(const[w,z,col]of[[q.w||9,.35,q.col],[(q.w||9)*.3,.95,blend(q.col,'#ffffff',.6)]]){c.globalAlpha=a*z;c.strokeStyle=col;c.lineWidth=w*a+.5;c.beginPath();c.ellipse(q.x,q.y,q.r*(.25+.75*e),q.r*(.25+.75*e)*(q.sq||.5),0,0,7);c.stroke()}}
     else if(q.k==='slash'){const r=q.r,p=clamp(u*2.4,0,1),z=clamp((u-.25)*1.5,0,1);c.save();c.translate(q.x,q.y);c.rotate(q.a||0);c.globalAlpha=a;for(const[w,col]of[[r*.20,q.col],[r*.07,'#ffffff']]){c.fillStyle=col;c.beginPath();const x0=mix(-r,r,z*.8),x1=mix(-r,r,p);c.moveTo(x0,-Math.sin((x0/r+1)*1.571)*r*.16);for(let j=0;j<=10;j++){const x=mix(x0,x1,j/10),h=Math.sin((x/r+1)*1.571);c.lineTo(x,-h*r*.16-h*w)}for(let j=10;j>=0;j--){const x=mix(x0,x1,j/10),h=Math.sin((x/r+1)*1.571);c.lineTo(x,-h*r*.16+h*w*.5)}c.closePath();c.fill()}c.restore()}

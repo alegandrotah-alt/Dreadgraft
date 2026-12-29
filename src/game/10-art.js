@@ -45,7 +45,7 @@ function fig(parts,o={}){parts=parts.slice(0,4);const wear=o.wear,tok=o.tokens,k
   while(FUSE.map.size>34){const k=FUSE.map.keys().next().value,q=FUSE.map.get(k);q.gone=1;FUSE.q=FUSE.q.filter(t=>t.f!==q);FUSE.map.delete(k)}
   return f}
 // Finished figures are kept on the phone, so nothing is sculpted twice
-const OVEN={db:null,has:new Set(),v:'d2|'};
+const OVEN={db:null,has:new Set(),v:'d3|'};
 function openOven(){if(!DOM||!window.indexedDB)return Promise.resolve();return new Promise(r=>{let done=0;const end=()=>{if(!done){done=1;r()}};setTimeout(end,900);try{const q=indexedDB.open('claymash-figures',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'k'}).createIndex('t','t');q.onerror=end;q.onsuccess=()=>{OVEN.db=q.result;try{const g=OVEN.db.transaction('f').objectStore('f').getAllKeys();g.onerror=end;g.onsuccess=()=>{for(const k of g.result)if(k.startsWith(OVEN.v))OVEN.has.add(k.slice(OVEN.v.length));else OVEN.db.transaction('f','readwrite').objectStore('f').delete(k);end()}}catch(e){end()}}}catch(e){end()}})}
 function keepFig(f){if(!OVEN.db||!f.cv||!f.key||Object.keys(f.got).length<6)return;try{f.cv.toBlob(b=>{if(!b)return;try{const st=OVEN.db.transaction('f','readwrite').objectStore('f');st.put({k:OVEN.v+f.key,b,gx:f.gx,gy:f.gy,u:f.u,N:f.N,t:Date.now()});OVEN.has.add(f.key);if(OVEN.has.size>120){let n=24;st.index('t').openCursor().onsuccess=e=>{const c=e.target.result;if(!c||n--<=0)return;OVEN.has.delete(c.value.k.slice(OVEN.v.length));c.delete();c.continue()}}}catch(e){}},'image/webp',.9)}catch(e){}}
 function fromOven(f){return new Promise(r=>{try{const q=OVEN.db.transaction('f').objectStore('f').get(OVEN.v+f.key);q.onerror=()=>r(false);q.onsuccess=()=>{const v=q.result;if(!v||!v.b){r(false);return}const i=new Image(),u=URL.createObjectURL(v.b);i.onload=()=>{f.cv=mkCanvas(v.N*6,v.N);f.cv.getContext('2d').drawImage(i,0,0);URL.revokeObjectURL(u);Object.assign(f,{gx:v.gx,gy:v.gy,u:v.u,N:v.N,any:true});for(let j=0;j<6;j++)f.got[j]=1;(f.wait||[]).forEach(q=>q());f.wait=null;r(true)};i.onerror=()=>r(false);i.src=u}}catch(e){r(false)}})}
@@ -62,6 +62,8 @@ function drawFig(c,f,fr,x,y,S,o={}){let im,N=320,i=FRI[fr]||0,g=f;
   c.drawImage(im,i*N,0,N,N,-g.gx*W,-g.gy*W,W,W);
   if(o.flash>0){c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,o.flash);c.drawImage(im,i*N,0,N,N,-g.gx*W,-g.gy*W,W,W)}
   c.restore();return true}
+// how big a rival stands there, arms that reach far out left aside
+const rivU=id=>{const g=GFX.r&&GFX.r[id];return g?g.w||g.u:.5};
 function drawRival(c,id,fr,x,y,S,o={}){const g=GFX.r&&GFX.r[id],a=img('r_'+id);if(!a.ok||!g)return;const W=S/g.u,i=RRI[fr]||0;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale((o.flip?-1:1)*(o.sx||1),o.sy||1);c.drawImage(a.im,i*a.h,0,a.h,a.h,-g.gx*W,-g.gy*W,W,W);c.restore()}
 const thingAt=n=>{const g=GFX.th&&GFX.th[n];return g?[(g.i%5)*320,Math.floor(g.i/5)*320,g]:null};
 // a picture at the size it is drawn at, made once: copying is much cheaper than stretching (and looks better)

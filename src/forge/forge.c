@@ -332,7 +332,7 @@ static const Fine FN_[8]={
  {34,.5f,.12f,46,2.f,.11f,.05f,0},     // 6 cloth
  {17,1,.05f,  37,1,.07f, .10f,.55f}};  // 7 chitin
 // shadow of a lamp that has a size: the nearer the thing that throws it, the sharper its edge
-static F soft(F x,F y,F z,const F*n,const F*L,F k,int steps,F far,F fine){ F u=.045f,sh=1,ph=1e9f; for(int j=0;j<steps;j++){ F w=near(x+L[0]*u+n[0]*.022f,y+L[1]*u+n[1]*.022f,z+L[2]*u+n[2]*.022f,u<fine); if(w<-.012f) return 0; w=mx(w,1e-4f); F q=w*w/(2*ph),d=sq(mx(w*w-q*q,0)); sh=mn(sh,k*d/mx(u-q,1e-3f)); ph=w; u+=cl(w,.03f,.22f); if(sh<.01f||u>far) break; } sh=cl(sh,0,1); return sh*sh*(3-2*sh); }
+static F soft(F x,F y,F z,const F*n,const F*L,F k,int steps,F far,F fine){ F u=.045f,sh=1,ph=1e9f,gz=dt(n,L); if(gz>0) k=mx(k,gz<.07f?k+(17.f-k)*gz/.07f:1.2f/gz); /* a flat surface throws no shadow on itself, however low the lamp */ for(int j=0;j<steps;j++){ F w=near(x+L[0]*u+n[0]*.022f,y+L[1]*u+n[1]*.022f,z+L[2]*u+n[2]*.022f,u<fine); if(w<-.012f) return 0; w=mx(w,1e-4f); F q=w*w/(2*ph); if(q<w*.9f) sh=mn(sh,k*sq(w*w-q*q)/mx(u-q,1e-3f)); else sh=mn(sh,k*w/u); /* a distance that has doubled says nothing about what lies between */ ph=w; u+=cl(w,.03f,.22f); if(sh<.01f||u>far) break; } sh=cl(sh,0,1); return sh*sh*(3-2*sh); }
 // how open a point is, looked at with six cones, and which way it is most open
 static F open_(F x,F y,F z,const F*n,F*bn){ F t[3]={ab(n[1])<.9f?-n[2]:0,ab(n[1])<.9f?0:n[2],ab(n[1])<.9f?n[0]:-n[1]}; norm(t); F b[3]={n[1]*t[2]-n[2]*t[1],n[2]*t[0]-n[0]*t[2],n[0]*t[1]-n[1]*t[0]}; F all=0; bn[0]=bn[1]=bn[2]=0;
   static const F Q[6][3]={{0,1,0},{.866f,.5f,0},{.2676f,.5f,.8236f},{-.7006f,.5f,.509f},{-.7006f,.5f,-.509f},{.2676f,.5f,-.8236f}};
@@ -344,7 +344,7 @@ static int shade(F rx,F ry,F rz,F ox,F oy,F oz,F*res){
   F a=map(x+h,y-h,z-h),b=map(x-h,y-h,z+h),c=map(x-h,y+h,z-h),e=map(x+h,y+h,z+h);
   F n[3]={a-b-c+e,-a-b+c+e,-a+b-c+e}; norm(n); F ng[3]={n[0],n[1],n[2]};
   F q[NM]; mapc(x,y,z,q); const F lite=C[38]>0?.55f:1;
-  F ro=q[3],me=q[4]; F col[3]={q[0],q[1],q[2]},gl[3]={q[6]*q[5],q[7]*q[5],q[8]*q[5]}; int kind=NI(q[9]); if(kind<0||kind>7||q[10]<=0) kind=0; const Fine*fn=FN_+kind;
+  F ro=q[3],me=q[4]; F col[3]={q[0],q[1],q[2]},gl[3]={q[6]*q[5],q[7]*q[5],q[8]*q[5]}; int kind=NI(q[9]); if(kind<0||kind>7||q[10]<=0) kind=0; if(q[23]>0&&kind>0) kind=7; /* the skin of a wing has veins and no fibres */ const Fine*fn=FN_+kind;
   F v[3]={-rx,-ry,-rz};
   // a second body growing into the first: patches with a burning seam, and a scar along it
   if(q[19]>0){ F s=q[20],th=(1-2*q[19])*.62f,g=.006f; 
@@ -355,7 +355,7 @@ static int shade(F rx,F ry,F rz,F ox,F oy,F oz,F*res){
   F g1_[3],g2_[3],lo=gnoise(x*2.6f+11,y*2.6f,z*2.6f+5,0),mi=gnoise(x*7.1f,y*7.1f+9,z*7.1f,0); { F k=1+lo*.13f+mi*.11f; for(int j=0;j<3;j++) col[j]*=k; }
   F hgt=0,cav=1;
   if(kind>0){ F s=q[11],k=q[10]*(kind==4?.06f:q[23]>0?.045f:.13f)*C[28]/(1+.45f*s),g=.0032f; hgt=grain(kind,s,x,y,z); F Gr[3]={grain(kind,s,x+g,y,z)-hgt,grain(kind,s,x,y+g,z)-hgt,grain(kind,s,x,y,z+g)-hgt}; F dn=dt(Gr,n); k/=g;
-    F T[3]={0,0,0},ed=1; if(kind==2) tilted(x*s*1.7f+noise(x*3,y*3,z*3)*.4f,y*s*2.1f,z*s*1.7f-noise(x*3,y*3,z*3)*.4f,&ed,T,.34f*q[10]); else if(kind==1) tilted(x*s*1.3f,y*s*1.3f,z*s*1.3f,&ed,T,.42f*q[10]); else if(kind==4) tilted(x*s*.9f,y*s*.9f,z*s*.9f,&ed,T,.012f);
+    F T[3]={0,0,0},ed=1; if(kind==2) tilted(x*s*1.7f+noise(x*3,y*3,z*3)*.4f,y*s*2.1f,z*s*1.7f-noise(x*3,y*3,z*3)*.4f,&ed,T,.34f*q[10]); else if(kind==1) tilted(x*s*1.3f,y*s*1.3f,z*s*1.3f,&ed,T,.42f*q[10]); else if(kind==4) tilted(x*s*.9f,y*s*.9f,z*s*.9f,&ed,T,.014f*sq(cl((q[10]-.05f)*3.2f,0,1)));
     for(int j=0;j<3;j++) n[j]+=-k*(Gr[j]-dn*n[j])+T[j]*C[28]; norm(n); cav=ss(-.75f,.55f,hgt); if(kind<3) cav*=.55f+.45f*ss(0,.12f,ed); if(q[23]>0) cav=.72f+.28f*cav; }
   // the finest relief: pores, fibres, scratches
   F m1=gnoise(x*fn->f1,y*fn->f1*fn->s1,z*fn->f1,g1_),m2=0; { F k=fn->a1*C[28]*(.65f+.35f*lite)*(kind?1:ss(.06f,.40f,ro)),k2=fn->a2*C[28]*lite; g1_[1]*=fn->s1; if(k2>0){ m2=gnoise(x*fn->f2+3,y*fn->f2*fn->s2,z*fn->f2+7,g2_); g2_[1]*=fn->s2; } else g2_[0]=g2_[1]=g2_[2]=0;
@@ -376,7 +376,7 @@ static int shade(F rx,F ry,F rz,F ox,F oy,F oz,F*res){
   F fk=powi(1-nv,5),l1=mx(dt(n,R1),0),l2=mx(dt(n,R2),0); F rs1=ro<.24f?.24f:ro; F sp=spec(n,v,L,ro,1,&fr),e1=spec(n,v,R1,rs1,1,&fr),e2=spec(n,v,R2,rs1,1,&fr);
   F hv[3]={L[0]+v[0],L[1]+v[1],L[2]+v[2]}; norm(hv); F vh=powi(1-mx(dt(v,hv),0),5);
   F rf[3]={rx+2*nv*n[0],ry+2*nv*n[1],rz+2*nv*n[2]},en[3],am[3]; around(rf,ro,en); { F m[3]={n[0]+bn[0],n[1]+bn[1],n[2]+bn[2]}; norm(m); ambient(m,am); }
-  F oc=cl(.5f+dt(rf,bn)*.9f,0,1); oc=ao*(1-ro*.6f)+ao*ro*.6f; { F u=.16f,g=near(x+rf[0]*u+ng[0]*.02f,y+rf[1]*u+ng[1]*.02f,z+rf[2]*u+ng[2]*.02f,0); oc*=ro<.6f?.22f+.78f*ss(0,.14f,g):1; oc*=.55f+.45f*cl(.6f+dt(rf,bn),0,1); }
+  F oc=cl(.5f+dt(rf,bn)*.9f,0,1); oc=ao*(1-ro*.6f)+ao*ro*.6f; { F u=.16f,g=near(x+rf[0]*u+ng[0]*.02f,y+rf[1]*u+ng[1]*.02f,z+rf[2]*u+ng[2]*.02f,ro<.42f); oc*=ro<.6f?.22f+.78f*ss(0,.14f,g):1; oc*=.55f+.45f*cl(.6f+dt(rf,bn),0,1); }
   // light that goes in and comes out somewhere else: how much stands in its way, for the key and for the lamps behind
   F thru[3]={0,0,0}; if(q[23]>0||(so>0&&near(x-ng[0]*.13f,y-ng[1]*.13f,z-ng[2]*.13f,0)>-.115f)){ /* never through the thick of a body */ const F*Ls[3]={L,R1,R2}; const F*Lc[3]={C+10,C+22,C+43}; for(int i=0;i<3;i++){ F th=0; if(q[23]<=0){ static const F U[5]={.03f,.08f,.15f,.25f,.40f},DU[5]={.05f,.06f,.085f,.125f,.18f}; for(int k=0;k<5;k++){ F w=near(x-ng[0]*.02f+Ls[i][0]*U[k],y-ng[1]*.02f+Ls[i][1]*U[k],z-ng[2]*.02f+Ls[i][2]*U[k],1); if(w<0) th+=DU[k]; } if(th>.44f) continue; }
       F nb=dt(n,Ls[i]),back=ss(.45f,-.55f,nb)*(.45f+.55f*powi(cl(-dt(v,Ls[i])*.5f+.6f,0,1),2)); if(q[23]>0){ F vein=ss(.0f,.55f,ab(noise(x*6.5f,y*6.5f,z*6.5f)+.35f*noise(x*15,y*15,z*15)))*.65f+.35f; back=mx(-nb,0)*vein*(.7f+.6f*(m1*.5f+.5f)); } if(back<=0) continue;
