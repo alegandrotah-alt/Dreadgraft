@@ -31,8 +31,9 @@ its lair, why it wants something, why it changes in the middle of a duel. The pi
 
 ## Numbers (`node tools/apexes.js --n 100`, noise +-14 points for one apex, +-4 for all together)
 - A deck built around an apex wins 63% (60% before there were chains), the same apex put into an ordinary deck 52% (50 to 54% before), no apex 50%.
-- How often the chains break in a deck built for it: elder 78, orb 64, pede 63, lamp 60, bell 49, tyrant and slag 44, proto 35, mono 27, hydra 25%. In the first draft it went from 94%
-  (elder, 1,500 power) to 6% (axe, two creatures slain by itself). The bot doesn't chase a condition much; somebody who does breaks more.
+- How often the chains break in a deck built for it: elder 78, orb 64, pede 63, lamp 60, bell 49, axe 49, strider 46, tyrant and slag 44, proto 35, mono 27, hydra 25%.
+  The axe and the strider were measured once more after their conditions had changed (160 duels each, +-11): their decks win 57 and 65%, with the chains gone 77%.
+  In the first draft it went from 94% (elder, 1,500 power) to 6% (axe, two creatures slain by itself). The bot doesn't chase a condition much; somebody who does breaks more.
 - The first set of numbers was fine for the win rate and bad for the play: the win rate says nothing about whether the big moment ever comes. Measure both.
 
 ## What it looks like (`13e-chains.js`, `src/forge/02j-chains.js`)
