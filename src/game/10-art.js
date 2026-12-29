@@ -19,6 +19,9 @@ function drawNum(x,t,cx,cy,h,col,align){t=String(t);const k=h/(NUMH*NUMC),w=numW
 // parts: the creatures in it. Ready-made strips for single creatures; everything else is forged by the worker.
 // Up to three workers share the pictures that are asked for; what somebody is waiting for goes first, and standing still before moving.
 const FUSE={map:new Map(),wks:[],q:[],src:null,max:1,ok:null,N:256,seq:1};
+// a second pass: once all six pictures of a graft are there it is forged again as sharp as the baked ones, when nobody waits for anything, with one worker kept free for whatever is grafted next
+const FINE=384;function finer(f){if(f.one||f.gone||f.hi||f.N>=FINE||!f.view||FUSE.ok!==true||(navigator.hardwareConcurrency||4)<4||LQ()<2)return;f.hi={cv:null,got:{}};for(const fr of['i0','i1','i3','shut','hit','ow'])FUSE.q.push({f,fr,hi:1});forge()}
+const figBytes=()=>{let n=0;for(const f of FUSE.map.values())if(f.cv)n+=f.cv.width*f.cv.height*4;return n};
 // the player's binder is 'me', or 'me:moss' when it burns in another light
 const mePart=()=>META&&META.me.col?'me:'+META.me.col:'me',isMe=k=>k==='me'||k.startsWith('me:'),MECOL={gold:'#ffc23a',bone:'#f3f0ff'},meCol=k=>{const c=k.split(':')[1];return c?MECOL[c]||FAMS[c].col:'#58b4ff'};
 const partSpec=k=>({k});
@@ -27,14 +30,15 @@ function bootWorker(){if(!DOM||FUSE.src||FUSE.ok===false)return;try{if(!FORGE_SR
     const bin=atob(FORGE_WASM),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);FUSE.src={u:URL.createObjectURL(new Blob([FORGE_SRC],{type:'text/javascript'})),b};FUSE.max=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||4)-1));hire()}catch(e){FUSE.ok=false}}
 function hire(){const w={w:new Worker(FUSE.src.u),up:false,job:null},quit=()=>{w.w.terminate();FUSE.wks=FUSE.wks.filter(q=>q!==w);if(w.job)FUSE.q.push(w.job);FUSE.max=FUSE.wks.length;if(!FUSE.max)FUSE.ok=false};FUSE.wks.push(w);w.w.onerror=quit;
   w.w.onmessage=e=>{const m=e.data;if(m.fail)return quit();if(m.ready){w.up=true;FUSE.ok=true;return forge()}const t=w.job,f=t&&t.f;w.job=null;if(!t)return forge();
+    if(t.hi){const h=f.hi;if(m.err||!h||f.gone){f.hi=null;FUSE.q=FUSE.q.filter(q=>q.f!==f||!q.hi)}else{const i=FRI[t.fr];if(!h.cv)h.cv=mkCanvas(FINE*6,FINE);h.cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(m.px),FINE,FINE),i*FINE,0);h.got[i]=1;if(Object.keys(h.got).length===6){f.cv=h.cv;f.N=FINE;f.hi=null;keepFig(f)}}return forge()}
     if(m.err){f.bad=true;FUSE.q=FUSE.q.filter(q=>q.f!==f)}else{const i=FRI[t.fr];if(!f.cv)f.cv=mkCanvas(f.N*(f.one?1:6),f.N);f.view=m.view;f.gx=m.view.gx;f.gy=m.view.gy;f.u=m.view.u;f.cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(m.px),f.N,f.N),i*f.N,0);f.got[i]=1;f.any=true}
-    if(f.wait){f.wait.forEach(q=>q());f.wait=null}forge();if(!f.one&&Object.keys(f.got).length===6)keepFig(f)};
+    if(f.wait){f.wait.forEach(q=>q());f.wait=null}forge();if(!f.one&&Object.keys(f.got).length===6){keepFig(f);finer(f)}};
   w.w.postMessage({wasm:FUSE.src.b})}
 const FRANK={i0:0,hit:2,ow:3,i1:5,i3:6,shut:7};
 // hands the most wanted picture to whoever has nothing to do
 function forge(){while(FUSE.q.length){const w=FUSE.wks.find(w=>w.up&&!w.job);if(!w){if(FUSE.wks.length<FUSE.max&&FUSE.wks.every(w=>w.up))hire();return}
-    let bi=-1,bs=99;FUSE.q.forEach((t,i)=>{if(t.fr!=='i0'&&!t.f.view)return;const s=FRANK[t.fr]*2+(t.f.now?0:3);if(s<=bs){bs=s;bi=i}});if(bi<0)return;
-    const t=w.job=FUSE.q.splice(bi,1)[0],f=t.f;w.w.postMessage({id:f.id,parts:f.parts.map(partSpec),wear:f.wear,tokens:(f.tokens||[]).map(partSpec),N:f.N,fr:t.fr,one:f.one,view:f.view||null})}}
+    let bi=-1,bs=99;const spare=FUSE.wks.filter(w=>w.up&&!w.job).length>1||FUSE.wks.length<FUSE.max;FUSE.q.forEach((t,i)=>{if(t.fr!=='i0'&&!t.f.view||t.hi&&!spare)return;const s=FRANK[t.fr]*2+(t.f.now?0:3)+(t.hi?40:0);if(s<=bs){bs=s;bi=i}});if(bi<0)return;
+    const t=w.job=FUSE.q.splice(bi,1)[0],f=t.f;w.w.postMessage({id:f.id,parts:f.parts.map(partSpec),wear:f.wear,tokens:(f.tokens||[]).map(partSpec),N:t.hi?FINE:f.N,fr:t.fr,one:f.one,view:f.view||null})}}
 let FORGE_SRC='',FORGE_WASM='';/*@@WORKER@@*/
 function fig(parts,o={}){parts=parts.slice(0,4);const wear=o.wear,tok=o.tokens,key=figKey(parts,wear,tok)+(o.N?'@'+o.N:'');
   if(!o.N&&parts.length===1&&!(wear&&wear.length)&&!(tok&&tok.length)&&(!isMe(parts[0])||parts[0]==='me'&&GFX.c&&GFX.c.me)){const g=GFX.c&&GFX.c[parts[0]];return{base:parts[0],strip:'c_'+parts[0],...g,ready:()=>img('c_'+parts[0]).ok}}
@@ -42,13 +46,13 @@ function fig(parts,o={}){parts=parts.slice(0,4);const wear=o.wear,tok=o.tokens,k
   f={key,parts,wear,tokens:tok,got:{},any:false,base:isMe(parts[0])?'me':parts[0],second:parts[1],one:!!o.still,N:o.N||FUSE.N,now:o.now?1:0};FUSE.map.set(key,f);
   const ask=()=>{if(f.any||f.id||f.gone||!DOM||FUSE.ok===false||!FUSE.src)return;f.id=FUSE.seq++;for(const fr of o.still?['i0']:['i0','hit','ow','i1','i3','shut'])FUSE.q.push({f,fr});forge()};
   if(OVEN.has.has(key))fromOven(f).then(ok=>{if(!ok)ask()});else ask();
-  while(FUSE.map.size>34){const k=FUSE.map.keys().next().value,q=FUSE.map.get(k);q.gone=1;FUSE.q=FUSE.q.filter(t=>t.f!==q);FUSE.map.delete(k)}
+  while(FUSE.map.size>34||FUSE.map.size>12&&figBytes()>64e6){const k=FUSE.map.keys().next().value,q=FUSE.map.get(k);q.gone=1;FUSE.q=FUSE.q.filter(t=>t.f!==q);FUSE.map.delete(k)}
   return f}
 // Finished figures are kept on the phone, so nothing is sculpted twice
 const OVEN={db:null,has:new Set(),v:'d3|'};
 function openOven(){if(!DOM||!window.indexedDB)return Promise.resolve();return new Promise(r=>{let done=0;const end=()=>{if(!done){done=1;r()}};setTimeout(end,900);try{const q=indexedDB.open('claymash-figures',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'k'}).createIndex('t','t');q.onerror=end;q.onsuccess=()=>{OVEN.db=q.result;try{const g=OVEN.db.transaction('f').objectStore('f').getAllKeys();g.onerror=end;g.onsuccess=()=>{for(const k of g.result)if(k.startsWith(OVEN.v))OVEN.has.add(k.slice(OVEN.v.length));else OVEN.db.transaction('f','readwrite').objectStore('f').delete(k);end()}}catch(e){end()}}}catch(e){end()}})}
-function keepFig(f){if(!OVEN.db||!f.cv||!f.key||Object.keys(f.got).length<6)return;try{f.cv.toBlob(b=>{if(!b)return;try{const st=OVEN.db.transaction('f','readwrite').objectStore('f');st.put({k:OVEN.v+f.key,b,gx:f.gx,gy:f.gy,u:f.u,N:f.N,t:Date.now()});OVEN.has.add(f.key);if(OVEN.has.size>120){let n=24;st.index('t').openCursor().onsuccess=e=>{const c=e.target.result;if(!c||n--<=0)return;OVEN.has.delete(c.value.k.slice(OVEN.v.length));c.delete();c.continue()}}}catch(e){}},'image/webp',.9)}catch(e){}}
-function fromOven(f){return new Promise(r=>{try{const q=OVEN.db.transaction('f').objectStore('f').get(OVEN.v+f.key);q.onerror=()=>r(false);q.onsuccess=()=>{const v=q.result;if(!v||!v.b){r(false);return}const i=new Image(),u=URL.createObjectURL(v.b);i.onload=()=>{f.cv=mkCanvas(v.N*6,v.N);f.cv.getContext('2d').drawImage(i,0,0);URL.revokeObjectURL(u);Object.assign(f,{gx:v.gx,gy:v.gy,u:v.u,N:v.N,any:true});for(let j=0;j<6;j++)f.got[j]=1;(f.wait||[]).forEach(q=>q());f.wait=null;r(true)};i.onerror=()=>r(false);i.src=u}}catch(e){r(false)}})}
+function keepFig(f){if(!OVEN.db||!f.cv||!f.key||Object.keys(f.got).length<6)return;try{f.cv.toBlob(b=>{if(!b)return;try{const st=OVEN.db.transaction('f','readwrite').objectStore('f');st.put({k:OVEN.v+f.key,b,gx:f.gx,gy:f.gy,u:f.u,N:f.N,view:f.view,t:Date.now()});OVEN.has.add(f.key);if(OVEN.has.size>120){let n=24;st.index('t').openCursor().onsuccess=e=>{const c=e.target.result;if(!c||n--<=0)return;OVEN.has.delete(c.value.k.slice(OVEN.v.length));c.delete();c.continue()}}}catch(e){}},'image/webp',.9)}catch(e){}}
+function fromOven(f){return new Promise(r=>{try{const q=OVEN.db.transaction('f').objectStore('f').get(OVEN.v+f.key);q.onerror=()=>r(false);q.onsuccess=()=>{const v=q.result;if(!v||!v.b){r(false);return}const i=new Image(),u=URL.createObjectURL(v.b);i.onload=()=>{f.cv=mkCanvas(v.N*6,v.N);f.cv.getContext('2d').drawImage(i,0,0);URL.revokeObjectURL(u);Object.assign(f,{gx:v.gx,gy:v.gy,u:v.u,N:v.N,view:v.view,any:true});for(let j=0;j<6;j++)f.got[j]=1;if(v.view)finer(f);(f.wait||[]).forEach(q=>q());f.wait=null;r(true)};i.onerror=()=>r(false);i.src=u}}catch(e){r(false)}})}
 // two bodies on their way to becoming one: a black ball with the light of both chasing round it
 function clayBall(c,x,y,r,cols,rot){c.save();c.globalCompositeOperation='lighter';cols.forEach((k,i)=>c.drawImage(glowPic(k),x-r*2.1+Math.cos(rot+i*3.14)*r*.3,y-r*2.1+Math.sin(rot+i*3.14)*r*.3,r*4.2,r*4.2));c.globalCompositeOperation='source-over';c.fillStyle='#07050c';c.beginPath();c.arc(x,y,r*.80,0,7);c.fill();c.globalCompositeOperation='lighter';c.lineCap='round';for(let i=0;i<9;i++){const a=rot*(1+i*.13)+i*.7;c.strokeStyle=cols[i%cols.length];c.globalAlpha=.75;c.lineWidth=r*.09;c.beginPath();c.ellipse(x,y,r*(.78+.10*Math.sin(i*2.1+rot)),r*(.24+.09*(i%5)),a,.3,2.6);c.stroke()}c.restore()}
 const figReady=f=>f.strip?img(f.strip).ok:f.any||f.bad||FUSE.ok===false;
