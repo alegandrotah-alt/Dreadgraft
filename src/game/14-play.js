@@ -101,7 +101,9 @@ function setAside(g){const d=META.duel;if(!d||d.k===g.k)return;if(d.o.mode==='ni
 const keepPart=g=>{g.o.post.part=g.ops.join('');if(META.post.includes(g.o.post))save()};
 function stash(){const g=G;if(!g||!META||g.mode==='post'||g.mode==='hot'||g.mode==='puz'||g.mode==='demo'||g.mode==='lesson')return;const o=g.o;setAside(g);META.duel={k:g.k,D:cloneDuel(g.D),o:{rival:o.rival,mode:g.mode,look:V.look,lv:g.lv,boss:o.boss,potOf:o.potOf,name:o.name,key:o.key,rules:o.rules,blind:o.blind,tame:o.tame,fl:o.fl,dare:o.dare,peek:o.peek,who:o.who,vis:o.vis,last:o.last,big:o.big,gcol:o.gcol,gwk:o.gwk,glv:o.glv,h0:o.h0,open:o.open,wid:o.wid,wa:o.wa,unit:o.unit},plan:V.phase==='plan',best:g.best.slice(-6)};save()}
 // ---------- drawing the whole table ----------
-function drawDuel(c){if(!V.bg)buildBG();if(V.lean)V.lean.step();const sh=V.shake;let ox=0,oy=0;if(sh>0){V.shake=Math.max(0,sh-DT*2.6);if(!RM()){const m=sh*sh*13;ox=Math.sin(NOW*.071)*m;oy=Math.cos(NOW*.093)*m}}
+// under the veil of a bursting chain the table stands still: one picture of it is enough
+function whiteOut(c){if(V.white>0){V.white=Math.max(0,V.white-DT*1.6);c.fillStyle=`rgba(255,255,255,${V.white})`;c.fillRect(0,0,W,H)}}
+function drawDuel(c){const cut=V.fcut;if(cut&&cut.d>=1&&cut.snap&&cut.snap.width===cv.width&&cut.snap.height===cv.height){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='copy';c.drawImage(cut.snap,0,0);c.restore();V.shake=Math.max(0,V.shake-DT*2.6);drawFcut(c);drawTags(c);whiteOut(c);return}if(cut)cut.snap=null;if(!V.bg)buildBG();if(V.lean)V.lean.step();const sh=V.shake;let ox=0,oy=0;if(sh>0){V.shake=Math.max(0,sh-DT*2.6);if(!RM()){const m=sh*sh*13;ox=Math.sin(NOW*.071)*m;oy=Math.cos(NOW*.093)*m}}
   ox=clamp(ox,-7,7);oy=clamp(oy,-7,7);const lb=lightBG();V.bgNow=lb.b;dress();c.save();copyBG(c,-BGM,-BGM,W+BGM*2,H+BGM*2,ox,oy);c.translate(ox,oy);if(lb.L)layPools(c,lb.L.map(m=>[m,m.v]));airBack(c);drawFlares(c);
   // the rival, on the far edge of the arena, against the light
   const r=V.riv||{},R=Q.rival;if(r.until<NOW)r.fr=null;const id=farOne();if(id&&LQ()&&!inStill('far')){/* the last bit of their way up, the first of their way down */const F=farFloor(1),a=clamp(1-Math.abs(r.y||0)*6,0,1);if(F&&a>.02){c.save();c.globalAlpha*=a;F.go(c);c.restore()}}if(id){const fr=r.fr||(RM()?'i0':((NOW/420|0)%4===1?'i1':'i0'));const ry=R.y+(r.y||0)*R.S*1.7-(r.hop||0)*R.S*.18,rq={sy:1+(RM()?0:Math.sin(NOW/600)*.012)},lit={...rq,side:0,far:1};
@@ -126,7 +128,7 @@ function drawDuel(c){if(!V.bg)buildBG();if(V.lean)V.lean.step();const sh=V.shake
   for(const k of V.cardFx||[])drawCard(c,nowCard(k.c,k.s||0),k.x,k.y,k.w,{rot:k.rot,a:k.a});
   if(V.boss)drawBoss(c);if(V.wcut)drawWcut(c);if(V.acut)drawAcut(c);if(V.guard)drawGuard(c);if(V.fcut)drawFcut(c);
   drawTags(c);
-  if(V.white>0){V.white=Math.max(0,V.white-DT*1.6);c.fillStyle=`rgba(255,255,255,${V.white})`;c.fillRect(0,0,W,H)}}
+  whiteOut(c)}
 // The small plate between two altars: one arrow is what somebody is ahead by, two arrows go straight through to a core. The rule book draws the same ones
 const NCOL={'?':'#c9c0de',x:'#ff6a52',pot:'#6ff08a',up:'#6ff08a',dn:'#ff6a52',eq:'#ffcf5a',egg:'#ffcf5a',crk:'#6ff08a'};
 const noteLab=(k,n)=>k==='?'?'?':k==='eq'?'=':k==='egg'?n+' left':k==='crk'?'Breaks':k?String(n):null;

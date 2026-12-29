@@ -38,7 +38,7 @@ const fcutAt=()=>Q.port?{x:W/2,y:H*.53}:{x:W*.32,y:H*.93};
 const HOLD=[[-1,-.62],[1,.50],[1,-.74],[-1,.44]];
 function holdLine(p,j){const S=fcutS()*p.z,cy=p.y-S*.95,[a,b]=HOLD[j],x0=p.x+a*S*.34,y0=cy+b*S*.42,R=Math.max(W*.62,S*2.6);return[x0,y0,x0+a*R,y0+b*R*.92]}
 function flyLinks(p,j){const S=fcutS()*p.z,s=S*.21,[x0,y0,x1,y1]=holdLine(p,j),L=Math.hypot(x1-x0,y1-y0),n=Math.min(11,Math.round(L/(s*.72))),ux=(x1-x0)/L,uy=(y1-y0)/L;for(let i=0;i<n;i++){const u=(i+.5)/n*Math.min(1,W*.8/L),v=S*(3.4+Math.random()*3.2)*(1-.35*u);p.fly.push({x:mix(x0,x1,u),y:mix(y0,y1,u),vx:ux*v+(Math.random()-.5)*S*1.8,vy:uy*v-S*(1+Math.random()*1.6),r:Math.atan2(uy,ux),vr:(Math.random()-.5)*20,s,e:i%2,t:0})}burst(x0,y0,['#fff4dc','#ffb060','#ff6a2a'],RM()?4:14,{v:420,s:S*.034,l:.8})}
-function drawFcut(c){const p=V.fcut,S=fcutS()*p.z,col=p.cols[0],cy=p.y-S*.95,dt=DT*(V.speed||1)*(V.slow||1);if(p.d>0){c.fillStyle=`rgba(4,2,6,${.86*p.d})`;c.fillRect(0,0,W,H)}
+function drawFcut(c){const p=V.fcut,S=fcutS()*p.z,col=p.cols[0],cy=p.y-S*.95,dt=DT*(V.speed||1)*(V.slow||1);if(p.d>0&&!p.snap){c.fillStyle=`rgba(4,2,6,${.86*p.d})`;c.fillRect(0,0,W,H);if(p.d>=1&&c===cx){p.snap=mkCanvas(cv.width,cv.height);p.snap.getContext('2d').drawImage(cv,0,0)}}
   if(p.free){rays(c,p.x,cy,S*2.7,col,.95*p.d,13);}
   glow(c,p.x,cy,S*(1.25+.75*p.g),col,(.20+.62*p.g)*p.d);
   if(p.w>0&&p.w<1){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=1-p.w;c.lineWidth=S*.20*(1-p.w)+1;c.strokeStyle=blend(col,'#ffffff',.45);c.beginPath();c.ellipse(p.x,cy+S*.2,S*3.4*p.w,S*2.6*p.w,0,0,7);c.stroke();c.restore()}
@@ -55,7 +55,7 @@ Object.assign(SHOW,{
   if(p.away&&e.s)tag('Something pulls at its chains',p.x,p.y,{px:12,l:1.5});else{const n1=needs(e.k,q);tag(`${numK(Math.min(e.n,n1))} of ${numK(n1)}`,x+Q.S*.5,y-Q.S*.45,{px:12,l:1.2,bg:'#2a1610',col:FREEC})}await wait(nx&&nx.t==='free'?300:nx&&nx.t==='bind'?110:260)},
  async free(e){const g=G,k=e.k,B=BIND[k],q=apOf(e.s,k),at=apexAt(e.s,k),card=e.c,parts=e.cr?e.cr.parts:card?card.m||[card.c]:[k],was=(e.cr?e.cr.free||[]:parts.filter(p=>{const z=apOf(e.s,p);return z&&z.on})).filter(p=>p!==k),wear=e.cr?e.cr.wear:card&&card.wear,A=fig(looks({parts,free:was.concat(k)}),{wear,now:1}),B_=fig(looks({parts,free:was}),{wear,now:1}),d=TRICKS[B.t].d(B.n);
    V.actor=null;V.focus=null;V.tags.length=0;await Promise.race([whenImg([A.strip,B_.strip].filter(Boolean)),new Promise(r=>setTimeout(r,1500))]);if(G!==g)return;
-   const P=V.fcut={k,s:e.s,x:at.x,y:at.y+(at.away?0:Q.S*.5),z:.28,d:0,n:0,g:0,w:0,sh:0,fl:0,sx:1,sy:1,free:0,fr:null,hold:[1,1,1,1],fly:[],cols:[partCol(k)],A,B:B_,name:(e.cr&&e.cr.name)||(card&&card.name)||CR[k].a+CR[k].b,sk:trickText(B.t,B.n),t:e.s?cap(forThem(d)):d},home={x:P.x,y:P.y};
+   const P=V.fcut={k,s:e.s,x:at.x,y:at.y+(at.away?0:Q.S*.5),z:.28,d:0,n:0,g:0,w:0,sh:0,fl:0,sx:1,sy:1,free:0,fr:null,hold:[1,1,1,1],fly:[],cols:[partCol(k)],A,B:B_,name:(e.cr&&e.cr.name)||(card&&card.name)||CR[k].a+CR[k].b,sk:trickText(B.t,B.n),t:e.s?cap(forThem(d)):d};
    META.freed=META.freed||{};if(e.s===0&&!V.demo)META.freed[k]=(META.freed[k]||0)+1;
    sfx('chain',{r:.8});tw(P,{d:1},220);await tw(P,{...fcutAt(),z:1},260,'back');if(G!==g)return;const t0=NOW;
    // three pulls, each harder than the one before. If the new body is still being forged, it goes on pulling
@@ -64,7 +64,7 @@ Object.assign(SHOW,{
    if(q){q.n=needs(k,q);q.on=1}CARDC.clear();P.hold[3]=0;flyLinks(P,3);for(let j=0;j<4;j++)if(!RM())flyLinks(P,j);P.free=1;P.fr='hit';P.sh=0;P.g=1;P.fl=1;P.z=1.18;sfx('unbind');sfx(VOICE[k][0],{r:VOICE[k][1],fix:1});buzz([40,30,110]);shake(1);if(!RM()){V.white=.42;V.slow=.35;setTimeout(()=>{V.slow=0},240)}
    {const F=e.cr&&V.fig.get(e.cr.id);if(F)look(F,e.cr)}
    tw(P,{fl:0},420);tw(P,{w:1},820,'out');tw(P,{z:1},620,'el');tw(P,{g:.55},900);tw(P,{n:1},240,'back',150);await wait(480);if(G!==g)return;P.fr=null;/* the first few times there is something to read */const seen=V.demo?0:e.s?(META.freed['~'+k]=(META.freed['~'+k]||0)+1):META.freed[k];await wait(seen<2?2300:seen<4?1400:800);if(G!==g)return;
-   const to=e.l>=0?home:e.s?{x:Q.rival.x,y:Q.rival.y}:{x:Q.deck.x,y:Q.deck.y};tw(P,{n:0},120,'in');tw(P,{d:0},260);await tw(P,{x:to.x,y:to.y,z:e.l>=0?.30:.16},240,'in');if(G!==g)return;V.fcut=null;const col=partCol(k);fx('ring',{x:to.x,y:to.y,r:Q.S*2.3,col,w:10});burst(to.x,to.y-Q.S*.5,[col,'#ffffff',FREEC],16,{v:300,s:Q.S*.09});sfx('drop',{r:.8});
+   const to=e.l>=0?{...plateAt(e.s,e.l)}:e.s?{x:Q.rival.x,y:Q.rival.y}:{x:Q.deck.x,y:Q.deck.y};tw(P,{n:0},120,'in');tw(P,{d:0},260);await tw(P,{x:to.x,y:to.y,z:e.l>=0?.30:.16},240,'in');if(G!==g)return;V.fcut=null;const col=partCol(k);fx('ring',{x:to.x,y:to.y,r:Q.S*2.3,col,w:10});burst(to.x,to.y-Q.S*.5,[col,'#ffffff',FREEC],16,{v:300,s:Q.S*.09});sfx('drop',{r:.8});
    if(e.l>=0){shake(.35);smoke(to.x,to.y,7,{ring:1,r:Q.S*.7,v:Q.S*1.7,s:Q.S*.36,a:.45,l:.8});const F=V.fig.get(e.cr.id);if(F){F.sx=1.3;F.sy=.72;tw(F,{sx:1,sy:1},420,'el')}}else tag(e.s?'Into their hand':'Into your hand',to.x,to.y-Q.deck.w*.9,{px:13,l:1.3,bg:'#2a1610',col:FREEC});await wait(e.l>=0?160:320)},
 });
 // ---------- what the twelve do once they are free ----------
