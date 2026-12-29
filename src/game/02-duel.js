@@ -16,7 +16,8 @@ function startRound(D,ev){D.round++;D.tb=D.tb||{};D.side.forEach((S,s)=>{draw(D,
 // two lists of tricks kneaded into one, four at most. Double makes the other one's tricks count twice, and is used up by it
 const isDbl=t=>t[0]==='double';
 function knead(a,b){const x=a.filter(t=>!isDbl(t)),y=b.filter(t=>!isDbl(t)),p=a.length>x.length,q=b.length>y.length;let r=x.concat(y);if(p&&!q&&y.length)r=r.concat(y);else if(q&&!p&&x.length)r=x.concat(x,y);else if(p||q)r=r.slice(0,3).concat([['double',1]]);return r.slice(0,4)}
-const tricksOf=c=>(c.m||[c.c]).map(p=>CR[p].t==='none'?[]:[[CR[p].t,CR[p].n]]).reduce((r,t)=>r?knead(r,t):t,null)||[];
+// x: skills somebody was taught during a night
+const tricksOf=c=>{const r=(c.m||[c.c]).map(p=>CR[p].t==='none'?[]:[[CR[p].t,CR[p].n]]).reduce((r,t)=>r?knead(r,t):t,null)||[];return c.x?knead(r,c.x):r};
 const born=c=>({id:uid(),parts:c.m?c.m.slice():[c.c],cards:[c],pow:c.m?c.p:CR[c.c].p,tr:tricksOf(c),fam:famOf(c),age:0,fresh:1,mix:[],amber:0,st:{},wear:c.wear,name:c.name});
 // what comes out when top goes onto base, on side S in lane l
 function mashed(D,S,l,base,top){let add=0;for(const c of[base,top])for(const t of c.tr)if(t[0]==='swirl')add+=t[1];

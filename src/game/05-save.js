@@ -20,7 +20,7 @@ const curDeck=()=>META.decks[META.cur]||META.decks[0];
 // claws make room: a sixth relic, then a second apex (CMILES). An apex counts wherever it hides, in a forged creature too
 const DECK=15,COPIES=2,toolMax=()=>5+(clawsAll()>=CMILES[0][0]?1:0),mostOf=k=>CA.includes(k)?1:COPIES,apexMax=()=>1+(clawsAll()>=CMILES[1][0]?1:0),isApex=k=>{const c=k[0]==='#'?META.kiln.find(q=>'#'+q.id===k):null;return c?c.m.some(p=>CA.includes(p)):CA.includes(k)},apexIn=L=>L.filter(isApex).length,kilnMax=()=>Math.min(6,1+Object.keys(META.beat).filter(id=>RIVALS[id]&&RIVALS[id].boss).length)+(flames()>=MILES[0][0]?1:0);
 // Three kinds of cards have room of their own in a deck: relics, forged creatures and apexes. A forged creature with an apex in it needs both kinds of room
-const cardKinds=c=>c.m?c.m.some(p=>CA.includes(p))?['forged','apex']:['forged']:TOOLS[c.c]?['relic']:CA.includes(c.c)?['apex']:[],kindsOf=k=>{const c=cardFrom(k);return c?cardKinds(c):[]};
+const cardKinds=c=>c.m?c.m.some(p=>CA.includes(p))?['forged','apex']:c.x&&c.m.length<2?[]:['forged']:TOOLS[c.c]?['relic']:CA.includes(c.c)?['apex']:[],kindsOf=k=>{const c=cardFrom(k);return c?cardKinds(c):[]};
 const KROOM={relic:()=>toolMax(),forged:()=>kilnMax(),apex:()=>apexMax()},ofKind=(L,q)=>L.filter(k=>kindsOf(k).includes(q)).length;
 // why a card doesn't fit into a list of cards: '' when it does, else 'copies' (all you have are in), the kind that has no room left, or 'full'
 const noRoom=(L,k)=>{if(L.filter(x=>x===k).length>=owned(k))return'copies';for(const q of kindsOf(k))if(ofKind(L,q)>=KROOM[q]())return q;return L.length>=DECK?'full':''};

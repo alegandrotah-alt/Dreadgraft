@@ -10,7 +10,7 @@ const roomMax=q=>q==='cards'?DECK:KROOM[q](),roomIn=(L,q)=>q==='cards'?L.length:
 const KWHAT={cards:'A deck has 15 cards, no more and no fewer. You can own two of every card and put both in.',
  relic:'A relic isn’t a creature. Lay it in a lane and it does one thing at the next slam. Then it goes to your grave, and later it comes back with the pile. One to a lane.',
  forged:'Several creatures made into one card, in the crucible or after a duel. It arrives already grafted, with all its skills.',
- apex:'The ruler of a lair. There is only one of each, and it bears no other beside it. A forged creature with an apex in it counts here too.'};
+ apex:'The ruler of a lair. It fights in chains until it has done what it wants. There is only one of each, and it bears no other beside it. A forged creature with an apex in it counts here too.'};
 // how much fits, in words
 const roomSay=q=>{const n=roomMax(q);return q==='cards'?'A deck has 15 cards':q==='relic'?`${cap(numw(n))} relics fit into a deck`:q==='forged'?`${cap(numw(n))} forged ${n>1?'creatures fit':'creature fits'} into a deck`:n>1?'A deck bears two apexes':'A deck bears one apex'};
 // what makes more room: what is done already, and how far the next step is

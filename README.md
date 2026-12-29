@@ -17,7 +17,8 @@ The sun has been a black hole in the sky for nine hundred years. You wake up in 
 - **The last city:** past the throne the wall has fallen. Sixteen more rivals in four arenas that each do something of their own: things lie about for whoever wins the lane, a war train comes through, lanterns favour one bloodline after the other, a belt moves everybody along. Their bosses change the rules again when their core cracks. Fourteen new creatures live out there, and the second ending.
 - **Oaths:** every rival you beat has three, over one, two and three flames. Each bends the duel: nobody grafts, a broken altar in the middle, their deck in your hands, Abyss blood in every creature. 28 rules in all, over 47 rivals, and each asks for another deck (the game can fill one for you). Flames open up more: a stronger start to the long night, one more forged creature in your deck.
 - **Hunters:** every night three of them find you, the same three for everyone. Each plays by a rule of its own and leaves you a creature you can't find anywhere else. Beat all three and one of them serves you, name, trophies and all.
-- **The long night:** ten duels until dawn with a deck you build on the way, one core for the whole night, 18 brands. Once a day there's a shared night that is the same for everyone.
+- **Apexes in chains:** the twelve rulers of the lairs fight bound. Each wants something else before its chains break: to toll once, to be slain, to stand through two slams, to see four creatures die. Then it gets a second body, more power and a stronger skill until the duel is over, and if it lies in your pile at that moment, it comes to your hand.
+- **The long night:** ten duels until dawn with a deck you build on the way, one core for the whole night, 18 brands. An apex you own can lead it: the packs suit it, eight more brands are for it alone, it earns three scars that stay, and once it has seen the dawn, darker nights open to it. Doors say what comes after them, and behind a third one something breathes. Once a day there's a shared night that is the same for everyone, its leader too.
 - **One slam:** 60 executions, each to be done in a single slam. No luck.
 - **The titan of the week:** three creatures in one, with a core far too big for one duel. What you break stays broken until Sunday. Hit it where it's cracked, and mind its fist. Break all of it and a bigger one wakes up.
 - **By letter:** duel a friend, each on your own phone, whenever it suits you, through any app that can send text. Every message is an answer and an opening; there is no server, and both phones play out exactly the same duel.
@@ -36,10 +37,11 @@ node tools/tour.js 390 844 out rest|story|town|night|wild|turn [--letters 1.3]  
 node tools/monkey.js --w 390 --h 844 --secs 120 --from fresh|mid|full   # taps and drags at random, turns the phone, types, closes the app at bad moments: what should no player ever see
 node tools/story.js --runs 20 --lv 2     # a player goes through the whole story: win rate per rival (lv n = a beginner)
 node tools/tune.js --only pip,twig       # which core gives a rival the win rate it should have
-node tools/night.js --runs 60            # how far do long nights get
+node tools/night.js --runs 60 [--lead all --sc 3 --dk 2]   # how far do long nights get, with or without a leader
 node tools/flames.js                     # how hard are every rival's three oaths (tools/dares.js: one oath against many rivals)
 node tools/worth.js                        # what every creature is worth in a deck; --blood: how often each bloodline wins
-node tools/apexes.js --n 160               # what a deck built around an apex is worth
+node tools/apexes.js --n 160               # what a deck built around an apex is worth, and how often its chains break
+node tools/feel.js --duels 4                # do hit, number and sound belong together? plays duels with a clock of its own
 node tools/wonders.js --n 200 --fit      # what each engine adds to a deck made for it, and how often it gets finished
 node tools/giant.js                      # how much of a titan one try breaks
 node tools/hunts.js --runs 16 [--alpha] [--lairs] [--lv 0]   # how hard the hunts are; lv 0 lays one card on every altar without looking

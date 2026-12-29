@@ -1,3 +1,8 @@
+- Apexes fight in chains now. Each wants something else: one has to toll once, one has to be slain, one has to reach 1,400 power. When the last link breaks it gets a second body, 300 more power and a stronger skill, and if it wasn't in the arena, it comes to your hand.
+- An apex can lead the long night. It's in your deck from the first door, some brands are for it alone, and its scars stay. With the third one it throws itself before your core, once a night.
+- Whoever has seen the dawn can go into darker nights, five steps of them. The shared night has a leader too, the same one for everybody, whether it's yours or not.
+- Behind a third door something breathes: beat it and two of its kind follow you. And there's a new quiet place, the needle: it teaches one of your creatures another skill.
+- The rules have a page about apexes, and a tap on one tells you what holds it.
 - Every arena has a light of its own: shadows fall away from the black sun, wet floors mirror whoever stands on them, and what burns lights up the stones around it.
 - Weather: rain, embers, ash, spores, snow and fog, light that streams past the towers, and clouds over the road.
 - All creatures, rivals, relics and arenas are forged again: wet scales, cracked rock, worn iron, wings you can see the light through.

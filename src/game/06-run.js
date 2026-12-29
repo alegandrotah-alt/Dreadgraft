@@ -35,9 +35,17 @@ function nightRival(R,r,hard){const n=R.won,pool=Object.values(RIVALS).filter(q=
   const b=bonusOf(deckOf(q.deck));if(n<4&&!dk)for(const f in b)b[f]=1;return{id:q.id,hp:Math.round(hp/100)*100,tiles,hard:hard?1:0,lv:Math.min(3,Math.floor(n/3)+(hard?1:0)+(dk?1:0)),bonus:b,md:n<2&&!hard&&!dk?{hand:-1}:{},ap:darkOf(R)>4&&n>=4?foeApex(R,q.id):undefined}}
 // what stands behind the doors
 // after every second duel comes a quiet place, and the door already says which
-const nightDoors=(R,r)=>{const L=nightDoors0(R,r);if(R.won%2===1&&R.won<NIGHT-1)for(const d of L)d.rm=shuffle(Object.keys(ROOMSN),r).slice(0,2);return L};
+const nightDoors=(R,r)=>{const L=nightDoors0(R,r);if(R.won%2===1&&R.won<NIGHT-1)for(const d of L)d.rm=shuffle(Object.keys(ROOMSN),r).slice(0,2);if(R.won===2||R.won===6)L.push(beastDoor(R,r));return L};
 function nightDoors0(R,r){if(R.won===4||R.won===9)return[{k:'duel',r:nightRival(R,r,0)}];const a={k:'duel',r:nightRival(R,r,0)};let b={k:'duel',r:nightRival(R,r,1)};for(let i=0;i<8&&b.r.id===a.r.id;i++)b.r=nightRival(R,r,1);return[a,b]}
-const ROOMSN={rest:{n:'A quiet altar',d:'Your core gets 4,000 back.'},kiln:{n:'The night crucible',d:'Fuse two creatures from your deck into one card.'},twin:{n:'Clone vat',d:'Make a copy of a card in your deck.'},sieve:{n:'The pyre',d:'Burn up to two cards out of your deck.'}};
+const ROOMSN={rest:{n:'A quiet altar',d:'Your core gets 4,000 back.'},kiln:{n:'The night crucible',d:'Fuse two creatures from your deck into one card.'},twin:{n:'Clone vat',d:'Make a copy of a card in your deck.'},sieve:{n:'The pyre',d:'Burn up to two cards out of your deck.'},ink:{n:'The needle',d:'Teach one of your creatures another skill, for tonight.'}};
+// what the needle can teach: skills that do no harm to whoever has them, as strong as the creatures they come from
+const NEEDLE=['grow','thorns','mend','tend','burn','rush','blast','backfire','kindle','soak','flood','drown','wash','zap','charge','lead','steal','feast','wail','wall','hard','stubborn','guard','relay'],inkOf=t=>{const k=CB.find(k=>CR[k].t===t);return[t,CR[k].n]};
+const nightInk=R=>shuffle(NEEDLE.slice(),nrnd(R)).slice(0,3);
+// a card of the night with one more skill
+const taught=(k,t)=>typeof k==='string'?{m:[k],p:CR[k].p,x:[inkOf(t)]}:{...k,x:(k.x||[]).concat([inkOf(t)])};
+// Behind a third door, twice a night, something breathes: a hunt with this night's core and deck. Two of its kind join you, of a blood you already have
+const BEASTS=['swarm','nest','stalk','brute','mirror','maw','skin'];
+function beastDoor(R,r){const kind=pick(BEASTS,r),n=clayCount(nightCards(R)),top=FK.slice().sort((a,b)=>n[b]-n[a]).slice(0,2),m=pick(CB.filter(k=>top.includes(CR[k].f)&&CR[k].p>=500),r);return{k:'beast',r:{beast:1,kind,m,h:H_(kind,m,Math.min(11,(R.won<5?3:8)+(darkOf(R)>1?3:0)),['nest','swarm','stalk'].includes(kind)?0:1)}}}
 function newNight(seed){return{seed,rs:seed,won:0,pot:NIGHT_POT,max:NIGHT_POT,deck:[],glaze:[],met:[],step:'start',t:Date.now()}}
 const nrnd=R=>()=>{const D={rs:R.rs};const v=rnd(D);R.rs=D.rs;return v};
 // three cards to choose from: two that suit the deck, one from anywhere

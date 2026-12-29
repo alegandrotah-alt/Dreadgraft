@@ -20,11 +20,11 @@ function apexSeal(c,x,y,r,k,cut,free){if(free)return freeSeal(c,x,y,r);seal(c,'a
 // kept at the size it has: q.w is the jerk that goes through it when a link snaps
 function sealAt(c,x,y,r,k,q){const cut=q?cutOf(k,q):-1,on=q&&q.on,w=q&&q.w||0,b=r*5.2,p=atSize('ap'+(on?'u':BIND[k].links+'.'+cut),b,b,z=>apexSeal(z,b/2,b/2,r,k,cut,on));if(w>.01){c.save();c.translate(x,y);c.rotate(Math.sin(NOW*.05)*.22*w);const z=1+.55*w;c.scale(z,z);glow(c,0,0,r*3.2,'#ff8a3a',w);c.drawImage(p,-b/2,-b/2,b,b);c.restore()}else putKept(c,p,x-b/2,y-b/2)}
 // an apex of yours that lies in the pile or in the grave still counts, so its sign stands beside the pile
-const awayAp=()=>{const A=V.ap&&V.ap[0];if(!A||!G)return[];const L=[];for(const k in A){let here=false;for(const f of V.fig.values())if(f.s===0&&!f.dead&&f.cr&&!f.cr.copy&&f.cr.parts.includes(k))here=true;if(!here&&!handAway())here=V.hand.some(h=>(h.c.m||[h.c.c]).includes(k));if(!here)L.push(k)}return L};
+const awayAp=()=>{const A=V.ap&&V.ap[0];if(!A||!G)return[];const L=[];for(const k in A){let here=false;for(const f of V.fig.values())if(f.s===0&&!f.dead&&f.cr&&!f.cr.copy&&f.cr.parts&&f.cr.parts.includes(k))here=true;if(!here&&!handAway())here=V.hand.some(h=>(h.c.m||[h.c.c]).includes(k));if(!here)L.push(k)}return L};
 const pileSeal=i=>{const d=Q.deck,r=clamp(d.w*.17,7,12);return{x:d.x-d.w*.44,y:d.y-d.w*.50+i*r*3.1,r}};
 function drawAway(c){const L=awayAp();for(let i=0;i<L.length;i++){const p=pileSeal(i);sealAt(c,p.x,p.y,p.r,L[i],apOf(0,L[i]))}}
 // where its sign is right now
-function apexAt(s,k){for(const f of V.fig.values())if(f.s===s&&!f.dead&&f.cr&&!f.cr.copy&&f.cr.parts.includes(k))return{x:f.x,y:f.y-Q.S*.5,px:f.x-Q.pill*2.1,py:f.y+Q.S*.36,fig:f};if(s)return{x:Q.rival.x,y:Q.rival.y-Q.rival.S*.8,away:1};const i=Math.max(0,awayAp().indexOf(k)),p=pileSeal(i);return{x:p.x,y:p.y,px:p.x,py:p.y,away:1}}
+function apexAt(s,k){for(const f of V.fig.values())if(f.s===s&&!f.dead&&f.cr&&!f.cr.copy&&f.cr.parts&&f.cr.parts.includes(k))return{x:f.x,y:f.y-Q.S*.5,px:f.x-Q.pill*2.1,py:f.y+Q.S*.36,fig:f};if(s)return{x:Q.rival.x,y:Q.rival.y-Q.rival.S*.8,away:1};const i=Math.max(0,awayAp().indexOf(k)),p=pileSeal(i);return{x:p.x,y:p.y,px:p.x,py:p.y,away:1}}
 // ---------- a link, and chains out of links ----------
 const linkPic=e=>atSize('link'+e,64,36,x=>{const g=x.createLinearGradient(0,3,0,33);g.addColorStop(0,'#eef2ff');g.addColorStop(.34,'#97a1b6');g.addColorStop(.72,'#434858');g.addColorStop(1,'#191a22');const rr=(w,h,r)=>{x.beginPath();x.moveTo(32-w+r,18-h);x.arcTo(32+w,18-h,32+w,18+h,r);x.arcTo(32+w,18+h,32-w,18+h,r);x.arcTo(32-w,18+h,32-w,18-h,r);x.arcTo(32-w,18-h,32+w,18-h,r);x.closePath()};
   if(e){x.fillStyle='#050408';rr(29,7.5,7.5);x.fill();x.fillStyle=g;rr(27,5.2,5.2);x.fill();x.fillStyle='rgba(255,255,255,.55)';x.fillRect(9,14.2,46,1.5)}else{x.lineWidth=13;x.strokeStyle='#050408';rr(23.5,10.5,10.5);x.stroke();x.lineWidth=8.4;x.strokeStyle=g;x.stroke();x.lineWidth=1.5;x.strokeStyle='rgba(255,255,255,.6)';rr(25,12,12);x.stroke()}});
@@ -86,5 +86,5 @@ const APFX={
 async function freeFx(k,e,f,x,y){const o=f||V;if(!APFX[k]||NOW-(o.apT||-9e9)<1600)return;o.apT=NOW;await wait(APFX[k](e,f,x,y,Q.S,FAMS[CR[k].f].col))}
 // ---------- the monolith passes its chains on ----------
 // Bound, it silences everybody; free, only the other side. Whoever can't use its skills wears a chain
-const gagged=f=>{if(f.cloth||f.dead||!V.fig.size||!f.cr||!f.cr.tr.length)return false;for(const q of V.fig.values())if(q!==f&&!q.dead&&!q.cloth&&!q.pin&&V.tiles&&V.tiles[q.l]!=='dark'&&q.cr&&q.cr.tr.some(t=>t[0]==='nil'||t[0]==='nil2'&&q.s!==f.s))return true;return false};
+const gagged=f=>{if(f.cloth||f.dead||!f.cr||!f.cr.tr||!f.cr.tr.length)return false;for(const q of V.fig.values())if(q!==f&&!q.dead&&!q.cloth&&!q.pin&&V.tiles&&V.tiles[q.l]!=='dark'&&q.cr&&q.cr.tr&&q.cr.tr.some(t=>t[0]==='nil'||t[0]==='nil2'&&q.s!==f.s))return true;return false};
 function gagArt(c,f,S,y){const x=f.x+f.ox,s=Q.S*.30,k=f.a;if(k<.3)return;drawChain(c,x-S*.62,y-S*1.18,x+S*.62,y-S*.62,s,0,.95*k,.95*k)}
