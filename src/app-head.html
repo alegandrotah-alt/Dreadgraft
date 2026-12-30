@@ -31,6 +31,11 @@
 <div id="sheet" hidden></div>
 <div id="toast" role="status" hidden></div>
 <div id="fpsT" hidden></div>
+<div id="old" hidden style="position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:99;padding:22% 9% 0;background:#0b0910;color:#e9e6f2;font:18px/1.5 sans-serif"><b style="font-size:26px">Dreadgraft</b><br><br>The part of this phone that shows pages is too old for this game.<br><br>Update Android System WebView and Chrome in the Play Store (or your browser, if you play in one), then open the game again. Your progress stays.</div>
+<script>
+// words that any web view understands: one that can't read the game below used to stay black without telling why
+window.onerror=function(){setTimeout(function(){var e=document.getElementById('old');if(!window.__dg&&e)e.hidden=false},50)};
+</script>
 <script>
 /*@@SCRIPT@@*/
 </script>

@@ -1,4 +1,4 @@
-(()=>{'use strict';
+(()=>{'use strict';if(typeof window!=='undefined')window.__dg=1; // whoever gets here can read the page (app-head.html)
 // Dreadgraft (Claymash until build 7). All files in src/game are joined in name order into this one function: they share its scope.
 const DOM=typeof document!=='undefined'&&!!document.getElementById,$=id=>DOM?document.getElementById(id):null;
 const BUILD_NO='';/*@@BUILD@@*/

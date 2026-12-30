@@ -49,6 +49,7 @@ node tools/hunts.js --runs 16 [--alpha] [--lairs] [--lv 0]   # how hard the hunt
 node tools/visitors.js --show            # which hunters come; without --show: how hard they are after each arena
 node tools/sim.js --mode cards|levels|family   # which cards, how sharp opponents, which bloodlines win
 node tools/puzzles.js 60 7               # invents the executions again (vaults 8: the locks of the vaults)
+tools/memory_test.sh apks new-large      # on an Android emulator: starts apks/new.apk six times (with large letters) and says how much memory it takes and whether it gives it back
 node tools/perf.js ../old/www www        # how long a frame and a new graft take, here and in another version
 node tools/bake.js creatures|me|rivals|tools|things|pots|props|wonders|letters|logo|ui|thumbs   # forges the pictures in www/gfx (minutes)
 node tools/horizon.js 1100         # forges the towers, furnaces and ruins of the skylines for arenas.py (into /tmp/horizon)

@@ -146,10 +146,16 @@ jobs:
           retention-days: 30
 
   update:
-    name: Update test (old app, new one over it, progress still there)
+    name: Update test on Android ${{ matrix.phone }} (old app, new one over it, progress still there)
     needs: [checks, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include: # the emulator of Android 14 dies by itself with swiftshader_indirect when letters are large (30 December 2026, tools/memory_test.sh)
+          - {phone: 14, api: 34, gpu: swangle_indirect}
+          - {phone: 15, api: 35, gpu: swiftshader_indirect}
     steps:
       - uses: actions/checkout@v5
 
@@ -170,28 +176,28 @@ jobs:
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           script: bash tools/update_test.sh apks/old.apk apks/Dreadgraft-${{ needs.checks.outputs.no }}.apk update-test
 
       # emulators have bad days: one more try before it counts
       - if: steps.once.outcome == 'failure'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           script: bash tools/update_test.sh apks/old.apk apks/Dreadgraft-${{ needs.checks.outputs.no }}.apk update-test
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: update-test
+          name: update-test-${{ matrix.phone }}
           path: update-test/
           retention-days: 14
 
