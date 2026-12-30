@@ -121,7 +121,7 @@
 - With the new filler the story's first tries went from about 70 to 77% (`tools/story.js --runs 16`), bosses 100/38/56/63/81/88/88/25 and 63/81/69/63 in the city.
 
 ## Inside claude.ai
-- The artifact is made with `node tools/build.js --page`. `15c-cloud.js`: with `window.claude` the game is kept in the player's private part of the artifact's database (`data/users/<id>/game`) and pictures are saved through `downloads`. Everywhere else it does nothing.
+- The artifact is made with `node tools/build.js --page`. It may hold 512 files, so the smallest pictures (`g_p_*`, `s_*`) go there together as `gfx/pack.json` (written to `dist/`; `img()` takes them out of it), and the build says how many files that makes. Everything else goes up as it lies in `www/`. `15c-cloud.js`: with `window.claude` the game is kept in the player's private part of the artifact's database (`data/users/<id>/game`) and pictures are saved through `downloads`. Everywhere else it does nothing.
 
 ## Releases and the players' progress
 - The app follows the owner's letter size up to 130% (`fitLetters()` in `MainActivity.java`): Android enlarges the letters of the page and leaves the canvas alone. Seen on a real WebView at 100, 115, 130 and 200% (`tools/letters_test.sh`: starts the app at each size, changes it while the app is open, looks for crashes). The workflow "Look at the app with large letters" does that with the released app: run it by hand or push to the branch `letters-check`.

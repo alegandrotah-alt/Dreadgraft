@@ -2,7 +2,9 @@
 const GFX={/*@@GFX@@*/};
 const ART={};let artBase='gfx/';
 const FRI={i0:0,i1:1,i3:2,shut:3,hit:4,ow:5},RRI={i0:0,i1:1,hit:2,ow:3};
-function img(name){let a=ART[name];if(!a){a=ART[name]={im:null,ok:false};if(DOM){const i=new Image();a.im=i;i.decoding='async';i.onload=()=>{const go=()=>{a.ok=true;a.w=i.naturalWidth;a.h=i.naturalHeight;(a.wait||[]).forEach(f=>f());a.wait=null};i.decode?i.decode().then(go,go):go()};i.onerror=()=>{a.bad=true;(a.wait||[]).forEach(f=>f());a.wait=null};i.src=(GFX.src&&GFX.src[name])||artBase+name+'.webp'}}return a}
+function img(name){let a=ART[name];if(!a){a=ART[name]={im:null,ok:false};if(DOM){const i=new Image();a.im=i;i.decoding='async';i.onload=()=>{const go=()=>{a.ok=true;a.w=i.naturalWidth;a.h=i.naturalHeight;(a.wait||[]).forEach(f=>f());a.wait=null};i.decode?i.decode().then(go,go):go()};i.onerror=()=>{a.bad=true;(a.wait||[]).forEach(f=>f());a.wait=null};if(GFX.pack&&GFX.pack.includes(name))smallPics().then(m=>{i.src='data:image/webp;base64,'+m[name]},()=>i.onerror());else i.src=(GFX.src&&GFX.src[name])||artBase+name+'.webp'}}return a}
+// the page on claude.ai may hold 512 files, so its smallest pictures come together in one (tools/build.js --page); everywhere else there is no pack
+let PACKED=null;const smallPics=()=>PACKED||(PACKED=fetch(artBase+'pack.json').then(r=>r.ok?r.json():Promise.reject(r.status)).catch(e=>{PACKED=null;throw e}));
 // lets go of big pictures nobody needs right now; they come back out of the browser's own cache
 function trimArt(keep){const L=Object.keys(ART).filter(n=>/^(g_)?[cr]_/.test(n)&&ART[n].ok&&!keep.has(n));if(L.length>10)L.slice(0,L.length-10).forEach(n=>{delete ART[n]});
   // and of arenas nobody stands in: up to ten megabytes each once they are unpacked

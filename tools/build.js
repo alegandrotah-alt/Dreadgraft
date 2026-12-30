@@ -4,6 +4,9 @@ const ls=(d,re)=>fs.existsSync(path.join(root,d))?fs.readdirSync(path.join(root,
 // frame data of the baked pictures
 const meta={c:{},r:{},p:{},x:{},t:{}};for(const f of ls('art/frames',/\.json$/)){const o=JSON.parse(txt('art/frames/'+f));if(f.startsWith('creatures'))Object.assign(meta.c,o);else if(f.startsWith('rivals'))Object.assign(meta.r,o);else if(f.startsWith('pots'))Object.assign(meta.p,o);else if(f.startsWith('props'))Object.assign(meta.x,o);else if(f==='tools.json')meta.t=o;else if(f==='things.json')meta.th=o;else if(f==='letters.json')meta.letters=o;else if(f==='thumbs.json')meta.thumbs=o;else if(f==='wonders.json')meta.w=o}
 if(fs.existsSync(path.join(root,'www/music/loops.json')))meta.music=JSON.parse(txt('www/music/loops.json'));
+// the page on claude.ai may hold 512 files: its smallest pictures travel together in dist/pack.json, which goes there as gfx/pack.json (img() in 10-art.js)
+if(process.argv.includes('--page')){const S=ls('www/gfx',/^(g_p|s)_.*\.webp$/);meta.pack=S.map(f=>f.slice(0,-5));fs.mkdirSync(path.join(root,'dist'),{recursive:true});fs.writeFileSync(path.join(root,'dist/pack.json'),JSON.stringify(Object.fromEntries(S.map(f=>[f.slice(0,-5),rd('www/gfx/'+f).toString('base64')]))));
+  const n=ls('www/gfx',/./).length-S.length+1+ls('www/music',/\.mp3$/).length+1;console.log(`the page: ${n} files, 512 at most`);if(n>512){console.error('too many: put another kind of picture into the pack');process.exit(1)}}
 // the worker only forges creatures and the binder: things, relics and rivals (04-, 05*, 06*) are baked beforehand
 const forge=ls('src/forge',/\.js$/).filter(f=>!/^(04-|05|06)/.test(f)).map(f=>txt('src/forge/'+f)).join('\n');
 let js=ls('src/game',/\.js$/).map(f=>txt('src/game/'+f)).join('\n');
