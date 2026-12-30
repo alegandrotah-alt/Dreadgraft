@@ -44,6 +44,8 @@ function flareOf(q){if(!LQ()||V.scene!=='duel')return;const f=FLARE[q.k]&&FLARE[
 // where the picture of one frame is
 function figSrc(f,fr){let i=FRI[fr]||0;if(f.strip){const a=img(f.strip);return a.ok?{im:a.im,N:a.h,sx:i*a.h,sy:0,k:f.strip+i,g:f,gs:'g_'+f.strip,i,gn:6}:null}if(f.any){if(!f.got[i])i=f.got[FRI[fr==='ow'?'i0':fr]]?FRI[fr]:0;if(!f.got[i])i=0;return{im:f.cv,N:f.N,sx:i*f.N,sy:0,k:f.key+'@'+f.N+'.'+i,g:f,gc:f.gv,gk:'f:'+f.key,gv:f.gn,i,gn:f.one?1:6}}const g=GFX.c&&GFX.c[f.base],a=img(stripOf(f.base));return a.ok&&g?{im:a.im,N:a.h,sx:i*a.h,sy:0,k:stripOf(f.base)+i,g,gs:'g_'+stripOf(f.base),i,gn:6}:null}
 /* a boss's arrival has a picture of its own, twice as large (tools/blender): standing and striking */
+// whoever looks at a boss's page may meet it next: its large picture is fetched now, so a slow phone has it in time. one at a time, they are heavy
+const bigSoon=id=>{const g=GFX.r&&GFX.r[id];Object.keys(ART).forEach(n=>{if(n.startsWith('big_')&&n!=='big_'+id&&!V.boss)delete ART[n]});if(g&&g.bl&&!RM())img('big_'+id)};
 const bigSrc=(id,fr)=>{const g=GFX.r&&GFX.r[id];if(!g||!g.bl)return null;const a=img('big_'+id),i=fr==='hit'?1:0;return a.ok?{im:a.im,N:a.h,sx:i*a.h,sy:0,k:'big_'+id+i,g,gs:'g_r_'+id,i:i*2,gn:4}:null};
 const rivSrc=(id,fr)=>{const g=GFX.r&&GFX.r[id],a=img('r_'+id),i=RRI[fr]||0;return a.ok&&g?{im:a.im,N:a.h,sx:i*a.h,sy:0,k:'r_'+id+i,g,gs:'g_r_'+id,i,gn:4}:null},thingSrc=n=>{const t=thingAt(n),a=img('things');return t&&a.ok?{im:a.im,N:320,sx:t[0],sy:t[1],k:'t_'+n,g:t[2]}:null};
 const SUITS=new Map(),SUITM=56e6;let suitB=0;const suitKeep=(k,v)=>{SUITS.set(k,v);suitB+=v.width*v.height*4;while(suitB>SUITM&&SUITS.size>1){const o=SUITS.keys().next().value,z=SUITS.get(o);suitB-=z.width*z.height*4;SUITS.delete(o)}return v},
