@@ -12,8 +12,17 @@ const progress=m=>Object.keys(m.beat||{}).length*20+(m.kiln||[]).length*3+(m.sta
 const outranks=(m,mine)=>!!m&&!!m.own&&!!m.decks&&(m.born===mine.born?(m.t||0)>(mine.t||0)+1500&&progress(m)>=progress(mine):progress(mine)===0&&!mine.wiped&&(progress(m)>0||(m.born||0)<(mine.born||0)));
 const gameLine=q=>{const n=Object.keys(q.beat||{}).length,k=(q.kiln||[]).length;return`${n} rival${n===1?'':'s'} beaten, ${k} creature${k===1?'':'s'} forged`};
 const soon=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
-async function openVault(){const K=keepPlugin();if(!K)return;VAULT.p=K;try{const r=await soon(K.get({key:'game'}),2500),m=r&&r.value?JSON.parse(r.value):null;if(outranks(m,META)){META=cleanMeta(m);takeSet(m);VAULT.back=1;save(1)}else save(1)}catch(e){oops(e)}
-  try{K.put({key:'build',value:String(BUILD_NO||0)});K.addListener('shared',q=>{if(typeof handed==='function')handed(q&&q.text)})}catch(e){}}
+const waitMs=ms=>new Promise(r=>setTimeout(r,ms));
+// what Android holds under a key. {v} is an answer (v null: nothing there), null means that it never answered. A late answer is not an empty one:
+// until 30 December 2026 no answer within 2.5 s counted as nothing there, and a game that had just begun was written over the kept one
+async function kept(K,key){for(let i=0;i<5;i++){try{const r=await soon(Promise.resolve(K.get({key})).then(r=>({v:r&&r.value||null})),8000);if(r)return r}catch(e){}await waitMs(400*(i+1))}return null}
+// the game opens after 2.5 s at the latest; an answer that comes later is looked at when nobody is in the middle of something
+async function openVault(){const K=keepPlugin();if(!K)return;await soon(settleVault(K),2500);VAULT.open=1;try{K.addListener('shared',q=>{if(typeof handed==='function')handed(q&&q.text)})}catch(e){}}
+// nothing is written to Android before it's settled which game goes on (toVault does nothing without VAULT.p)
+async function settleVault(K){try{const r=await kept(K,'game');if(!r)return;let m=null;if(r.v)try{m=JSON.parse(r.v)}catch(e){}
+    if(m&&m.own&&m.decks){const both=()=>m.born!==META.born&&progress(m)>0&&progress(META)>0&&!META.wiped;if(!VAULT.open&&outranks(m,META)){META=cleanMeta(m);takeSet(m);VAULT.back=1}
+      else if(outranks(m,META)||both()){while(!VAULT.open||SCR===''||G||!$('sheet').hidden||SCR==='result')await waitMs(400);if(outranks(m,META))takeCloud(m);else if(both())await askCloud(m,'Kept by Android')}}
+    VAULT.p=K;save(1);try{K.put({key:'build',value:String(BUILD_NO||0)})}catch(e){}}catch(e){oops(e)}}
 // called with every save; written at most every five seconds, and at once when the game goes to the background
 function toVault(s,now){const K=VAULT.p;if(!K)return;VAULT.s=s;const go=()=>{clearTimeout(VAULT.due);VAULT.due=0;VAULT.t=Date.now();try{Promise.resolve(K.put({key:'game',value:VAULT.s})).catch(()=>{})}catch(e){}toDocs(now)};if(now||Date.now()-VAULT.t>5000)go();else if(!VAULT.due)VAULT.due=setTimeout(go,5000)}
 async function toDocs(now){const n=progress(META);if(n<20||n===VAULT.dp||!now&&Date.now()-VAULT.doc<3e5)return;const was=VAULT.dp;VAULT.dp=n;VAULT.doc=Date.now();try{const r=await VAULT.p.copy({name:`Dreadgraft progress ${META.born.toString(36).slice(-4)}.txt`,text:await saveText()});VAULT.file=!!(r&&r.ok)}catch(e){VAULT.dp=was;VAULT.file=false}}

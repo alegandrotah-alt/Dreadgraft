@@ -4,3 +4,4 @@
 - Something beats off the road. Seven old gates stand in the wastes, if you look closely. Each opens to one bloodline and what it does best, and behind each lies a heart: a third bonus, with twelve cards of that bloodline, that is a rule of its own.
 - A lost duel shows how near it was, and Again starts at once. Your best try races you as a mark under their core.
 - In the long night you carry more shards with every duel, and lose them with your core. At any door you can walk home, keep them, and bring one creature with you that you made that night.
+- Your progress is safer: on a new or emptied phone that was slow to start, a game that had just begun could go over the one Android kept. Now the game waits for it, and asks you when there are two.

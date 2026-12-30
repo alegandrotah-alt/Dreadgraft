@@ -1,8 +1,9 @@
 name: Build, test and release
 
+# a push to main releases. A push to app-check does everything except that: checks, the signed app, the update test
 on:
   push:
-    branches: [main]
+    branches: [main, app-check]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +12,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: release
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -153,9 +154,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: # the emulator of Android 14 dies by itself with swiftshader_indirect when letters are large (30 December 2026, tools/memory_test.sh)
+        include: # the emulator dies by itself with swiftshader_indirect: that of Android 14 when letters are large (tools/memory_test.sh), that of 15 with the other two games (30 December 2026)
           - {phone: 14, api: 34, gpu: swangle_indirect}
-          - {phone: 15, api: 35, gpu: swiftshader_indirect}
+          - {phone: 15, api: 35, gpu: swangle_indirect}
     steps:
       - uses: actions/checkout@v5
 
@@ -203,6 +204,7 @@ jobs:
 
   release:
     name: Release
+    if: github.ref == 'refs/heads/main'
     needs: [checks, build, update]
     runs-on: ubuntu-24.04
     steps:
@@ -223,6 +225,7 @@ jobs:
 
   web:
     name: Web version (GitHub Pages)
+    if: github.ref == 'refs/heads/main'
     needs: checks
     runs-on: ubuntu-24.04
     environment:
