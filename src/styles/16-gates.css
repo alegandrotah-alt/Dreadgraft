@@ -1,0 +1,23 @@
+/* old gates off the road, and what beats behind them. --i is the place in the sheet, --h the light of the bloodline */
+.gtp,.hrt{display:block;flex:none;background-repeat:no-repeat}
+.gtp{width:var(--z);height:var(--z);background-image:var(--gates);background-size:700% 200%;background-position:calc(var(--i)*100%/6) calc(var(--o)*100%)}
+.hrt{width:var(--z);height:var(--z);background-image:var(--hearts);background-size:700% 100%;background-position:calc(var(--i)*100%/6) 0;filter:brightness(.42) saturate(.5)}
+.hrt.on{filter:none;animation:beat 1.7s ease-in-out infinite}
+@keyframes beat{0%,38%,100%{scale:1}8%{scale:1.075}16%{scale:1.01}23%{scale:1.05}}
+/* on the road: before it is found only its pulse shows */
+.wst.g .wmd::before,.wst.g .wmd::after{display:none}.wst.g .wmd>*{position:absolute}
+.wst.g.hid{min-height:0;width:var(--z)}.wbt{left:50%;top:50%;width:150%;height:150%;translate:-50% -50%;background:radial-gradient(closest-side,rgba(255,255,255,.85),var(--h) 34%,transparent);opacity:.20;animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,48%,100%{opacity:.20}9%{opacity:.88}20%{opacity:.30}29%{opacity:.68}}
+.wst.g .gtp{inset:0;filter:drop-shadow(0 6px 5px rgba(0,0,0,.75))}.wst.g.next::before{--n:var(--h);opacity:.42;animation:pulse 2.6s ease-in-out infinite;width:calc(var(--z)*1.25);height:calc(var(--z)*1.25)}
+.wst.g.done::before{content:'';position:absolute;left:50%;top:calc(var(--z)*.5);width:calc(var(--z)*1.3);height:calc(var(--z)*1.3);translate:-50% -50%;background:radial-gradient(closest-side,var(--h),transparent);opacity:.4;animation:pulse 1.7s ease-in-out infinite;pointer-events:none}
+.wst.g.done .wmd{filter:none}.wst.g>b{margin-top:-3px;max-width:calc(112px*max(.88,var(--u)))}
+.wst.g.new .gtp{animation:gtin .9s cubic-bezier(.2,.8,.3,1)}@keyframes gtin{from{opacity:0;transform:translateY(16px) scale(.8)}}
+.whh{display:grid;place-items:center;width:30px;height:30px;margin:-7px -4px;color:#5c5478;pointer-events:auto}.whh svg{width:18px;height:18px}.whh.next{color:color-mix(in srgb,var(--h) 45%,#6a6380)}.whh.done{color:var(--h);filter:drop-shadow(0 0 5px var(--h))}
+/* its page, and the heart on the page of its bloodline */
+.hrg{background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.gftb.hrg{--pc:#17121f;--sm:#c9b6ff}.hrg p b{font:700 1em Petch;margin:0;color:#fff}
+.hrl{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;margin-top:8px;padding:8px 10px;border-radius:4px;background:rgba(255,255,255,.05)}.hrl span{display:block;margin-top:3px}.hrl.on{background:rgba(255,255,255,.10)}
+.hrn>svg{width:19px;height:19px;color:#ffd98a;vertical-align:-4px;margin:0 2px}
+.bdg b.l3::after{margin-left:-8px;box-shadow:6px -6px 0 #ffd98a,12px -12px 0 #ffd98a;background:#ffd98a}.bdg b.l3{box-shadow:0 0 0 1.5px #ffd98a}.bdg b.l3 i{animation:beat 1.7s ease-in-out infinite}
+.cl.ht{box-shadow:inset 0 0 0 2px #ffd98a}.cl.ht .bi{animation:beat 1.7s ease-in-out infinite}
+@media (max-height:520px){.land .hrg .hrt{--z:58px!important}}
+@media (prefers-reduced-motion:reduce){.hrt.on,.wbt,.wst.g::before,.bdg b.l3 i,.cl.ht .bi,.wst.g.new .gtp{animation:none!important}.wbt{opacity:.5}}.calm .hrt.on,.calm .wbt,.calm .wst.g::before,.calm .bdg b.l3 i,.calm .cl.ht .bi{animation:none!important}.calm .wbt{opacity:.5}

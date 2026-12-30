@@ -6,17 +6,17 @@ const LANEN=['Left lane','Middle lane','Right lane'];
 function tale(ev,round){const L=LANEN.map(()=>({pair:null,gone:[null,null],out:[],rel:[null,null],mix:[[],[]]})),core=[{d:0,why:[],cr:0},{d:0,why:[],cr:0}],by={},at=[[null,null,null],[null,null,null]],say=[];let cause=null,over=null;
   const add=(A,t,n,g)=>{const q=A.find(q=>q.t===t&&(q.n<0)===(n<0));if(q){q.n+=n;q.x++}else A.push({t,n,x:1,g})},note=(r,t)=>{if(r&&!r.ch.some(q=>q.t===t))r.ch.push({t,n:0,x:1})};
   const rec=(c,s,l)=>{const r={id:c.id,s,l,parts:looks(c).slice(),wear:c.wear,n:crName(c),sprout:!!c.sprout,p0:c.pow,p:c.pow,pc:null,ch:[],aft:[],fate:''};by[c.id]=r;at[s][l]=r;return r};
-  const why=e=>{const w=e.why;if(w==='dent')return'Wound';if(BONUS[w]&&BONUS[w].n)return BONUS[w].n;if(w==='glaze')return'Brand';if(w==='free')return'Broke its chains';if(w==='spores')return'Spores';if(w==='amber')return MIXES['moss stone'].n;if(w==='tile')return'The altar';if(w==='egg')return'Struck';if(w==='wonder'&&!cause)return'Engine';if(TRICKS[w]&&w!=='none')return TRICKS[w].n;return cause||''};
+  const why=e=>{const w=e.why;if(w==='dent')return'Wound';if(w==='heir')return HEARTS.gloom.n;if(w==='wood')return HEARTS.moss.n;if(BONUS[w]&&BONUS[w].n)return BONUS[w].n;if(w==='glaze')return'Brand';if(w==='free')return'Broke its chains';if(w==='spores')return'Spores';if(w==='amber')return MIXES['moss stone'].n;if(w==='tile')return'The altar';if(w==='egg')return'Struck';if(w==='wonder'&&!cause)return'Engine';if(TRICKS[w]&&w!=='none')return TRICKS[w].n;return cause||''};
   for(const e of ev){const T=e.t,r=e.id!=null?by[e.id]:null;
     if(T==='up'){if(e.rows)for(let s=0;s<2;s++)for(let l=0;l<3;l++)if(e.rows[s][l])rec(e.rows[s][l],s,l)}
-    else if(T==='tool'){cause=TOOLS[e.k].n;L[e.l].rel[e.s]=e.k}else if(T==='mix'){cause=MIXES[e.k].n;L[e.l].mix[e.s].push(e.k)}else if(T==='trick')cause=TRICKS[e.k].n;else if(T==='bonus')cause=BONUS[e.k].n;else if(T==='rule')cause=RULES[e.k]?RULES[e.k].n:'';
+    else if(T==='tool'){cause=TOOLS[e.k].n;L[e.l].rel[e.s]=e.k}else if(T==='mix'){cause=MIXES[e.k].n;L[e.l].mix[e.s].push(e.k)}else if(T==='trick')cause=TRICKS[e.k].n;else if(T==='bonus')cause=e.h?HEARTS[e.k].n:BONUS[e.k].n;else if(T==='rule')cause=RULES[e.k]?RULES[e.k].n:'';
     else if(T==='wonder'){cause=WONDERS[e.k].n;say.push(`${e.s?'Their':'Your'} engine woke: ${WONDERS[e.k].n}.`)}
     // what the regions and the beasts do on their own
     else if(T==='lamp')cause=RULES.lamps.n;else if(T==='tram')cause='The war train';else if(T==='fist')cause='Its blow';else if(T==='gulp')cause='Its maw';else if(T==='fort')cause=FORTUNES[e.k].n;else if(T==='find')cause='What lay there';
     else if(T==='hatch'){const q=at[1][e.l];if(q){add(q.pc==null?q.ch:q.aft,'Hatched',e.cr.pow-q.p);q.p=e.cr.pow;q.parts=e.cr.parts.slice();q.n=crName(e.cr)}}
     else if(T==='trade'){[e.a,e.b].forEach((id,s)=>{const q=id!=null?by[id]||null:null;at[s][e.l]=q;if(q){q.s=s;q.aft.push({t:'Changed sides',n:0,x:1})}})}
     else if(T==='pow'){if(r){r.p=e.v;add(r.pc==null?r.ch:r.aft,why(e),e.d)}}
-    else if(T==='hushed')note(r,'Silenced');else if(T==='safe')note(r||at[e.s][e.l],'Untouchable');else if(T==='held')note(r,'Shackled');else if(T==='pin')note(r,'Pinned');else if(T==='copy')note(r,'Took over a skill');
+    else if(T==='hushed')note(r,'Silenced');else if(T==='safe')note(r||at[e.s][e.l],'Untouchable');else if(T==='armour')note(r,'Heavy armour');else if(T==='spark')note(r,'Closed a contact');else if(T==='held')note(r,'Shackled');else if(T==='pin')note(r,'Pinned');else if(T==='copy')note(r,'Took over a skill');
     else if(T==='move'){const R=e.row.map(id=>id!=null?by[id]||null:null);at[e.s]=R;R.forEach((q,l)=>{if(q)q.l=l})}
     else if(T==='shift'){at[e.s][e.l]=null;at[e.s][e.j]=r;if(r)r.l=e.j}
     else if(T==='spawn'){const q=rec(e.cr,e.s,e.l);q.new=1}
@@ -29,7 +29,7 @@ function tale(ev,round){const L=LANEN.map(()=>({pair:null,gone:[null,null],out:[
     else if(T==='splat'||T==='leave'){if(r){const l=r.l;r.dead=1;if(r.pc==null)r.fate=T==='leave'?'Back in the hand':e.why==='drown'?'Drowned':'Gone before the clash';if(at[r.s][l]===r)at[r.s][l]=null;if(!L[l].gone[r.s])L[l].gone[r.s]=r}}
     else if(T==='wall')L[e.l].out.push({k:'wall',s:e.s});else if(T==='smoke')L[e.l].out.push({k:'smoke'});
     else if(T==='guard')add(core[e.s].why,'Ward held back',e.d,1);else if(T==='crust'){if(e.d)add(core[e.s].why,'Bounced off',e.d,1)}
-    else if(T==='pot'){const c=core[e.s],w=e.why==='hit'&&e.from&&e.from.l!=null?LANEN[e.from.l]:e.why==='dark'?'The dying light':cause||(e.why==='mend'?'Mended':'Burned');c.d+=e.d;add(c.why,w,e.d)}
+    else if(T==='pot'){const c=core[e.s],w=e.why==='gate'?'The gate gives way':e.why==='hit'&&e.from&&e.from.l!=null?LANEN[e.from.l]:e.why==='dark'?'The dying light':cause||(e.why==='mend'?'Mended':'Burned');c.d+=e.d;add(c.why,w,e.d)}
     else if(T==='crack')core[e.s].cr=e.n;else if(T==='over')over=e.win}
   return{round,over,say,core,at,lanes:L.map((q,l)=>({c:[0,1].map(s=>q.pair&&q.pair[s]||q.gone[s]||at[s][l]),out:q.out,rel:q.rel,mix:q.mix}))}}
 // ---------- on the screen ----------

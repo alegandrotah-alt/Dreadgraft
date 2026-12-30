@@ -7,7 +7,7 @@ const KEEP={grow:n=>n*1.2,tend:n=>n*1.6,mend:n=>n*.9,burnout:n=>-n*.8,fuse:n=>n*
 // how far the chains of an apex are, and what a free one is worth that isn't in the arena yet
 const chained=S=>{let v=0;for(const k in S.ap||{}){const q=S.ap[k];v+=q.on?S.row.some(c=>c&&c.parts.includes(k))?0:350:750*Math.pow(q.n/needs(k,q),1.5)}return v};
 // how far a wonder is, and what is under way for next round
-const wondrous=S=>{let v=0;const w=S.wn;if(w&&!w.on){const K=WONDERS[w.k];v+=K.v*.7*Math.pow(w.n/K.need,1.5)}if(S.next)v+=(S.next.dbl?700:0)+(S.next.safe?700:0);if(S.plate)v+=sum(S.plate)*.5;return v};
+const wondrous=S=>{let v=0;const w=S.wn;if(w&&!w.on){const K=WONDERS[w.k];v+=K.v*.7*Math.pow(w.n/K.need,1.5)}if(S.next)v+=(S.next.dbl?700:0)+(S.next.safe?700:0);if(S.plate)v+=sum(S.plate)*.5;if(S.ash)v+=S.ash*.22;if(S.heir)v+=S.heir*.7;return v};
 function worth(D,s){const S=D.side[s],O=D.side[1-s];if(D.over!=null&&D.over<2)return D.over===s?20000:-20000;let v=(S.pot-O.pot);
   // pots matter more as they empty
   v+=(S.pot<1200?-(1200-S.pot)*.5:0)-(O.pot<1200?-(1200-O.pot)*.5:0);

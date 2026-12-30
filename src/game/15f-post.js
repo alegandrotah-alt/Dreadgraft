@@ -1,6 +1,6 @@
 // ---------- a duel by post: writing, sending, opening ----------
 const postById=id=>(META.post||[]).find(P=>P.i===id),foeOf=P=>P.me?P.a:P.b,foeName=P=>{const f=foeOf(P);return f?f.n:'Your friend'};
-const meSide=()=>({n:(META.name||'').trim().slice(0,14)||'A friend',d:codeOf(deckCards(curDeck()),deckW(curDeck())),l:mePart(),p:META.pot||'me',h:(META.me.wear||[]).slice(0,3)});
+const meSide=()=>({n:(META.name||'').trim().slice(0,14)||'A friend',d:codeOf(deckCards(curDeck()),deckW(curDeck())),...(beating(deckCards(curDeck())).length?{t:beating(deckCards(curDeck()))}:{}),l:mePart(),p:META.pot||'me',h:(META.me.wear||[]).slice(0,3)});
 const postWho=P=>{const f=foeOf(P);return f?{parts:[/^me(:(gold|bone|moss|ember|tide|volt|gloom|sugar|stone))?$/.test(f.l)?f.l:'me:tide'],wear:f.h.filter(w=>WEARN[w])}:{parts:['me:tide'],wear:[]}};
 const postCall=()=>(META.post||[]).filter(P=>!P.done&&(postTurn(P)!=='wait'||(P.seen||0)<fullRounds(P))).length;
 const keepPost=P=>{META.post=META.post||[];P.t=Date.now();if(!META.post.includes(P))META.post.push(P);while(META.post.length>POST_MAX){const i=META.post.findIndex(q=>q.done);META.post.splice(i<0?0:i,1)}save()};

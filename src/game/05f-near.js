@@ -1,7 +1,7 @@
 // ---------- how near it was, and your own ghost ----------
 // Somebody you haven't beaten yet: your best try is kept until they fall. b how much of their core it broke (0 to 1), left and max in numbers, h what their core held after every round, n how many tries.
 // Everything here is true: a near miss that is made up is noticed, and then nobody believes the bar anymore
-const tryKey=o=>{const m=o.mode||'story';return m==='visit'?o.vis&&!o.vis.again?'v'+o.vis.day+'.'+o.vis.i:null:m==='hunt'||m==='lair'?o.wid?o.wid+(o.wa?'a':''):null:m==='story'&&o.rival?o.rival+(o.fl?':'+o.fl:''):null};
+const tryKey=o=>{const m=o.mode||'story';return m==='visit'?o.vis&&!o.vis.again?'v'+o.vis.day+'.'+o.vis.i:null:m==='hunt'||m==='lair'||m==='gate'?o.wid?o.wid+(o.wa?'a':''):null:m==='story'&&o.rival?o.rival+(o.fl?':'+o.fl:''):null};
 const tryAt=k=>k&&META&&META.near&&META.near[k]||null,tryOf=g=>tryAt(tryKey({...g.o,mode:g.mode}));
 // after a slam: what is left of their core (kept with the duel, so closing the app in the middle costs nothing)
 function noteRound(g){const D=g.D;if(tryKey({...g.o,mode:g.mode})){D.hs=D.hs||[];D.hs[D.round-1]=Math.max(0,Math.round(D.side[1].pot))}}

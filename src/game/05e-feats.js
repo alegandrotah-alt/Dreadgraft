@@ -75,6 +75,9 @@ const FEATS={
  letgo:{n:'They let go',d:'Beat the Hands.',r:60,c:()=>!!META.beat.hands},
  mould:{n:'One of a kind',d:'Break the Template.',r:120,c:()=>!!META.beat.mould},
  nhome:{n:'Enough for tonight',d:'Walk home from the long night with 200 shards or more.',r:40,c:()=>!!META.run&&!!META.run.home&&META.run.got>=200},
+ gate1:{n:'A second pulse',d:'Open one of the seven old gates.',r:60,c:()=>hearts().length>0},
+ gate7:{n:'The ground breathes',d:'Open all seven old gates.',r:400,c:()=>hearts().length===FK.length},
+ beat:{n:'It beats',d:'Win a duel with a heart beating in your deck.',r:80,c:q=>!!(q&&q.win&&q.D&&Object.values(q.D.side[0].bo||{}).includes(3))},
  nborn:{n:'Nobody will believe it',d:'Bring a creature home that you made in the long night.',r:60,c:()=>(META.vborn||0)>0},
 };
 const FTK=Object.keys(FEATS);

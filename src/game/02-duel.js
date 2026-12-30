@@ -2,8 +2,8 @@
 // Everything here runs without a screen. slam(D,ev) plays one round out and, when ev is a list, writes down what happened for the screen to show.
 const HAND=3,POT=10000,LATE_ROUND=9,down50=v=>Math.floor(v/50)*50;
 function rnd(D){D.rs=D.rs+0x6D2B79F5|0;let t=Math.imul(D.rs^D.rs>>>15,1|D.rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
-function newSide(o){return{name:o.name||'',pot:o.pot||POT,max:o.max||o.pot||POT,cr:o.max?(o.pot<=o.max/3?2:o.pot<=o.max*2/3?1:0):0,deck:o.deck.slice(),hand:[],row:[null,null,null],tool:[null,null,null],scrap:[],lost:[],swap:1,extra:0,mashed:0,played:0,md:{...(o.md||{})},f:{},bo:o.bonus||bonusOf(o.deck),wn:o.w&&WONDERS[o.w]?{k:o.w,n:0,on:0}:null,ap:chainsOf(o.deck,o.md),save:o.md&&o.md.save||0,plate:[0,0,0]}}
-const bo=(S,f)=>S.bo[f]?BONUS[f].v[S.bo[f]-1]:0;
+function newSide(o){return{name:o.name||'',pot:o.pot||POT,max:o.max||o.pot||POT,cr:o.max?(o.pot<=o.max/3?2:o.pot<=o.max*2/3?1:0):0,deck:o.deck.slice(),hand:[],row:[null,null,null],tool:[null,null,null],scrap:[],lost:[],swap:1,extra:0,mashed:0,played:0,md:{...(o.md||{})},f:{},bo:o.bonus||bonusOf(o.deck,o.ht),wn:o.w&&WONDERS[o.w]?{k:o.w,n:0,on:0}:null,ap:chainsOf(o.deck,o.md),save:o.md&&o.md.save||0,plate:[0,0,0]}}
+const ARMOUR=150,bo=(S,f)=>S.bo[f]?BONUS[f].v[Math.min(S.bo[f],2)-1]:0,heart=(S,f)=>S.bo[f]===3;
 // a and b: {name, deck:[cards], pot, md}. tiles: up to three plate names. rules: boss rules, for side 1
 function newDuel(o){const D={rs:o.seed>>>0||1,round:0,side:[newSide(o.a),newSide(o.b)],tiles:(o.tiles||[null,null,null]).slice(),rules:(o.rules||[]).slice(),blind:o.blind||0,splats:0,over:null,tb:{...(o.tb||{})}};
   for(const S of D.side){for(let i=S.deck.length-1;i>0;i--){const j=Math.floor(rnd(D)*(i+1));[S.deck[i],S.deck[j]]=[S.deck[j],S.deck[i]]}
@@ -54,18 +54,19 @@ function slam(D,ev){
   const safe=(s,l)=>{const c=A[s].row[l];return !!c&&(!!c.st.dry||has(s,l,'stubborn'))};
   const over=()=>{if(D.over!=null)return true;const a=A[0].pot<=0,b=A[1].pot<=0;if(a||b){D.over=a&&b?(A[0].pot>=A[1].pot?0:1):b?0:1;say('over',{win:D.over})}return D.over!=null};
   const gain=(s,l,n,why)=>{const c=A[s].row[l];if(!c||n<=0||D.over!=null)return;if(has(1-s,l,'anchor')&&!safe(s,l)){if(!c.st.held){c.st.held=1;say('held',{s,l,id:c.id})}return}
-    c.pow+=n;say('pow',{s,l,id:c.id,d:n,v:c.pow,why});wk(s,'gain',n);bk(s,'gain',n);if(has(s,l,'overload'))for(const t of c.tr)if(t[0]==='overload')pot(1-s,t[1],'burn',{s,l,q:1});
+    c.pow+=n;say('pow',{s,l,id:c.id,d:n,v:c.pow,why});wk(s,'gain',n);bk(s,'gain',n);if(s===0&&D.tb.gate)gateSay(X,'grew',n,c);if(has(s,l,'overload'))for(const t of c.tr)if(t[0]==='overload')pot(1-s,t[1],'burn',{s,l,q:1});
     if(why!=='symb')for(let j=0;j<3;j++)if(j!==l&&(has(s,j,'symb')||has(s,j,'symb2'))){const all=has(s,j,'symb2'),h=all?n:Math.round(n/50)*25;if(h>0){say('trick',{s,l:j,k:all?'symb2':'symb',id:A[s].row[j].id});gain(s,j,h,'symb')}}};
   const lose=(s,l,n,from,why)=>{const c=A[s].row[l];if(!c||n<=0||D.over!=null)return 0;if(from!==s&&safe(s,l)){say('safe',{s,l,id:c.id});return 0}
-    const d=Math.min(n,c.pow);c.pow-=d;say('pow',{s,l,id:c.id,d:-d,v:c.pow,why});if(from!==s){wk(from,'shrink',d);bk(from,'shrink',d)}if(c.pow<=0)splat(s,l,from,why);if(has(1-s,l,'bite')&&D.over==null){const b=A[1-s].row[l];say('trick',{s:1-s,l,k:'bite',id:b.id});gain(1-s,l,d,'bite')}return d};
+    if(from!==s&&heart(A[s],'stone')){n-=ARMOUR;if(n<=0){say('armour',{s,l,id:c.id});return 0}}
+    const d=Math.min(n,c.pow);c.pow-=d;say('pow',{s,l,id:c.id,d:-d,v:c.pow,why});if(from!==s){wk(from,'shrink',d);bk(from,'shrink',d)}if(c.pow<=0)splat(s,l,from,why);if(from===0&&s===1&&D.tb.gate)gateSay(X,'shrink',d);if(has(1-s,l,'bite')&&D.over==null){const b=A[1-s].row[l];say('trick',{s:1-s,l,k:'bite',id:b.id});gain(1-s,l,d,'bite')}return d};
   const pot=(s,n,why,from)=>{ // the pot of side s loses n; hits can be softened, tricks not
     if(D.over!=null)return;const S=A[s];
     // a beast's core: in some hunts nothing hurts it, in others only what hits the right lane
-    if(s===1&&(why==='hit'||why==='burn')&&(S.md.none||why==='hit'&&from&&D.tb.only&&!D.tb.only.includes(from.l))){if(n>0&&why==='hit')say('crust',{s,d:n,miss:S.md.none?1:2});return}
+    if(s===1&&(why==='hit'||why==='burn'||why==='glow')&&(S.md.none||why==='hit'&&(S.md.nohit||from&&D.tb.only&&!D.tb.only.includes(from.l)))){if(n>0&&why==='hit')say('crust',{s,d:n,miss:S.md.none||S.md.nohit?1:2});return}
     if(S.f.safe&&why!=='price'){if(n>0)say('crust',{s,d:n});return}if((why==='hit'||why==='burn')&&A[1-s].f.dbl)n*=2;if(why==='hit'){let g=(S.f.nougat||0)+(S.md.guard||0)+(S.md.apGuard&&S.row.some(bears)?S.md.apGuard:0)+bo(S,'stone');for(let l=0;l<3;l++)if(has(s,l,'guard'))for(const t of S.row[l].tr)if(t[0]==='guard')g+=t[1];
       if(g>0){const m=Math.max(0,n-g);if(m<n)say('guard',{s,d:n-m});n=m}if(S.md.crust&&n<S.md.crust){if(n>0)say('crust',{s,d:n});return}if(S.md.once&&!S.f0){S.f0=1;say('crust',{s,d:n});return}}
-    else if(why==='burn')n+=(A[1-s].md.burn||0)+bo(A[1-s],'ember');
-    if(n<=0)return;if(why==='burn'){wk(1-s,'burn',n);bk(1-s,'burn',n)}else if(why==='hit'&&from){S.f['br'+from.l]=1;bk(1-s,'hits',1,A[1-s].row[from.l])}S.pot-=n;say('pot',{s,d:-n,v:Math.max(0,S.pot),why,from});keep(s);crack(s);if(why==='hit'&&A[1-s].md.leech)heal(1-s,Math.min(A[1-s].md.leech,n));if(over())return;
+    else if(why==='burn'){n+=(A[1-s].md.burn||0)+bo(A[1-s],'ember');if(heart(A[1-s],'ember')&&n>0)A[1-s].ash=(A[1-s].ash||0)+n}
+    if(n<=0)return;if(why==='glow')why='burn';if(why==='burn'){wk(1-s,'burn',n);bk(1-s,'burn',n)}else if(why==='hit'&&from){S.f['br'+from.l]=1;bk(1-s,'hits',1,A[1-s].row[from.l])}S.pot-=n;say('pot',{s,d:-n,v:Math.max(0,S.pot),why,from});keep(s);crack(s);if(why==='hit'&&A[1-s].md.leech)heal(1-s,Math.min(A[1-s].md.leech,n));if(over())return;
     if(why==='hit'){S.f.hit=1;for(let l=0;l<3;l++)if(has(s,l,'spite'))for(const t of S.row[l].tr)if(t[0]==='spite'&&D.over==null){say('trick',{s,l,k:'spite',n:t[1],id:S.row[l].id});pot(1-s,t[1],'burn',{s,l})}}};
   // a pot cracks at two thirds and at one third: some clay falls out, so its owner draws one more card
   const crack=s=>{const S=A[s];while(S.pot>0&&(S.cr||0)<2&&S.pot<=S.max*(2-(S.cr||0))/3){S.cr=(S.cr||0)+1;S.extra++;say('crack',{s,n:S.cr})}};
@@ -82,7 +83,7 @@ function slam(D,ev){
       else if(t[0]==='heads'){say('trick',{s,l,k:'heads',n:t[1],id:c.id});let m=2;for(const j of[l,...LN])if(m&&!S.row[j]){m--;const n={id:uid(),parts:c.parts.slice(),cards:[],pow:t[1],tr:[],fam:c.fam,age:0,fresh:0,mix:[],amber:0,st:{wait:1},sprout:1,copy:1,head:1};S.row[j]=n;say('spawn',{s,l:j,cr:snap(n)})}}
       else if(t[0]==='heads2'){say('trick',{s,l,k:'heads2',n:t[1],id:c.id});for(const j of[l,...LN])if(!S.row[j]){const n={id:uid(),parts:c.parts.slice(),cards:[],pow:t[1],tr:[],fam:c.fam,age:0,fresh:0,mix:[],amber:0,st:{wait:1},sprout:1,copy:1,head:1};S.row[j]=n;say('spawn',{s,l:j,cr:snap(n)})}const k=!c.st.crypt&&cards.find(k=>(k.m||[k.c]).includes('hydra'));if(k)tohand(k)}
       else if(t[0]==='seed'&&!S.row[l]){say('trick',{s,l,k:'seed',n:t[1],id:c.id});const n={id:uid(),parts:['mole'],cards:[],pow:t[1],tr:[],fam:'moss',age:0,fresh:0,mix:[],amber:0,st:{wait:1},sprout:1};S.row[l]=n;say('spawn',{s,l,cr:snap(n)})}}
-    S.scrap.push(...cards);if(bo(S,'gloom')&&!c.sprout){say('bonus',{s,k:'gloom'});pot(1-s,bo(S,'gloom'),'burn',{s,l})}
+    S.scrap.push(...cards);if(bo(S,'gloom')&&!c.sprout){say('bonus',{s,k:'gloom'});pot(1-s,bo(S,'gloom'),'burn',{s,l})}if(heart(S,'gloom')&&!c.sprout)S.heir=(S.heir||0)+Math.max(100,down50(c.pow/2));
     for(let j=0;j<3;j++)if(j!==l&&has(s,j,'wail'))for(const t of S.row[j].tr)if(t[0]==='wail'){say('trick',{s,l:j,k:'wail',n:t[1],id:S.row[j].id});gain(s,j,t[1],'wail')}
     if(s===0&&D.rules.includes('moth')){const j=[l,...LN].find(j=>!A[1].row[j]);if(j!=null){const n={id:uid(),parts:['wisp'],cards:[],pow:250,tr:[],fam:'gloom',age:0,fresh:0,mix:[],amber:0,st:{wait:1},sprout:1};A[1].row[j]=n;say('rule',{k:'moth'});say('spawn',{s:1,l:j,cr:snap(n)})}}
     for(const k of D.rules)if(D.over==null&&RULES[k]&&RULES[k].slain)RULES[k].slain(X,s,l,c,why)};
@@ -108,9 +109,11 @@ function slam(D,ev){
   for(const k of D.rules)if(RULES[k]&&RULES[k].up)RULES[k].up(X);
   for(let s=0;s<2;s++)if(A[s].md.oak)for(let l=0;l<3;l++)gain(s,l,A[s].md.oak,'wonder');
   if(D.over!=null)return finish();
+  // the hearts that work before anything else: what still glows, and what the dead left
+  for(let s=0;s<2;s++){const S=A[s];if(S.ash){const n=down50(S.ash/4);S.ash=0;if(n>0){say('bonus',{s,k:'ember',h:1});pot(1-s,n,'glow')}}if(D.over!=null)return finish();if(S.heir){const l=LN.find(l=>S.row[l]&&S.row[l].fresh&&!S.row[l].sprout);if(l!=null){const n=S.heir;S.heir=0;say('bonus',{s,k:'gloom',h:1});gain(s,l,n,'heir')}}}
   for(let s=0;s<2;s++)if(bo(A[s],'moss'))for(let l=0;l<3;l++)gain(s,l,bo(A[s],'moss'),'moss');
-  for(let s=0;s<2;s++)if(bo(A[s],'volt'))for(let l=1;l<3;l++){const c=A[s].row[l];if(c&&c.fresh){const n=A[s].row.slice(0,l).filter(Boolean).length;if(n)gain(s,l,n*bo(A[s],'volt'),'volt')}}
-  for(let s=0;s<2;s++)if(bo(A[s],'tide'))for(let l=0;l<3;l++){const c=A[1-s].row[l];if(c&&c.fresh)lose(1-s,l,bo(A[s],'tide'),s,'tide')}
+  for(let s=0;s<2;s++)if(bo(A[s],'volt'))for(let l=0,H=heart(A[s],'volt');l<3;l++){const c=A[s].row[l];if(c&&c.fresh){const n=(H?A[s].row.filter((q,j)=>j!==l):A[s].row.slice(0,l)).filter(Boolean).length;if(n)gain(s,l,n*bo(A[s],'volt'),'volt')}}
+  for(let s=0;s<2;s++)if(bo(A[s],'tide')){const n=bo(A[s],'tide')+(heart(A[s],'tide')?50*(D.round-1):0);for(let l=0;l<3;l++){const c=A[1-s].row[l];if(c&&c.fresh)lose(1-s,l,n,s,'tide')}}
   // 2. tools that move creatures, on every lane, before anything else
   for(let l=0;l<3;l++)for(let s=0;s<2;s++){const t=A[s].tool[l];if(!t)continue;if(t.c==='table'){say('tool',{s,l,k:'table'});wk(s,'tools');turn(A[s].row);say('move',{s,row:A[s].row.map(c=>c&&c.id)})}
     if(t.c==='magnet'){say('tool',{s,l,k:'magnet'});wk(s,'tools');const R=A[1-s].row,m=gap?2-l:(l+1)%3;if((R[l]&&safe(1-s,l))||(R[m]&&safe(1-s,m)))say('safe',{s:1-s,l:R[l]&&safe(1-s,l)?l:m});else{[R[l],R[m]]=[R[m],R[l]];say('move',{s:1-s,row:R.map(c=>c&&c.id)})}}}
@@ -174,6 +177,7 @@ function slam(D,ev){
   const smoke=(s,l,n)=>{if(!A[s].f['smoke'+l])return n;say('smoke',{s,l});return down50(n/2)};
   const plain=(s,c)=>s===0&&c.parts.length<2&&D.rules.includes('lumps'); // only mashes hit the pot
   const leftover=(s,l,n)=>{let v=n*(has(s,l,'blast')?2:1)*(has(s,l,'stride2')?2:1)*(vaned(D,l,s)?2:1);if(T[l]==='hot')v+=200;v+=A[s].md.hit||0;return v};
+  if(D.tb.gate)gateSay(X,'clash');
   for(let s=0;s<2;s++)for(let l=0;l<3;l++)if(A[s].row[l]){wset(s,'size',A[s].row[l].pow);bk(s,'reach',A[s].row[l].pow,A[s].row[l],1)}
   for(let l=0;l<3&&D.over==null;l++)for(let r=0;r<(D.twice&&D.twice[l]?2:1)&&D.over==null;r++){
     const f=s=>{const c=A[s].row[l];return c&&!c.st.sit&&!c.st.wait?c:null},a=f(0),b=f(1);if(!a&&!b)continue;
@@ -182,12 +186,12 @@ function slam(D,ev){
     if(!a||!b||has(0,l,'ghost')||has(1,l,'ghost')){for(const s of[0,1]){const c=s?b:a;if(!c||D.over!=null)continue;if(!a||!b)took[l]=s;const w=A[1-s].f['wall'+l]||(A[1-s].row[l]&&has(1-s,l,'wall')&&!A[1-s].row[l].st.wait);say('hit',{s,l,id:c.id,v:c.pow,ghost:!!(a&&b)});if(plain(s,c))say('crust',{s:1-s,d:c.pow});else if(w)say('wall',{s:1-s,l});else pot(1-s,smoke(1-s,l,leftover(s,l,c.pow)),'hit',{s,l})}continue}
     const flip=T[l]==='upside'?-1:1,diff=(a.pow-b.pow)*flip,gap=Math.abs(diff);
     if(diff===0||(diff<0&&A[0].f['bang'+l])||(diff>0&&A[1].f['bang'+l])){say('clash',{l,win:-1,gap,a:a.pow,b:b.pow,bang:diff!==0});const ra=A[0].row[l],rb=A[1].row[l];ra.st.wait=rb.st.wait=0;splat(0,l,1,'clash');if(A[1].row[l]===rb)splat(1,l,0,'clash');continue}
-    const w=diff>0?0:1,x=1-w,W=w?b:a,X_=w?a:b;const wall=A[x].f['wall'+l]||has(x,l,'wall'),clv=has(w,l,'cleave')||has(w,l,'cleave2'),lo=leftover(w,l,clv?W.pow:gap),trp=has(w,l,'trophy2'),trs=(trp||has(w,l,'trophy'))&&X_.tr.length&&W.tr.length<4?X_.tr.filter(t=>t[0]!=='late').slice(0,4-W.tr.length):null,hard=has(w,l,'hard')||has(w,l,'cleave2')||T[l]==='ice'||W.st.nodent||W.st.dry,relay=has(w,l,'relay');
+    const w=diff>0?0:1,x=1-w,W=w?b:a,X_=w?a:b;const wall=A[x].f['wall'+l]||has(x,l,'wall'),clv=has(w,l,'cleave')||has(w,l,'cleave2'),lo=leftover(w,l,clv?W.pow:gap),trp=has(w,l,'trophy2'),trs=(trp||has(w,l,'trophy'))&&X_.tr.length&&W.tr.length<4?X_.tr.filter(t=>t[0]!=='late').slice(0,4-W.tr.length):null,hard=has(w,l,'hard')||has(w,l,'cleave2')||T[l]==='ice'||W.st.nodent||W.st.dry||W.parts.length>1&&heart(A[w],'sugar'),relay=has(w,l,'relay');
     say('clash',{l,win:w,gap,a:a.pow,b:b.pow});took[l]=w;const eats=has(w,l,'swallow'),lost=X_.pow,dent=down50(Math.min(W.pow,X_.pow)/2);
     splat(x,l,w,'clash');if(A[x].row[l]!==X_)bk(w,'kills',1,W);if(clv&&D.over==null)say('trick',{s:w,l,k:raw(W,'cleave2')?'cleave2':'cleave',id:W.id});
     if(trs&&trs.length&&A[w].row[l]===W&&A[x].row[l]!==X_){W.tr=W.tr.concat(trs);say('trick',{s:w,l,k:trp?'trophy2':'trophy',id:W.id});say('copy',{s:w,l,tr:trs,id:W.id})}
     if(trp&&A[w].row[l]===W&&A[x].row[l]!==X_)gain(w,l,Math.max(50,down50(lost/2)),'trophy2');
-    if(eats&&A[w].row[l]===W){say('trick',{s:w,l,k:'swallow',id:W.id});gain(w,l,Math.max(50,down50(lost/2)),'swallow')}else if(!hard&&A[w].row[l]===W&&dent>0){const d=Math.min(W.pow-50,A[w].md.tough?down50(dent/2):dent);if(d>0){W.pow-=d;say('pow',{s:w,l,id:W.id,d:-d,v:W.pow,why:'dent'})}}else if(hard)say('hard',{s:w,l,id:W.id});
+    if(eats&&A[w].row[l]===W){say('trick',{s:w,l,k:'swallow',id:W.id});gain(w,l,Math.max(50,down50(lost/2)),'swallow')}else if(!hard&&A[w].row[l]===W&&dent>0){const d=Math.min(W.pow-50,A[w].md.tough?down50(dent/2):dent,heart(A[w],'stone')?dent-ARMOUR:1e9);if(d>0){W.pow-=d;say('pow',{s:w,l,id:W.id,d:-d,v:W.pow,why:'dent'})}else if(heart(A[w],'stone'))say('armour',{s:w,l,id:W.id})}else if(hard)say('hard',{s:w,l,id:W.id});
     if(D.over==null){if(plain(w,W))say('crust',{s:x,d:lo});else if(wall)say('wall',{s:x,l});else pot(x,smoke(x,l,lo),'hit',{s:w,l})}
     if(relay&&D.over==null&&l<2&&A[w].row[l+1]){say('trick',{s:w,l,k:'relay',id:W.id});gain(w,l+1,gap,'relay')}
     const j=LN[LN.indexOf(l)+1];if(j!=null&&D.over==null&&A[w].row[l]===W&&!A[w].row[j]&&has(w,l,'sweep')){say('trick',{s:w,l,k:'sweep',id:W.id});A[w].row[l]=null;A[w].row[j]=W;say('shift',{s:w,l,j,id:W.id});break}
@@ -206,6 +210,7 @@ function slam(D,ev){
       else if(k==='clone'||k==='clone2'){const j=LN.find(j=>!A[s].row[j]);if(j!=null){say('trick',{s,l,k,id:c.id});bk(s,'copies',1,c);const n={id:uid(),parts:c.parts.slice(),free:c.free,cards:[],pow:k==='clone2'?c.pow:Math.max(50,down50(c.pow/2)),tr:[],fam:c.fam,age:0,fresh:0,mix:[],amber:0,st:{wait:1},sprout:1,copy:1};A[s].row[j]=n;say('spawn',{s,l:j,cr:snap(n)})}}}
     if(out&&A[s].row[l]===c&&D.over==null)slipOut(s,l);
     if(A[s].row[l]!==c)continue;if(c.amber>0){c.amber--;gain(s,l,150,'amber')}if(c.st.caramel)lose(s,l,200,1-s,'mix');if(A[s].row[l]!==c)continue;if(T[l]==='puddle')lose(s,l,100,s,'tile');else if(T[l]==='patch')gain(s,l,100,'tile')}
+  for(let s=0;s<2;s++)if(heart(A[s],'moss')&&D.over==null){let k=0;for(let l=0;l<3;l++){const c=A[s].row[l],n=c&&!c.st.wait?down50(c.pow/4):0;if(n>0){if(!k++)say('bonus',{s,k:'moss',h:1});gain(s,l,n,'wood')}}}
   for(let s=0;s<2;s++){const n=A[s].f.can||0;for(let i=0;i<n;i++)for(let j=0;j<3;j++)gain(s,j,100,'tool');if(A[s].md.mend)heal(s,A[s].md.mend);if(A[s].md.grow)for(let j=0;j<3;j++)gain(s,j,A[s].md.grow,'glaze')}
   if(D.over==null)for(const k of D.rules)if(D.over==null&&RULES[k]&&RULES[k].end)RULES[k].end(X);
   // the wonders: what this round added, and whatever is finished comes to life

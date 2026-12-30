@@ -51,7 +51,7 @@ for(const k in HK){const B=HK[k];RULES['h_'+k]={n:B.n,town:1,hunt:k,d:'',start:(
 RULES.lair={n:'Three faces',town:1,hunt:'lair',d:'',start:(D,ev)=>{const T=D.tb,f=Math.min(T.h.ph.length-1,D.side[1].cr||0),say=evSay(ev);if(T.face!==f){const was=T.face;T.face=f;for(const k of['only','weak','at','nx','mouth','laid','fist','img'])T[k]=null;if(was!=null&&say)say('face',{n:f,k:T.h.ph[f].k})}const h=hq(D);if(HK[h.k].start)HK[h.k].start(D,say,h)},
  up:X=>{const h=hq(X.D),B=HK[h.k];if(B.up)B.up(X,h);if(h.k!=='nest')HK.nest.up(X)},end:X=>{const h=hq(X.D),B=HK[h.k];if(B.end)B.end(X,h);if(h.k!=='nest'&&X.D.over==null)hatchAll(X)},slain:(X,s,l,c)=>{const h=hq(X.D),f=s===1?HK[h.k].slain:HK[h.k].ate;if(f)f(X,l,c,h)}};
 // the words of a rule: a hunt's own depend on its numbers
-const huntGoal=h=>h.ph?'Break its core.':HK[h.k].g(h),ruleN=(k,T)=>RULES[k].hunt&&T&&T.h?huntGoal(T.h):RULES[k].n,ruleD=(k,T)=>RULES[k].hunt&&T&&T.h?huntText(T.h):RULES[k].d;
+const huntGoal=h=>h.ph?'Break its core.':HK[h.k].g(h),ruleN=(k,T)=>RULES[k].hunt&&T&&T.h?huntGoal(T.h):RULES[k].g||RULES[k].n,ruleD=(k,T)=>RULES[k].hunt&&T&&T.h?huntText(T.h):RULES[k].d;
 const huntText=h=>h.ph?`At first it ${HK[h.ph[0].k].f}. When its core cracks it ${HK[h.ph[1].k].f}. At the end it ${HK[h.ph[2].k].f}.`:HK[h.k].d(h);
 
 // ---------- what lives where ----------

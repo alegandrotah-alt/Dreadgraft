@@ -19,7 +19,16 @@ const BONUS={at:[5,9],
  sugar:{n:'Bloodlust',v:[75,150],d:n=>`Every graft you make gains ${n} more.`},
  stone:{n:'Plating',v:[150,300],d:n=>`Your core loses ${n} less from every hit.`}};
 function clayCount(deck){const o={};FK.forEach(f=>o[f]=0);for(const c of deck)if(!isTool(c))new Set((c.m||[c.c]).map(p=>CR[p].f)).forEach(f=>o[f]++);return o}
-function bonusOf(deck){const n=clayCount(deck),o={};FK.forEach(f=>{const l=n[f]>=BONUS.at[1]?2:n[f]>=BONUS.at[0]?1:0;if(l)o[f]=l});return o}
+// The heart of a bloodline is its third bonus: with 12 cards of it the heart beats, and that isn't a bigger number but a rule of its own. Hearts lie behind the old gates (04h-gates.js); ht are the ones somebody owns
+const HEART_AT=12,HEARTS={
+ moss:{n:'Living wood',d:'Whatever of yours still stands when a slam is over grows by a quarter.'},
+ ember:{n:'Afterglow',d:'What you burn off the rival’s core burns again at the next slam, a quarter as much.'},
+ tide:{n:'Rising water',d:'Deep cold takes 50 more with every round.'},
+ volt:{n:'Closed circuit',d:'Current runs in a ring: it counts your creatures on both sides.'},
+ gloom:{n:'Inheritance',d:'Whatever of yours is slain leaves half its power to your next creature.'},
+ sugar:{n:'Scar tissue',d:'Winning doesn’t wound your grafts.'},
+ stone:{n:'Heavy armour',d:'Your creatures wear Plating too: every wound and every loss is 150 smaller.'}};
+function bonusOf(deck,ht){const n=clayCount(deck),o={};FK.forEach(f=>{const l=ht&&ht.includes(f)&&n[f]>=HEART_AT?3:n[f]>=BONUS.at[1]?2:n[f]>=BONUS.at[0]?1:0;if(l)o[f]=l});return o}
 // Skills. at: up = when it wakes, splat = when it is slain, win = when it wins its lane, end = end of the round, on = always, mash = when it is grafted
 const TRICKS={
  none:{at:'',n:'No skill',d:()=>'Just huge.'},

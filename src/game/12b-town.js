@@ -43,6 +43,8 @@ function townUnder(c){const v=V.town;if(!v)return;if(v.belt)for(const s of[1,0])
 // after the plates, before the creatures
 function townOver(c){const v=V.town,D=G.D;if(!v)return;
   if(v.lamp){const col=FAMS[v.lamp].col;for(const f of V.fig.values()){if(f.dead||!(f.cloth?f.cr.fam===v.lamp:famsOf(f.cr.parts).includes(v.lamp)))continue;const p=.55+.25*(RM()?0:Math.sin(NOW/300+f.id));c.save();c.globalAlpha=p*v.la;c.lineWidth=Q.S*.10;c.globalCompositeOperation='lighter';c.strokeStyle=blend(col,'#ffffff',.35);c.beginPath();c.ellipse(f.x,plateAt(f.s,f.l).y-Q.S*.02,Q.S*1.04,Q.S*.52,0,0,7);c.stroke();c.restore()}}
+  // at an old gate: a ring under everybody of yours who counts there
+  if(D.tb.gate&&V.phase!=='over'){const col=FAMS[D.tb.gate].col;for(const f of V.fig.values()){if(f.s||f.dead||f.cloth||!f.cr||!f.cr.parts||!gateCounts(D,f.cr))continue;const p=plateAt(0,f.l);c.save();c.globalAlpha=.62+(RM()?0:.22*Math.sin(NOW/320+f.l));c.lineWidth=Q.S*.09;c.globalCompositeOperation='lighter';c.strokeStyle=blend(col,'#ffffff',.30);c.beginPath();c.ellipse(f.x,p.y-Q.S*.02,Q.S*1.04,Q.S*.52,0,0,7);c.stroke();c.restore()}}
   for(let s=0;s<2;s++)for(let l=0;l<3;l++){const n=v.spor&&v.spor[s][l];if(!n)continue;const p=plateAt(s,l),R=rng32(l*5+s+3);for(let i=0;i<7;i++){const a=.35+i/7*6.28,q=Q.S*(.62+.16*R()),x=p.x+Math.cos(a)*q,y=p.y+Math.sin(a)*q*.48,h=Q.S*(.13+.07*R());c.fillStyle='#8a8a5a';c.fillRect(x-h*.14,y-h*.7,h*.28,h*.8);c.fillStyle=i%2?'#86e01e':'#c8ff7a';c.beginPath();c.ellipse(x,y-h*.75,h*.62,h*.42,0,3.14,6.29);c.fill()}if(!D.side[s].row[l]||V.phase!=='plan')say(c,'+'+n,p.x,p.y-Q.S*.02,clamp(Q.S*.30,12,18),'#fff',{w:700,st:'#123006'})}
   if(v.find&&v.find.a>0){const f=v.find,p=sideAt(f.l),h=Q.S*.86,b=RM()?0:Math.sin(NOW/380)*Q.S*.035;c.save();c.globalAlpha=f.a;const g=c.createRadialGradient(p.x,p.y,2,p.x,p.y,h*.78);g.addColorStop(0,'rgba(255,200,90,.62)');g.addColorStop(1,'rgba(255,200,90,0)');c.fillStyle=g;c.fillRect(p.x-h,p.y-h,h*2,h*2);contact(c,p.x,p.y+h*.36,h*.36*1.32,h*.12*1.38,.38);drawFind(c,f.k,p.x,p.y+b+f.dy,h,{rot:-.08});c.restore();V.notes=V.notes||[]}
   // where the fist will come down
@@ -62,7 +64,7 @@ function townFx(c){const t=V.tramFx;if(t){const u=t.u,R=Q.rival,far=t.own&&Q.por
   const b=V.boltFx;if(b){c.save();c.globalAlpha=b.a;c.lineJoin='round';for(const[lw,col]of[[9,'#ffb52e'],[4,'#fffbe0']]){c.lineWidth=lw;c.strokeStyle=col;c.beginPath();b.p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke()}c.restore()}}
 // ---------- the paper sign: what the table is about to do, in a few words ----------
 const lw_=l=>['Left','Middle','Right'][l],lanesT=L=>L.length>2?'All three lanes':L.map((l,i)=>i?lw_(l).toLowerCase():lw_(l)).join(' and ')+' lane'+(L.length>1?'s':'');
-function signOf(D){const T=D.tb||{},k=townOf(D);if(!k)return null;if(T.h)return huntSign(D);const f=T.find,t=T.tram;
+function signOf(D){const T=D.tb||{},k=townOf(D);if(!k)return null;if(T.h)return huntSign(D);if(T.gate)return gateSign(D);const f=T.find,t=T.tram;
   if(k==='finds')return f?{b:lanesT([f.l]),t:FINDS[f.k].n,d:FINDS[f.k].d,i:['find',f.k]}:null;
   if(k==='tram')return t?{b:t.t>0?'Train next round':'Train after the slam',t:lanesT([t.l]),i:['tram'],hot:t.t<=0}:null;
   if(k==='line9')return{b:'The train takes',t:lanesT(T.line||[]).toLowerCase().replace(/^./,m=>m.toUpperCase()),i:['tram'],hot:1};

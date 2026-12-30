@@ -75,7 +75,7 @@ function drawFig(c,f,fr,x,y,S,o={}){let im,N=320,i=FRI[fr]||0,g=f;
 // how big a rival stands there, arms that reach far out left aside
 const rivU=id=>{const g=GFX.r&&GFX.r[id];return g?g.w||g.u:.5};
 // how large somebody stands behind the table: nobody's head leaves the screen, and on a phone held sideways the name lies above them, and whoever has a crown, a wheel or a funnel up there (t: how much is free above them) gets smaller rather than wear it on their head
-const rivS=id=>{const R=Q.rival,g=GFX.r&&GFX.r[id]||{},S=Math.min(R.S,R.H*rivU(id));return g.t==null?S:Math.min(S,(R.y-(Q.port?SAFE.t+1:Q.plate))*g.u/(1-g.t))};
+const rivS=id=>{const R=Q.rival,g=GFX.r&&GFX.r[id]||{},S=Math.min(R.S,R.H*rivU(id),g.gt?(R.x-3)*g.u/.47:1e9);/* a gate is as wide as its picture and may not lose a pillar at the edge */return g.t==null?S:Math.min(S,(R.y-(Q.port?SAFE.t+1:Q.plate))*g.u/(1-g.t))};
 function drawRival(c,id,fr,x,y,S,o={}){const g=GFX.r&&GFX.r[id],a=img('r_'+id);if(!a.ok||!g)return;const W=S/g.u,i=RRI[fr]||0;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale((o.flip?-1:1)*(o.sx||1),o.sy||1);c.drawImage(a.im,i*a.h,0,a.h,a.h,-g.gx*W,-g.gy*W,W,W);c.restore()}
 const thingAt=n=>{const g=GFX.th&&GFX.th[n];return g?[(g.i%5)*320,Math.floor(g.i/5)*320,g]:null};
 // a picture at the size it is drawn at, made once: copying is much cheaper than stretching (and looks better)

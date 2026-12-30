@@ -1,0 +1,16 @@
+// How hard the seven old gates are: node tools/gates.js [--runs 16] [--each 2] [--only sill,sink] [--lv 2] [--x 1]
+// Four decks try each gate, with ordinary cards and two forged ones: none of the bloodline that opens it, five of it (its first bonus), nine (the second), twelve (somebody who already owns its heart).
+// --x turns the size of the gate up, --bots 2 the guards' level. What matters: nothing but the right blood should do, and five cards of it should be enough for somebody who plays well.
+const g=require('./engine.js')('15');const arg=(n,d)=>{const i=process.argv.indexOf('--'+n);return i<0?d:process.argv[i+1]},has=n=>process.argv.includes('--'+n);
+const runs=+arg('runs',16),each=+arg('each',1),lv=+arg('lv',2),only=arg('only',''),X=+arg('x',1),bots=arg('bots','');
+const r=JSON.parse(g(`(()=>{const R=rng32(${+arg('seed',1)}*7919);Math.random=R;META=freshMeta();Object.keys(RIVALS).forEach(k=>META.beat[k]=1);const out={},go=(o,s)=>{const D=newDuel({seed:s,...o});while(D.over==null&&D.round<30){aiTurn(D,1,{lv:o.lv,sees:1,max:80});if(${lv})aiTurn(D,0,{lv:${lv},sees:1,max:120});else{const S=D.side[0];let l=Math.floor(R()*3);while(S.hand.length){if(!play(D,0,0,l%3))S.hand.shift();l++}}slam(D,null);if(D.over==null)startRound(D)}return D};
+ const good=q=>CR[q].p+(FILLV[CR[q].t]||170)+R()*260,some=(f,n)=>{const L=CB.filter(q=>CR[q].f===f).flatMap(q=>[q,q]).map(q=>[good(q),q]).sort((a,b)=>b[0]-a[0]).map(q=>q[1]).slice(0,Math.max(n,9)),out=[];while(out.length<n&&L.length)out.push(L.splice(Math.floor(R()*L.length),1)[0]);return out};
+ // n cards of blood f, the rest of one other blood; two of all of them come out of the crucible, three are relics
+ const deck=(f,n)=>{const o=FK.filter(q=>q!==f)[Math.floor(R()*6)],A=some(f,n),B=some(o,12-n),L=[];const forge=P=>{if(P.length>3){const a=P.pop(),i=P.findIndex(q=>q!==a);if(i>=0){const b=P.splice(i,1)[0],m=[a,b];L.push({m,p:Math.round(partsPow(m)*.7/50)*50});return 1}}return 0};
+  // forging takes two cards for one: fill up again so that the count stays n
+  if(n>=5&&forge(A))A.push(...some(f,1));if(12-n>=5&&forge(B))B.push(...some(o,1));const T=shuffle(TK.slice(),R).slice(0,3);return L.concat(A.map(card),B.map(card),T.map(card)).slice(0,15)};
+ const add=(id,kind,D,n)=>{const o=(out[id]=out[id]||{}),q=(o[kind]=o[kind]||{n:0,w:0,r:0,left:0,b:0,gone:0});q.n++;q.r+=D.round;q.b+=n;if(D.over===0){q.w++;q.left+=D.side[0].pot/D.side[0].max}else q.gone+=1-Math.max(0,D.side[1].pot)/D.side[1].max};
+ for(const k of GTK){if(${JSON.stringify(only)}&&!${JSON.stringify(only.split(','))}.includes(k))continue;const by=GATES[k].by;for(let u=0;u<${runs*each};u++)for(const n of[0,5,9,12]){const c=deck(by,n),o=gateDuel(k,{deck:c});if(n===12)o.a.ht=[by];o.b.pot=o.b.pot*${X};if('${bots}')o.lv=+'${bots}';add(k,n,go(o,Math.floor(R()*4e9)),clayCount(c)[by])}}
+ return JSON.stringify(out)})()`));
+console.log('gate'.padEnd(9)+'opens to'.padEnd(10)+['without it','five cards of it','nine','twelve and its heart'].map(t=>t.padStart(32)).join(''));
+for(const[k,o]of Object.entries(r))console.log(k.padEnd(9)+g(`GATES['${k}'].by`).padEnd(10)+[0,5,9,12].map(q=>{const p=o[q];return`${Math.round(100*p.w/p.n)}% of ${p.n}, ${(p.r/p.n).toFixed(1)} rounds${p.n>p.w?`, ${Math.round(100*p.gone/(p.n-p.w))}%`:''}`.padStart(32)}).join(''));

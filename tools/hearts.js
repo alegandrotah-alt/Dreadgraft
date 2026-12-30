@@ -1,0 +1,10 @@
+// What a heart is worth: node tools/hearts.js [--n 200] [--only moss,tide] [--part 0/2]
+// Twelve cards of one bloodline and three relics against ordinary decks: without its heart, with it, and for comparison nine of that bloodline with three of another (the way people play it without a heart).
+const g=require('./engine.js')('15');const arg=(n,d)=>{const i=process.argv.indexOf('--'+n);return i<0?d:process.argv[i+1]};
+const N=+arg('n',200),only=arg('only',''),[pt,of]=arg('part','0/1').split('/').map(Number);
+g(`globalThis.__H=(()=>{const R=rng32(${+arg('seed',4242)});Math.random=R;META=freshMeta();Object.keys(RIVALS).forEach(k=>META.beat[k]=1);CK.concat(TK).forEach(k=>META.own[k]=mostOf(k));CA.forEach(q=>delete META.own[q]);
+ const fill=pl=>{const D={n:'x',c:[]};autoFill(D,null,pl);return D.c.map(card)},foes=[];for(let i=0;i<${N};i++)foes.push(fill());
+ const duel=(a,b,sd,ht)=>{const D=newDuel({seed:sd,a:{deck:a,pot:10000,ht},b:{deck:b,pot:10000}});while(D.over==null&&D.round<20){aiTurn(D,1,{lv:2,sees:1,max:80});aiTurn(D,0,{lv:2,sees:1,max:80});slam(D,null);if(D.over==null)startRound(D)}return D.over===0?1:0};
+ return f=>{const r=[0,0,0,0,0,0];for(let i=0;i<${N};i++){const o=FK.filter(q=>q!==f)[Math.floor(R()*6)],a=fill({f:[f],one:1,fit:{}}),b=fill({f:[f,o],fit:{}});r[3]+=clayCount(a)[f];r[4]+=clayCount(b)[f];const x=duel(a,foes[i],9000+i),y=duel(a,foes[i],9000+i,[f]);r[0]+=x;r[1]+=y;r[5]+=x!==y?1:0;r[2]+=duel(b,foes[i],9000+i)}return r.map(x=>x/${N}).join()}})()`);
+console.log(`${N} duels each, noise about ±${(100*1.96*Math.sqrt(.25/N)).toFixed(0)} points\nbloodline   twelve, no heart   twelve and its heart   two bloodlines   difference   (cards of it)`);
+for(const f of (only?only.split(','):g('FK.join()').split(',')).filter((f,i)=>i%of===pt)){const r=g(`__H('${f}')`).split(',').map(Number);console.log(f.padEnd(9)+r.slice(0,3).map(x=>(100*x).toFixed(0).padStart(17)+'%').join('')+`      ${(100*(r[1]-r[0])).toFixed(0).padStart(4)} ±${(196*Math.sqrt(r[5]/N)).toFixed(0)}`+`      ${r[3].toFixed(1)} / ${r[4].toFixed(1)}`)}
