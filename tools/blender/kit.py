@@ -297,6 +297,8 @@ def lay(tree,X,Z,n,m,o=.006,y=-1.2,back=0,sm=2): # cloth laid on what is there, 
     return np.stack([x,Y-sg*o,z],-1).reshape(-1,3),grid(n,m,flip=not back)
 def collar(nb,h0=.05,h1=.14,r=(.094,.040),open_=.62,n=70,m=14,y=.012,lean=1.4,wide=1.05): # stands up round the neck, higher behind
     a=np.linspace(-pi/2+open_,1.5*pi-open_,n);w=np.linspace(0,1,m);Q,W=np.meshgrid(a,w,indexing='ij');bk=.5+.5*sin(Q);R=r[0]+r[1]*W**lean;return np.stack([nb[0]+R*cos(Q)*wide,nb[1]+y+R*sin(Q),nb[2]+.025+W*(h0+(h1-h0)*bk)],-1)
+def refined(name): # a part with its smoothing worked in: points, faces, which way each looks. the part itself goes. for folds finer than the body's own net
+    o=bpy.data.objects[name];e=o.evaluated_get(bpy.context.evaluated_depsgraph_get());m=e.to_mesh();n=len(m.vertices);a=np.empty(n*3);m.vertices.foreach_get('co',a);q=np.empty(n*3);m.vertices.foreach_get('normal',q);F=[tuple(p.vertices) for p in m.polygons];V=a.reshape(-1,3).copy();N_=q.reshape(-1,3).copy();e.to_mesh_clear();GRP.pop(name,None);bpy.data.objects.remove(o);return V,F,N_
 def _tips(s,q,ln=0):
     o=[]
     for i in range(1,6):a,b=s.at(f'finger{i}-3.{q}'),s.at(f'finger{i}-3.{q}',1);o.append((b+(b-a)*ln,unit(b-a)))

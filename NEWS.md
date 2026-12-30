@@ -1,4 +1,3 @@
-- The twelve bosses are made anew: cloth that falls, worn iron, skin, bone and smoke. Mother Bramble wears a coat of dead leaves, the Bulwark is a fortress that learned to walk, the Stoker's fire burns behind an open door, and the Hands really hold your core.
-- When a boss arrives you see it twice as sharp as before.
+- All thirteen bosses are made anew: cloth that falls, worn iron, skin, bone and smoke. Mother Bramble wears a coat of dead leaves, the Stoker's fire burns behind an open door, the Bulwark is a fortress that learned to walk.
+- When a boss arrives you see it twice as sharp as before, and on a phone held sideways its name no longer runs off the screen.
 - They show how they fare: they raise what they carry when their rule strikes, and when their core breaks, their light goes out.
-- A phone that is too old for the game now says what to update instead of staying black.
