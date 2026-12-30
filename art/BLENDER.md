@@ -43,7 +43,7 @@ Only the data of that package is read, as text; its code never runs. Never rende
 | The Template | template | no face of its own, a rack of the ones it gives away |
 
 ## In the game
-- `r_<id>.webp` (four poses of 576 px) and `g_r_<id>.webp` as for every rival; `bl:1` in `rivals.json` says the picture came from here, and `tools/bake.js` leaves it alone.
+- `r_<id>.webp` (four poses of 576 px) and `g_r_<id>.webp` as for every rival; `bl:1` in `rivals.json` says the picture came from here, and `tools/bake.js` leaves it alone. `t` there is the free part above the head (`cell.crown()`, smoke left out): on a phone held sideways the name lies above the rival, and a crown, a wheel or a funnel used to disappear behind it.
 - `big_<id>.webp`: standing and striking at 1152 px, only for the arrival (`bigSrc`, `bossArrives`), where a boss is drawn about 1,000 real pixels high. It's loaded with the duel and dropped after it. If it's missing, the small one does.
 - Render: about 4 to 5 minutes a picture at 1152 px and 32 samples on two cores (more samples showed no difference).
 
@@ -53,7 +53,7 @@ Only the data of that package is read, as text; its code never runs. Never rende
 - Parts of the body are chosen by where they are in the resting pose, and there the hands hang beside the hips: a skirt cut at the hips caught the hands too.
 - Small pictures hide things: at 576 px nobody saw that two hands floated above their sleeves. One large trial picture of every figure before the long render.
 - **One brightness all over makes a paper disc** out of a lamp, a flat colour makes a sticker out of an eye. `fire()` is hottest in the middle and takes on its colour towards the edge; the eyes of the Hands are one ball with fibres, a rim and a slit painted on it, under a wet coat.
-- Smoke built from lumps looks like clay. Threads that twist round a line (`threads` in `oracle.py`) look like incense.
+- Smoke built from lumps looks like clay. Threads that twist round a line (`threads` in `oracle.py`) look like incense. From chimneys it is still rendered as lumps (`plume`), because they light up well, but `wisps()` in `cell.py` takes their outline away afterwards: thin at the rim, drifting past it, torn by swirls (`smoke=` in `WHO`, a seed). Without that the arena's light turned the outline into a glass bowl over the funnel. Not for threads: it breaks them into dots.
 - A hand carries some of its forearm. Turned at the wrist as one piece, that slid out of the sleeve when a weapon was raised.
 - Whatever leaves the picture is cut off in the game with a straight edge. Measure the free space of all four poses, don't trust the resting one.
 - Smoke through the lens: it was lit as a body where it was dense and as background where it was thin, with a line between. It has no depth in the second picture now (`cell.py` knows it by the light it lets through, .71 to .84), so it is nobody's body.
