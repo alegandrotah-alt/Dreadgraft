@@ -3,9 +3,10 @@
 - Whoever has seen the dawn can go into darker nights, five steps of them. The shared night has a leader too, the same one for everybody, whether it's yours or not.
 - Behind a third door something breathes: beat it and two of its kind follow you. And there's a new quiet place, the needle: it teaches one of your creatures another skill.
 - The rules have a page about apexes, and a tap on one tells you what holds it.
-- Every arena has a light of its own: shadows fall away from the black sun, wet floors mirror whoever stands on them, and what burns lights up the stones around it.
-- Weather: rain, embers, ash, spores, snow and fog, light that streams past the towers, and clouds over the road.
-- All creatures, rivals, relics and arenas are forged again: wet scales, cracked rock, worn iron, wings you can see the light through.
-- A third of the rivals were cut off at the side of their picture. They're whole now.
-- Charges blur, blows light up the floor, and dust stays behind.
-- Settings, Light and weather: Full, Some or Plain. A phone that can't keep up turns it down by itself.
+- All twelve arenas are built anew: burning mills, a dead city, a station in the rain. Each has a light and a weather of its own.
+- What burns lights up everybody near it, wet floors mirror every move, sparks bounce, hot air shimmers, and marks on the floor cool down slowly.
+- The arena has depth: tilt your phone, and towers slide past each other. Clouds drift, windows go out, and the fires beat with the music.
+- Bosses, engines and apexes step onto a stage with lights of their own.
+- Open a card and move your finger over it: the creature stands before its frame and breathes, and metal catches the light.
+- All creatures, rivals, relics and engines are forged again. Rivals that were cut off at the side of their picture are whole, and the Sinewhydra has new heads.
+- Settings, Effects: Full, Rich, Some or Plain. A phone that can't keep up turns it down by itself.

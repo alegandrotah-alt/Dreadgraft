@@ -73,3 +73,5 @@
 .door.bst{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;text-align:left}.bsx{display:flex;flex-direction:column;gap:5px;align-items:flex-start}.door.bst .bsx b,.door.bst .bsx em,.door.bst .bsx strong{text-align:left;margin:0}.door.bst em{line-height:1.34}
 @media (max-height:520px){.land .doors:has(.bst){grid-template-columns:1fr 1fr 1.5fr;max-width:none}.land .door.bst{grid-column:auto;grid-template-columns:auto 1fr}}
 .nov>div:last-child{align-self:start;position:sticky;top:6px}
+/* the card you can turn in the light: the plain one lies below and shows until the other is ready */
+live-card{display:flow-root;position:relative;cursor:pointer;touch-action:pan-y;transform-style:preserve-3d;will-change:transform;-webkit-tap-highlight-color:transparent}live-card canvas{display:block}.cen>live-card{margin:0 auto}live-card .cdl{position:absolute;left:0;top:0;pointer-events:none}live-card.on .cd{visibility:hidden}

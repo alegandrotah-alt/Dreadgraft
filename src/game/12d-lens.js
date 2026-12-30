@@ -3,11 +3,11 @@
 // Three pictures come in: the background that stands still (V.still), a clear sheet with everything that moves (wx), and which way each spot of a figure faces (g_*.webp, relief() in forge.c).
 // Out of them it works out, in every frame: fires that light whoever stands near and throw their shadows, reflections, light shafts that stop at bodies, fog, heat, waves, depth when you tilt the phone, glow, film.
 // Everything here may be missing: without WebGL 2, with a lost context or on a phone that can't keep up LQ() is 2 at most, and the table is drawn as it was before.
-const LENS={ok:0,soft:0,on:0,gl:null,cv:null,wv:null,wx:null,P:{},B:{},tex:new Map(),caps:[],lights:[],waves:[],bursts:[],heat:[],tilt:[0,0],aim:[0,0],sh:[0,0],cam:{x:0,y:0,z:1,v:0},q:1,ex:0,t:0,fails:0,use:0};
+const LENS={ok:0,soft:0,on:0,gl:null,cv:null,wv:null,wx:null,P:{},B:{},tex:new Map(),caps:[],lights:[],waves:[],bursts:[],heat:[],tilt:[0,0],aim:[0,0],sh:[0,0],cam:{x:0,y:0,z:1,v:0},q:1,ex:0,t:0,fails:0,use:0,sc:1};
 // a figure, an altar, a shell on the table: where its second picture is, and how it stands there. m: the matrix, r: its place before that
 function lensCap(name,i,cols,m,r,base,o={}){if(!LENS.on||LENS.caps.length>46)return;LENS.caps.push({name,i,cols,m,r,base,...o})}
 // the matrix a canvas has right now, without the sharpness of the screen
-const matOf=c=>{const t=c.getTransform();return[t.a/DPR,t.b/DPR,t.c/DPR,t.d/DPR,t.e/DPR,t.f/DPR]};
+const matOf=c=>{const t=c.getTransform(),s=c===LENS.wx?LENS.sc:DPR;return[t.a/s,t.b/s,t.c/s,t.d/s,t.e/s,t.f/s]};
 const HEAD=`#version 300 es
 precision highp float;precision highp int;precision mediump sampler2D;
 uniform vec2 S;uniform float T;
@@ -31,7 +31,7 @@ mir:[`#version 300 es
 uniform vec4 M,R;uniform vec2 O,S;uniform vec3 B;out vec2 u,v;out float dn;
 void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);u=q;vec2 l=R.xy+q*R.zw;vec2 p=vec2(M.x*l.x+M.z*l.y,M.y*l.x+M.w*l.y)+O;v=p/S;p.y=B.x+(B.x-p.y)*B.y;dn=(p.y-B.x)/B.z;gl_Position=vec4(p/S*2.-1.,0,1);}`,
 HEAD+`uniform sampler2D g,tC;uniform vec4 C;uniform float K,pl;in vec2 u,v;in float dn;out vec4 o;
-void main(){if(dn<0.||dn>1.)discard;vec2 q=clamp(u,K,1.-K);float d=texture(g,C.xy+vec2(0,C.w*2.)+q*C.zw*.5+vec2(C.z*.5,0)).r;if(pl<0.&&d<.10)discard;vec4 c=pl<0.?texture(tC,v):texture(tC,vec2((u.x+pl)*.5,u.y));if(pl>=0.)c.rgb*=c.a;float k=1.-dn;o=c*k*sqrt(k)*smoothstep(0.,.02,dn);}`],
+void main(){if(dn<0.||dn>1.)discard;vec2 q=clamp(u,K,1.-K);float d=texture(g,C.xy+vec2(0,C.w*2.)+q*C.zw*.5+vec2(C.z*.5,0)).r;if(pl<0.&&d<.10)discard;vec4 c=pl<0.?texture(tC,v):texture(tC,vec2((u.x+pl)*.5,u.y));if(pl>=0.)c.rgb*=c.a*.6;float k=1.-dn;o=c*k*sqrt(k)*smoothstep(0.,.02,dn);}`],
 // ---- what bends the picture: heat, waves of force, the drops on wet floors. Two numbers a direction, so it can be added up without minus
 bend:[`#version 300 es
 uniform vec4 R;uniform vec2 S;out vec2 u;
@@ -47,7 +47,9 @@ uniform float E,U,wet,rain;uniform vec4 sun;uniform vec3 sunC,amb;layout(locatio
 // drops that fall into water: a ring here, a ring there
 vec2 drops(vec2 p,float s,float k){vec2 c=floor(p/s),f=p/s-c-.5;float a=h1(c.x*7.+c.y*131.+k*17.),t=fract(T*(.55+.4*a)+a*7.);vec2 q=f-(vec2(h1(a*91.),h1(a*57.))-.5)*.5;float r=length(q),b=(r-t*.42)*26.;return q/max(r,.01)*sin(b*2.)*exp(-b*b*.35)*(1.-t);}
 void main(){vec2 p=gl_FragCoord.xy*px,uv=p/S;vec4 g1=texture(tG1,uv),g0=texture(tG0,uv);bool fig=g1.a>.4,flat_=!fig&&texture(tF,uv).a>.5;vec3 N,P,V;float gl,thr=0.,mir=0.;
- if(fig){float base=g1.b*S.y;N=vec3(g0.x*2.-1.,1.-g0.y*2.,0.);N.z=sqrt(max(.03,1.-dot(N.xy,N.xy)));P=vec3(p.x,base-p.y,base/.56+(g0.a-.5)*U*1.7);V=vec3(0.,.12,.993);gl=g0.b;thr=g1.g;}
+ if(fig){float base=g1.b*S.y;N=vec3(g0.x*2.-1.,1.-g0.y*2.,0.);N.z=sqrt(max(.03,1.-dot(N.xy,N.xy)));P=vec3(p.x,base-p.y,base/.56+(g0.a-.5)*U*1.7);V=vec3(0.,.12,.993);gl=g0.b;thr=g1.g;
+  // in the rain water runs down everybody
+  if(rain>0.){float w=texture(tR,vec2(p.x*.023+g1.b*3.,p.y*.0052-T*.085)).r*.6+texture(tR,vec2(p.x*.061,p.y*.013-T*.19)).g*.4;w=smoothstep(.46,.66,w)*rain;gl=mix(gl,.94,w*.75);N.xy*=1.-w*.35;N=normalize(N);}}
  else if(flat_){/* something that has no second picture: a relic, a ball of light. It gets light, but no reflection lies on it */N=vec3(0.,.1,.995);P=vec3(p.x,U,p.y/.56+U);V=vec3(0.,.12,.993);gl=.2;}
  else{if(p.y<E){o0=vec4(vec3(.44721),1);o1=vec4(0);return;}vec3 m=texture(tN,vec2(uv.x,(p.y-E)/(S.y-E))).rgb;vec4 D=texture(tD,uv);vec2 w=(D.xy-D.zw)*1.6;gl=m.b;mir=smoothstep(.20,.75,gl);
   if(rain>0.)w+=(drops(p*vec2(1.,1.79),34.,1.)+drops(p*vec2(1.,1.79)+13.,21.,2.)*.6)*.16*rain*mir;
@@ -100,7 +102,7 @@ void main(){float id=float(gl_VertexID/6)+seed;int v=gl_VertexID%6;vec2 q=v==0?v
  p+=r*q.x*s*.62*(.35+.65*k2)+dir*q.y*(s*.7+min(L*.024,26.))-dir*min(L*.012,14.);col=vec4(mix(c0,c1,d)*(1.+1.4*k2),k2*(.7+.3*sin(t*40.+id)));gl_Position=vec4(p/S*2.-1.,0,1);if(DP<0.)gl_Position.y*=-1.;}`,
 HEAD+`in vec2 u;in vec4 col;out vec4 o;void main(){float k=max(1.-abs(u.x),0.);k*=k;k*=max(1.-u.y*u.y,0.);o=vec4(col.rgb*k*col.a+vec3(k*k*k*k)*col.a*.7,0.);}`]};
 // the picture itself: background, what stands on it, their light, the air, and the film it is caught on
-const PICB=`uniform sampler2D tB,tF,tG0,tG1,tL0,tL1,tD,tA,tM,tR,tK;uniform vec2 px,sk;uniform vec4 Z;uniform float E,U,DP,ex,dof,cine,flash,skyOn,skK,bolt,dk,sg;uniform vec4 dm,bd;uniform vec2 shk;uniform vec4 tl,sun,cam;uniform vec3 sunC,fogC,sh,hi;uniform vec4 gr,fog;out vec4 o;
+const PICB=`uniform sampler2D tB,tF,tG0,tG1,tL0,tL1,tD,tA,tM,tR,tK;uniform vec2 px,sk;uniform vec4 Z;uniform float E,U,DP,ex,dof,cine,flash,skyOn,skK,bolt,dk,sg,beat;uniform vec4 dm,bd;uniform vec2 shk;uniform vec4 tl,sun,cam;uniform vec3 sunC,fogC,sh,hi;uniform vec4 gr,fog;out vec4 o;
 // where the background has no margin it may not slide past the edge of the screen
 float side(vec2 p){return Z.x>4.?1.:smoothstep(0.,60.,p.x)*smoothstep(0.,60.,S.x-p.x);}
 vec2 bgAt(vec2 p){float y=(p.y-tl.z)/S.y;float k=p.y>E?y:mix((E-tl.z)/S.y,(E-tl.z)/S.y-.10,clamp((E-p.y)/E,0.,1.));return vec2(tl.x*k*side(p),tl.y*(p.y>E?(p.y-E)/S.y*.35:-.04)*smoothstep(0.,50.,p.y));}
@@ -112,7 +114,7 @@ vec3 sky(vec2 p){vec2 s=vec2(S.x,E),d=vec2(tl.x*side(p),tl.y*.45*smoothstep(0.,6
  vec2 q=p+d*.33;vec3 K=textureLod(tK,q/s,0.).rgb;K.b*=1.-smoothstep(.02,.14,K.r);vec3 c=bg(q,0.);float r=length(q-sun.xy)/sun.z;
  if(K.b>.02){float f0=fract(T*.04),f1=fract(T*.04+.5);vec2 w=vec2(17.,-2.4)+(textureLod(tR,q*.0016+T*.002,0.).rg-.5)*16.;vec3 a=bg(q-w*(f0-.5),0.),e=bg(q-w*(f1-.5),0.);c=mix(c,mix(a,e,abs(f0*2.-1.)),K.b);c*=1.+K.b*(textureLod(tR,q*.0021+vec2(-T*.0035,T*.002),0.).r-.5)*.55;}
  if(r>.985){float an=atan(q.y-sun.y,q.x-sun.x)*.15915;float n=textureLod(tR,vec2(an*3.+T*.0021,.31-T*.0044),0.).r*.6+textureLod(tR,vec2(an*8.-T*.0035,.71+T*.0061),0.).g*.4;c*=1.+(n-.5)*1.15*exp(-(r-1.)*.55);
-  float h=textureLod(tR,vec2(an*15.,r*.40-T*.017),0.).r*.55+textureLod(tR,vec2(an*38.+.4,r*.95-T*.041),0.).g*.45;c+=sunC*(smoothstep(.47,.74,h)*exp(-(r-1.)*15.)*.75+exp(-(r-1.)*46.)*.28);}
+  float h=textureLod(tR,vec2(an*15.,r*.40-T*.017),0.).r*.55+textureLod(tR,vec2(an*38.+.4,r*.95-T*.041),0.).g*.45;c+=sunC*(smoothstep(.47-.05*beat,.74,h)*exp(-(r-1.)*(15.-5.*beat))*(.75+.5*beat)+exp(-(r-1.)*46.)*.28);}
  c*=1.+bolt*(.22+K.b*1.1);c+=sunC*bolt*K.b*.16;
  // three rows of buildings before it, from the far one to the near one
  for(int i=2;i>=0;i--){float k=i==0?.12:i==1?-.07:-.20,t=i==0?.76:i==1?.45:.17;vec2 z=p-d*k;vec3 m=textureLod(tK,z/s,0.).rgb;float w=smoothstep(t-.09,t+.05,m.r);if(w<.01)continue;vec3 a=bg(z,0.);
@@ -135,7 +137,7 @@ void main(){vec2 f=gl_FragCoord.xy;vec2 p=f*px;if(DP<0.)p.y=S.y-p.y;p=(p-cam.xy)
  float bk=0.;if(bd.w>.001){float y=p.y-bd.x+(p.x-S.x*.5)*bd.z;bk=bd.w*smoothstep(bd.y+1.,bd.y-1.,abs(y))*mix(.2,.92,smoothstep(0.,.3,uv.x)*smoothstep(1.,.7,uv.x));B*=1.-bk;}
  // light is worked out at half the size. Along an outline the body gets the light of the body and what lies behind it the light of that, or both get steps like stairs
  vec3 l0=texture(tL0,uv).rgb,l1=texture(tL1,uv).rgb;l0*=l0;l1*=l1;float fg=F.a;vec3 b0=l0,b1=l1;
- if(EDGE&&g1.a>.02&&g1.a<.995&&abs(g1.a-.6)>.015){float a=.01,e=.01;vec3 s0=l0*a,s1=l1*a,t0=s0,t1=s1;vec2 h=1.2/vec2(textureSize(tG1,0));for(int i=0;i<8;i++){vec2 z=uv+h*(i<4?vec2(i<2?-1.:1.,(i&1)==0?-1.:1.):vec2(i==4?1.5:i==5?-1.5:0.,i==6?1.5:i==7?-1.5:0.));float m=texture(tG1,z).a,k=m*m;k*=k;float n=1.-m;n*=n;n*=n;vec3 q0=texture(tL0,z).rgb,q1=texture(tL1,z).rgb;q0*=q0;q1*=q1;s0+=q0*k;s1+=q1*k;a+=k;t0+=q0*n;t1+=q1*n;e+=n;}l0=s0/a;l1=s1/a;b0=t0/e;b1=t1/e;}
+ if(EDGE&&g1.a>.02&&g1.a<.995&&abs(g1.a-.6)>.015){float a=.01,e=.01,mx=0.;vec3 s0=l0*a,s1=l1*a,t0=s0,t1=s1;vec2 h=1.2/vec2(textureSize(tG1,0));for(int i=0;i<8;i++){vec2 z=uv+h*(i<4?vec2(i<2?-1.:1.,(i&1)==0?-1.:1.):vec2(i==4?1.5:i==5?-1.5:0.,i==6?1.5:i==7?-1.5:0.));float m=texture(tG1,z).a,k=m*m;k*=k;mx=max(mx,m);float n=1.-m;n*=n;n*=n;vec3 q0=texture(tL0,z).rgb,q1=texture(tL1,z).rgb;q0*=q0;q1*=q1;s0+=q0*k;s1+=q1*k;a+=k;t0+=q0*n;t1+=q1*n;e+=n;}l0=s0/a;l1=s1/a;b0=t0/e;b1=t1/e;/* an altar lies in the background, and only its outline here is known */if(mx<.7){float w=smoothstep(.08,.52,g1.a);b0=mix(b0,l0,w);b1=mix(b1,l1,w);}}
  l0=l0*5.-1.;b0=b0*5.-1.;l1=mix(b1,l1,clamp(fg,0.,1.))*4.;
  // light falls on what is there: on dark stone too, a little
  vec3 c=F.rgb*sqrt(max(1.+l0*1.9,0.))+B*(1.-fg)*(1.-dk)*sqrt(max(1.+b0*1.9,0.));c*=c;float lum=dot(c,vec3(.3,.59,.11));
@@ -161,7 +163,7 @@ LSRC.pic[1]=HEAD+'#define HALF 0\n'+PICB.replace(/HALF<\.5|EDGE/g,'true');LSRC.h
 function lensUp(){if(!DOM||LENS.gl||LENS.ok<0)return;const cv=document.createElement('canvas'),A={alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'};let gl=null;
   try{gl=cv.getContext('webgl2',{...A,failIfMajorPerformanceCaveat:true});if(!gl){LENS.soft=1;const c2=document.createElement('canvas');gl=SET.lqm&&SET.lq>2||window.__lens?c2.getContext('webgl2',A):null;if(gl)LENS.cv=c2}}catch(e){gl=null}
   if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096||gl.getParameter(gl.MAX_DRAW_BUFFERS)<2){LENS.ok=-1;return}const d=gl.getExtension('WEBGL_debug_renderer_info');LENS.name=d?String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)):'';if(/swiftshader|llvmpipe|software|basic render/i.test(LENS.name))LENS.soft=1;
-  const c=LENS.cv=LENS.cv||cv;c.id='gv';c.setAttribute('aria-hidden','true');$('cv').before(c);LENS.gl=gl;c.addEventListener('webglcontextlost',e=>{e.preventDefault();LENS.lost=1;lensOff()});c.addEventListener('webglcontextrestored',()=>{LENS.lost=0;LENS.P={};LENS.B={};LENS.tex.clear();LENS.nz=LENS.pm=LENS.bt=LENS.ft=LENS.nt=null;LENS.bgk=LENS.flk=LENS.skk=LENS.skt=null;lensMake()});lensMake()}
+  const c=LENS.cv=LENS.cv||cv;c.id='gv';c.setAttribute('aria-hidden','true');$('cv').before(c);LENS.gl=gl;c.addEventListener('webglcontextlost',e=>{e.preventDefault();LENS.lost=1;lensOff();dropLight()});c.addEventListener('webglcontextrestored',()=>{LENS.lost=0;LENS.P={};LENS.B={};LENS.tex.clear();LENS.nz=LENS.pm=LENS.bt=LENS.ft=LENS.nt=null;LENS.bgk=LENS.flk=LENS.skk=LENS.skt=null;lensMake()});lensMake()}
 // the programs are built by the chip beside the game; the first frame that finds them ready uses them
 function lensMake(){const gl=LENS.gl;if(!gl)return;try{for(const k in LSRC){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,LSRC[k][0]],[gl.FRAGMENT_SHADER,LSRC[k][1]]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h)}gl.linkProgram(p);LENS.P[k]={p,u:new Map(),k}}LENS.par=gl.getExtension('KHR_parallel_shader_compile');LENS.ok=1;LENS.ready=0;gl.bindVertexArray(gl.createVertexArray())}catch(e){LENS.ok=-1;LENS.why=String(e)}}
 function lensReady(){if(LENS.ready)return true;const gl=LENS.gl,L=Object.values(LENS.P);if(LENS.par&&!L.every(q=>gl.getProgramParameter(q.p,LENS.par.COMPLETION_STATUS_KHR)))return false;for(const q of L)if(!gl.getProgramParameter(q.p,gl.LINK_STATUS)&&!gl.isContextLost()){LENS.why=q.k+': '+(gl.getProgramInfoLog(q.p)||'')+gl.getAttachedShaders(q.p).map(s=>gl.getShaderInfoLog(s)||'').join(' ');LENS.ok=-1;return false}return LENS.ready=1}
@@ -199,8 +201,8 @@ if(DOM)addEventListener('deviceorientation',e=>{if(e.gamma==null||e.beta==null)r
 // what drifts in each arena. count, [sinks, sways, size, drawn out], [twinkle, -, wind, near ones], strength, second colour
 const DRIFT={spore:[80,[-10,18,3.0,0],[1.4,0,3,1],.62,'#ffffff'],mist:[46,[-4,14,2.0,0],[.8,0,5,1],.40,'#ffffff'],mote:[90,[-5,13,2.0,0],[1.1,0,4,1],.52,'#ffffff'],ember:[150,[-64,22,2.7,6],[5,0,9,1],1.5,'#ffe09a'],rain:[170,[980,0,1.5,24],[0,0,-34,.5],.26,'#ffffff'],star:[90,[-15,8,2.1,0],[2.3,0,2,1],.72,'#ffffff'],ash:[130,[18,26,2.2,2],[.7,0,26,1],.50,'#ff9a4a'],snow:[130,[30,16,2.4,0],[0,0,8,1],.62,'#ffffff']};
 const AWET={sill:.42,sink:.92,pantry:.36,kiln:.40,fuse:.62,cellar:.46,attic:.34,wheel:.38,yard:0,tram:.70,market:.48,works:.40};
-function lensFrame(o){const gl=LENS.gl,L=LENS,n=L.on;L.t=(NOW/1000)%3600;L.use++;L.fresh=0;const cw=cv.width,ch=cv.height,qd=n>1?.4:.5,hw=cw*qd,hh=ch*qd,qw=cw/4,qh=ch/4;if(L.cv.width!==cw||L.cv.height!==ch){L.cv.width=cw;L.cv.height=ch}
-  if(L.cv.style.display!=='block')L.cv.style.display='block';gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.DITHER);const nz=lensNoise();
+function lensFrame(o){const gl=LENS.gl,L=LENS,n=L.on;L.t=(NOW/1000)%3600;L.use++;L.fresh=0;const cw=L.wv.width,ch=L.wv.height,qd=n>1?.4:.5,hw=cw*qd,hh=ch*qd,qw=cw/4,qh=ch/4;if(L.cv.width!==cw||L.cv.height!==ch){L.cv.width=cw;L.cv.height=ch}
+  if(L.cv.style.display!=='block')L.cv.style.display='block';const pr=lensProbe(0);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.DITHER);const nz=lensNoise();
   // the two pictures
   if(L.bgk!==o.bk||L.bgc!==o.bg){L.bt=lensTex(o.bg,{t:L.bt,mip:1});L.bgk=o.bk;L.bgc=o.bg}
   if(L.fw!==cw||L.fh!==ch||!L.ft){if(L.ft)gl.deleteTexture(L.ft);L.ft=lensTex(L.wv,{pre:1});L.fw=cw;L.fh=ch}else{gl.bindTexture(gl.TEXTURE_2D,L.ft);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,L.wv)}
@@ -218,15 +220,18 @@ function lensFrame(o){const gl=LENS.gl,L=LENS,n=L.on;L.t=(NOW/1000)%3600;L.use++
   // light in the air
   const A0=lensBuf('a0',qw,qh,'RGB10_A2'),A1=lensBuf('a1',qw,qh,'RGB10_A2'),A2=lensBuf('a2',qw,qh,'RGB10_A2'),mg=o.mg,Z=[mg,mg,W+mg*2,H+mg*2];lensInto(A0);lensUse('sky');ut('tB',L.bt);ut('tF',L.ft);u2('px',W/A0.w,H/A0.h);u4('Z',...Z);u1('E',o.e);lensDraw3();
   for(const[a,b,k]of[[A0,A1,.112],[A1,A0,.0145]]){lensInto(b);lensUse('rays');ut('t',a.t[0]);u2('px',W/a.w,H/a.h);u2('C',o.sun.x,o.sun.y);u1('k',k);lensDraw3()}
-  lensInto(A2);lensUse('mist');ut('tA',A0.t[0]);ut('tR',nz);ut('tL0',LB.t[0]);u2('px',W/A2.w,H/A2.h);u4('K',o.fog,o.ray,0,0);u3('fc',o.fogC);u1('E',o.e);lensDraw3();
+  lensInto(A2);lensUse('mist');ut('tA',A0.t[0]);ut('tR',nz);ut('tL0',LB.t[0]);u2('px',W/A2.w,H/A2.h);u4('K',o.fog,o.ray*(1+.35*L.beat),0,0);u3('fc',o.fogC);u1('E',o.e);lensDraw3();
   // the glow of whatever is brighter than the screen
-  const look=(k,b,dp)=>{lensInto(b);lensUse(k);ut('tB',L.bt);ut('tF',L.ft);ut('tG0',G.t[0]);ut('tG1',G.t[1]);ut('tL0',LB.t[0]);ut('tL1',LB.t[1]);ut('tD',D.t[0]);ut('tA',A2.t[0]);if(k==='pic'){ut('tM',L.B.v1.t[0]);ut('tR',nz);ut('tK',o.sk||nz);u1('skK',o.sk?1:0);u1('bolt',o.bolt||0)}u2('px',W/(b?b.w:cw),H/(b?b.h:ch));u4('Z',...Z);u1('E',o.e);u1('U',o.u);u1('DP',dp);u1('ex',o.ex);u1('dof',o.dof||0);u1('cine',o.cine||0);u1('flash',o.flash||0);u1('skyOn',o.sky??.55);u1('dk',o.dk||0);u1('sg',o.sg||0);u4('dm',...(o.dm||[0,0,1,0]));u4('bd',...(L.band||[0,0,0,0]));u4('tl',L.tilt[0]*24,L.tilt[1]*24,o.piv,0);u4('sun',o.sun.x,o.sun.y,o.sun.r,o.sun.a);u3('sunC',sc);u3('fogC',o.fogC);u3('sh',o.sh);u3('hi',o.hi);u4('gr',o.sat,o.con,o.grain,o.bloom);u4('fog',0,0,0,o.vig);u2('shk',L.sh[0],L.sh[1]);const K=L.cam;u4('cam',K.x,K.y,1/K.z,0);lensDraw3()};
+  const look=(k,b,dp)=>{lensInto(b);lensUse(k);ut('tB',L.bt);ut('tF',L.ft);ut('tG0',G.t[0]);ut('tG1',G.t[1]);ut('tL0',LB.t[0]);ut('tL1',LB.t[1]);ut('tD',D.t[0]);ut('tA',A2.t[0]);if(k==='pic'){ut('tM',L.B.v1.t[0]);ut('tR',nz);ut('tK',o.sk||nz);u1('skK',o.sk?1:0);u1('bolt',o.bolt||0);u1('beat',L.beat)}u2('px',W/(b?b.w:cw),H/(b?b.h:ch));u4('Z',...Z);u1('E',o.e);u1('U',o.u);u1('DP',dp);u1('ex',o.ex);u1('dof',o.dof||0);u1('cine',o.cine||0);u1('flash',o.flash||0);u1('skyOn',o.sky??.55);u1('dk',o.dk||0);u1('sg',o.sg||0);u4('dm',...(o.dm||[0,0,1,0]));u4('bd',...(L.band||[0,0,0,0]));u4('tl',L.tilt[0]*24,L.tilt[1]*24,o.piv,0);u4('sun',o.sun.x,o.sun.y,o.sun.r,o.sun.a);u3('sunC',sc);u3('fogC',o.fogC);u3('sh',o.sh);u3('hi',o.hi);u4('gr',o.sat,o.con,o.grain,o.bloom);u4('fog',0,0,0,o.vig);u2('shk',L.sh[0],L.sh[1]);const K=L.cam;u4('cam',K.x,K.y,1/K.z,0);lensDraw3()};
   const M=[lensBuf('m0',cw/2,ch/2,'RGB10_A2')];look('half',M[0],1);
   const motes=dp=>{gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);const sz=dp<0?1:1.5;const w=o.air&&DRIFT[o.air[0]];if(w&&!RM()&&dp<0){lensUse('air');ut('tG1',G.t[1]);u2('px',W/cw,H/ch);u1('DP',dp);u1('sizeK',1);u1('round_',w[1][3]?0:1);u1('E',o.e);u4('A',...w[1]);u4('B',...w[2]);u4('C',w[3]*(o.airK??1),0,0,0);u4('lim',...o.lim);u3('c0',lin3(o.air[1]).map(Math.sqrt));u3('c1',lin3(blend(o.air[1],w[4],.6)).map(Math.sqrt));gl.drawArrays(gl.TRIANGLES,0,6*Math.round(w[0]*(n>1?.6:1)*Math.sqrt(W*H/329000)))}
     if(L.bursts.length){lensUse('burst');u1('DP',dp);u1('sizeK',sz);for(const b of L.bursts){u4('A',b.x,b.y,b.t,0);u4('B',b.an,b.sp,b.v,b.g);u4('C',b.fl||0,b.l,b.r,b.s);u1('seed',b.seed);u3('c0',lin3(b.c[0]).map(Math.sqrt));u3('c1',lin3(b.c[1]||'#ffffff').map(Math.sqrt));gl.drawArrays(gl.TRIANGLES,0,6*b.n)}}gl.disable(gl.BLEND)};
   motes(1);for(let i=1;i<6;i++){const a=M[i-1],b=M[i]=lensBuf('m'+i,cw/2/(1<<i),ch/2/(1<<i),'RGB10_A2');lensInto(b);lensUse('down');ut('t',a.t[0]);u2('px',1/b.w,1/b.h);lensDraw3()}
   let up=M[5];for(let i=4;i>0;i--){const b=lensBuf('v'+i,M[i].w,M[i].h,'RGB10_A2');lensInto(b);lensUse('up');ut('t',up.t[0]);ut('s',M[i].t[0]);u2('px',1/b.w,1/b.h);u2('e',.5/up.w,.5/up.h);u1('k',.86);lensDraw3();up=b}
-  look('pic',null,-1);motes(-1);gl.bindTexture(gl.TEXTURE_2D,null);L.caps.length=0;L.heat.length=0;L.band=null;L.piv=o.piv;L.hz=o.e}
+  look('pic',null,-1);motes(-1);gl.bindTexture(gl.TEXTURE_2D,null);L.caps.length=0;L.heat.length=0;L.band=null;L.piv=o.piv;L.hz=o.e;if(pr)lensProbe(1)}
+// how fast is this chip? A few of the first frames are timed to the end: slow ones get the lighter lens (fewer lights, a coarser picture under sharp numbers), very slow ones the page's own light. pace() has the last word, in a duel
+function lensProbe(end){const L=LENS,gl=L.gl;if(!end&&(SET.lb!=null||SET.lqm||L.soft))return 0;if(!end&&++L.pr<6)return 0;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,L.px4);const t=performance.now();if(!end){L.p0=t;return 1}L.ps.push(t-L.p0);if(L.ps.length<9)return 0;const m=L.ps.sort((a,b)=>a-b)[4];SET.lb=Math.round(m*10)/10;if(m>12)SET.ln=2;if(m>34)SET.lq=2;L.ps=[];saveSet();return 0}
+LENS.pr=0;LENS.ps=[];LENS.px4=new Uint8Array(4);
 // what the sky is made of, laid out as it lies on this screen (s_*.webp, skyMap() in tools/arenas.py): how near, what burns, where clouds are
 function lensSky(kd,e){const L=LENS,k=LK()+kd+W+'x'+H+'|'+Math.round(e);if(L.skk===k)return L.skt;const b=img('b_'+LK()+'_'+kd),a=img('s_'+LK()+'_'+kd);if(!a.ok||!b.ok)return null;const ie=Math.round(b.h*(ARENA[kd]||1)),z=Math.max(W/b.w,e/ie),sw=W/z,sh=Math.min(e/z,ie),f=a.w/b.w,g=a.h/ie,c=mkCanvas(Math.ceil(W*.8),Math.max(2,Math.ceil(e*.8))),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(a.im,(b.w-sw)/2*f,Math.max(0,ie-sh)*g,sw*f,sh*g,0,0,c.width,c.height);L.skt=lensTex(c,{t:L.skt,mip:0});L.skk=k;return L.skt}
 // far lightning, where an arena has it: two soft beats now and then, never more
@@ -235,14 +240,17 @@ function farBolt(){if(RM()||LK()!=='fuse'&&LK()!=='yard')return 0;const t=NOW/10
 function lensBurst(x,y,cols,n,o={}){if(!LENS.on)return false;if(LENS.bursts.length>15)LENS.bursts.shift();const up=(o.g??900)<0;LENS.bursts.push({x,y,t:0,an:o.a??-1.571,sp:Math.min(6.283,o.sp??6.283),v:(o.v||230)*1.15,g:up?-60:(o.g??900)*.85,fl:o.floor||0,l:(o.l||.7)*1.35,r:o.r||10,s:(o.s||5)*.62,n:Math.min(190,Math.round(n*(LENS.on>1?1.8:3.4))),c:cols.length>1?[cols[0],cols[1]]:[cols[0],blend(cols[0],'#ffffff',.7)],seed:(Math.random()*900|0)*7});return true}
 // a ring of force runs through the picture and over the wet floor
 function lensWave(x,y,r,a=1,l=.55,sq=.6){if(!LENS.on||RM())return;if(LENS.waves.length>5)LENS.waves.shift();LENS.waves.push({x,y,r,a,l,sq,t:0})}
-const lensStep=()=>{const d=DT*Math.max(1,(V.speed||1)*.8)*(V.slow||1);for(const L of[LENS.waves,LENS.bursts])for(let i=L.length-1;i>=0;i--){L[i].t+=d;if(L[i].t>L[i].l*(L===LENS.bursts?1.3:1))L.splice(i,1)}LENS.ex+=(0-LENS.ex)*(1-Math.pow(.10,DT));const K=LENS.cam;K.v+=(-(K.z-1)*190-K.v*15)*Math.min(DT,.033);K.z=clamp(K.z+K.v*Math.min(DT,.033),.985,1.09);lensTilt()};
+// how hard the music beats right now, 0 to 1, against how loud it has been lately: fires and the ring of the sun go with it. Without music, or with less movement, everything burns evenly
+let EARS=null;function hear(){const L=LENS,k=Math.min(1,DT*5);if(!AU.ear||!AU.on||RM()||AU.ctx.state!=='running'||(SET.mus??.6)<.03){L.beat+=(0-L.beat)*k;return}const b=EARS=EARS||new Uint8Array(AU.ear.frequencyBinCount);AU.ear.getByteFrequencyData(b);let e=0;for(let i=1;i<9;i++)e+=b[i];e/=8*255;L.loud+=(e-L.loud)*Math.min(1,DT*.9);const v=clamp((e-L.loud)*6,0,1);L.beat=v>L.beat?v:L.beat+(v-L.beat)*k}
+LENS.beat=LENS.loud=0;
+const lensStep=()=>{if(LENS.on)hear();const d=DT*Math.max(1,(V.speed||1)*.8)*(V.slow||1);for(const L of[LENS.waves,LENS.bursts])for(let i=L.length-1;i>=0;i--){L[i].t+=d;if(L[i].t>L[i].l*(L===LENS.bursts?1.3:1))L.splice(i,1)}LENS.ex+=(0-LENS.ex)*(1-Math.pow(.10,DT));const K=LENS.cam;K.v+=(-(K.z-1)*190-K.v*15)*Math.min(DT,.033);K.z=clamp(K.z+K.v*Math.min(DT,.033),.985,1.09);lensTilt()};
 // the camera leans in where something lands, the eye closes a little after a flash
 function lensPunch(x,y,n){if(!LENS.on||RM())return;const K=LENS.cam;K.x=x;K.y=y;K.v+=n*.55;LENS.ex=Math.min(1,LENS.ex+n*.7)}
 // what a duel gives the lens
 const fogOf=()=>{const L=LOOK[LK()]||LOOK.sill;return lin3(blend(L.sky[1],sunCol(),.45))};
 const GRADES={sill:['#06141a','#fff6c0'],sink:['#0a0c26','#e8fbff'],pantry:['#12061c','#ffe0c0'],kiln:['#080a1c','#ffe6b8'],fuse:['#060c20','#fff2c8'],cellar:['#0a0c1c','#fff4e4'],attic:['#04081e','#ffe8ff'],wheel:['#0a0616','#ffe8c0'],yard:['#08101e','#fff0cc'],tram:['#080a1e','#fff6dc'],market:['#0a0820','#ffe6c8'],works:['#10203c','#fff8ec']};
 function lensLook(k){const A=AIR[k]||AIR.sill,g=GRADES[k]||GRADES.sill;return{sunC:sunCol(),amb:lin3(blend((LOOK[k]||LOOK.sill).a,'#000000',.4)).map(v=>v*.10),fogC:fogOf(),fog:A[2]*1.15,ray:A[3]*1.8,wet:AWET[k]??.4,rain:A[0]==='rain',air:A,sh:hexRGB(g[0]).map(v=>v/255*1.6),hi:hexRGB(g[1]).map(v=>v/255),sat:1.06,con:.10,grain:.030,bloom:.85,vig:.42}}
-const flick=(i,t)=>.86+.10*Math.sin(t*7.3+i*2.1)+.06*Math.sin(t*17.1+i*5.3)+.05*Math.sin(t*31.7+i);
+const flick=(i,t)=>.26*LENS.beat+.86+.10*Math.sin(t*7.3+i*2.1)+.06*Math.sin(t*17.1+i*5.3)+.05*Math.sin(t*31.7+i);
 // the altars stand in the background, but the light has to know how they are made
 function altarCaps(){const g=GFX.th&&GFX.th.plateA;if(!g||!LENS.on)return;for(let s=1;s>=0;s--)for(let l=0;l<3;l++){if(isGap(l))continue;const p=plateAt(s,l),t=thingAt(s?'plateB':'plateA');if(!t)continue;const Z=Q.S*.98/t[2].u,y=p.y+Q.S*.98*.10;lensCap('g_things',t[2].i,5,[1,0,0,1,p.x+LENS.sh[0]+PXAT(p.y),y+LENS.sh[1]+PYAT(p.y)],[-t[2].gx*Z,-t[2].gy*Z,Z,Z],p.y+Q.S*.30,{key:'g_things',glow:.5,still:s?2:1,mb:p.y+Q.S*.40,mh:1})}}
 // the outlines of both altars, side by side

@@ -8,7 +8,9 @@ const resOk=q=>{const L=(a,f)=>!a||Array.isArray(a)&&a.every(f),c=k=>!!(CR[k]||T
 // a save made whole: what it lacks is filled in, cards the game doesn't know are dropped
 function cleanMeta(m){const M=Object.assign(freshMeta(),m||{});if(m&&m.own&&m.news==null)M.news=0;for(const k of Object.keys(M.own))if(!CR[k]&&!TOOLS[k])delete M.own[k];M.kiln=M.kiln.filter(k=>k.m&&k.m.every(p=>CR[p]));if(M.fl){for(const id in M.fl)if(RIVALS[id]&&!M.dr[id])M.dr[id]=[0,1,3,7][Math.min(3,M.fl[id]|0)];delete M.fl}M.decks.forEach(d=>d.c=d.c.filter(k=>k[0]==='#'?M.kiln.some(q=>'#'+q.id===k):CR[k]||TOOLS[k]));M.decks.forEach(d=>{if(d.w&&!WONDERS[d.w])delete d.w});if(!M.way||typeof M.way!=='object')M.way={};for(const k of CA)if(M.own[k]>1)M.own[k]=1;if(!resOk(M.res))M.res=null;return M}
 function loadMeta(){let m=null;for(const k of['claymash','claymash-b']){try{const s=store.get(k);if(s){m=JSON.parse(s);if(m&&m.v&&m.own&&m.decks)break;m=null}}catch(e){m=null}}META=cleanMeta(m);
-  try{Object.assign(SET,JSON.parse(store.get('claymash-set')||'{}'))}catch(e){}takeSet(META)}
+  try{Object.assign(SET,JSON.parse(store.get('claymash-set')||'{}'))}catch(e){}
+  // what an older version found out about this phone's speed may no longer hold; what you chose yourself does
+  if(SET.lbn!==BUILD_NO){for(const k of['lb','ln','q'])delete SET[k];if(!SET.lqm)delete SET.lq;SET.lbn=BUILD_NO}takeSet(META)}
 let saveT=0,saveN=0;function save(now){if(!META||!DOM)return;const go=()=>{saveT=0;META.t=Date.now();META.res=RES&&(SCR==='result'||RES.pick3)?RES:null;const s=JSON.stringify(META);if(typeof CLOUD!=='undefined')CLOUD.dirty=1;store.set(saveN++%2?'claymash-b':'claymash',s);store.set('claymash',s);toVault(s,now)};if(now){clearTimeout(saveT);go()}else if(!saveT)saveT=setTimeout(go,300)}
 const saveSet=()=>{store.set('claymash-set',JSON.stringify(SET));if(META){META.set={};for(const k of['sfx','mus','hap','speed','calm','low','fps'])META.set[k]=SET[k];save()}};
 // the ones that came with a game count only where nothing has been set yet
