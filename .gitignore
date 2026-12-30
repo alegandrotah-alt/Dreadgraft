@@ -6,3 +6,4 @@ node_modules/
 www/index.html
 dist/
 check-output/
+__pycache__/
