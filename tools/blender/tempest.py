@@ -36,8 +36,18 @@ for q,sg in(('R',-1),('L',1)):
 C=collar(nb,.045,.150,(.074,.050),.86,lean=1.2,y=.004);put('collar',(C.reshape(-1,3),grid(70,14)),[Mst,Mli],sub=1,thick=.006,mo=1,off=1);put('collarrim',join([tube(C[:,-1],.0044,8),tube(C[0],.0036,8),tube(C[-1],.0036,8)]),Mg)
 # ---- the face, and what lightning left on it
 o=P.face(Mk);f=P.f0;ez=lambda x,z,a,b:np.exp(-(((np.abs(f[:,0])-x)/a)**2+((f[:,2]-z)/b)**2))*(f[:,1]<-.03);fatt(o,'soot',np.clip(1.5*ez(.031,.002,.024,.015),0,1)*.95);fatt(o,'lip',np.clip(1.5*np.exp(-((f[:,0]/.024)**2+((f[:,2]+.066)/.0085)**2)),0,1)*(f[:,1]<-.05)*.9);P.eyes(Meye,r=.0122)
-L=[]
-for k,Q in enumerate(([(.044,-.008),(.050,-.026),(.041,-.040),(.049,-.056),(.040,-.078)],[(.050,-.026),(.060,-.034),(.062,-.048)],[(.041,-.040),(.031,-.050),(.034,-.062)],[(.040,.014),(.047,.030),(.038,.044),(.045,.054)],[(.047,.030),(.057,.038)])):L.append(tube(P.trace(Q,26,.0006,.3)[0],A(np.linspace(.0024,.0010,26)),6))
+L=[];rg=np.random.default_rng(8)
+def vein(p,a,l,r,k=0): # fine lines that branch and branch again, the way lightning marks skin: thick ones with round ends looked drawn on
+    Q=[p];b=a;m=max(2,int(l/.0052))
+    for i in range(m):
+        b=a+(b-a)*.4+rg.uniform(-.72,.72);q=Q[-1]+A([cos(b),sin(b)])*rg.uniform(.0038,.0066)
+        if q[0]<.012 or q[0]>.068 or q[1]<-.074 or q[1]>.062:break
+        Q.append(q);f_=1-i/m
+        if k<3 and i<m-1 and rg.random()<.58:vein(q,b+rg.choice([-1,1])*rg.uniform(.45,.95),l*f_*rg.uniform(.35,.6),r*(.35+.65*f_)*.62,k+1)
+    if len(Q)>1:
+        T_=P.trace(A(Q),len(Q)*4,.0004,.35)[0]
+        if len(T_)>3:L.append(tube(T_,np.linspace(r,r*.16,len(T_)),5))
+vein(A([.045,-.006]),-1.42,.088,.00175);vein(A([.043,.013]),1.30,.056,.0015);vein(A([.054,.001]),-.30,.030,.0011)
 put('marks',join(L),Mlit,'head')
 # ---- hair that rises with the charge
 rt,nr=scalp(P,620,lambda q:(q[1]>.012 and q[2]>-.06));dr=nr*.55+A([.12,.75,.55]);lk=np.random.RandomState(4).randint(0,46,620);ctr=A([rt[lk==i].mean(0) if (lk==i).any() else rt[0] for i in range(46)]);dr=dr+(ctr[lk]-rt)*9;L=[strands(rt,dr,(.16,.36),.0018,14,5,curl=.10,grav=(.50,.20,.95),pull=1.)];put('hair',join(L),Mh,'head');hl=lambda y,z:z-(.067-1.35*np.clip(y+.004,0,1)) # the hairline: level under the crown, then down behind the ear
@@ -64,4 +74,4 @@ for q,sg in(('R',-1),('L',1)):
     else:put('coilarc'+q,join([bolt(T_+t*.02,b0+[.02,.02,-.05],.0022,.12,7,2,seed=14)]),Marc)
     lamp(T_+[0,-.07,.05],.8,(1,.8,.4))
 sR,eR,wR=P.arm('R');sL,eL,wL=P.arm('L')
-show(dict(neck=P.at('neck01'),hip=(-.12,.20),R=(sR,eR,wR,.5),L=(sL,eL,wL,.5)),at=(-.01,-.05,.565),half=.62,poses=dict(hit=dict(lift=-11,lean=9)))
+show(dict(neck=P.at('neck01'),hip=(-.12,.20),R=(sR,eR,wR,.5),L=(sL,eL,wL,.5)),at=(-.035,-.05,.572),half=.62,poses=dict(hit=dict(lift=-7,lean=9)))

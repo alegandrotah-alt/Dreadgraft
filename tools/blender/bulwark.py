@@ -55,11 +55,13 @@ for i in range(13):
     a=2*pi*i/13+.12;C_,S1=cos(a),sin(a);p=A([.129*np.sign(C_)*abs(C_)**(2/2.6),.131*np.sign(S1)*abs(S1)**(2/2.6),0]);tt.append(block(p*.945+A([0,0,.150+.021]),(.0080,.0215,.022),rot([0,0,1],math.degrees(math.atan2(S1/.131,C_/.129)))))
 put('keepteeth',(lambda vf:(vf[0]+hc,vf[1]))(join(tt)),Mi,'head',**BV);kt=tree_of('keep');put('roof',lathe([(.104,.125),(.074,.185),(.030,.262),(.006,.300),(0,.305)],8,hc),Mi2,'head',bevel=.003,smooth=False);put('roofg',join([ball(hc+[0,0,.312],.014,16,10),ring(hc+[0,0,.262],.031,.0045,(0,0,1),8,8)[0]]),Mg,'head')
 def onk(x,z,o):h,_=onto(kt,x,hc[2]+z,o);return h
-V=[];n_=26
-for z in(.004,.040):V+= [onk(x,z-.012*abs(x)/.09,.003) for x in np.linspace(-.088,.088,n_)]
-put('visor',(A(V),[(i,i+1,n_+i+1,n_+i) for i in range(n_-1)]),Mi2,'head',thick=.004);V=[]
-for z,s_ in((.013,1),(.031,-1)):V+=[onk(x,z-.012*abs(x)/.09,.0075) for x in np.linspace(-.080,.080,n_)]
-put('sight',(A(V),[(i,i+1,n_+i+1,n_+i) for i in range(n_-1)]),Mey,'head');L=[tube(g1(A([onk(x,z-.012*abs(x)/.09,.007) for x in np.linspace(-.092,.092,30)]),1.2,axis=0,mode='nearest'),.0056,8) for z in(-.002,.047)]+[tube(A([onk(x,z-.012*abs(x)/.09,.009) for z in np.linspace(-.004,.049,8)]),.0036,7) for x in(-.070,-.050,-.030,-.010,.010,.030,.050,.070)];put('visorg',join(L),Mg,'head');Lb=[]
+lo=lambda x:.017+.27*(x-.012);hi=lambda x:lo(x)+.0105+.085*(x-.012);L=[];D=[];G=[];ex=np.linspace(.012,.090,22)
+for sg in(1,-1): # two slits that run down to the middle under a heavy brow. one long slit with bars across it grinned
+    a=A([onk(sg*x,lo(x),.0035) for x in ex]);b=A([onk(sg*x,hi(x),.0035) for x in ex]);n_=len(ex);f=[(i,i+1,n_+i+1,n_+i) for i in range(n_-1)];L.append((np.concatenate([a,b]),f if sg>0 else [q[::-1] for q in f]))
+    a=A([onk(sg*x,lo(x)-.008,.0018) for x in np.linspace(.004,.097,22)]);b=A([onk(sg*x,hi(x)+.008,.0018) for x in np.linspace(.004,.097,22)]);D.append((np.concatenate([a,b]),f if sg>0 else [q[::-1] for q in f]))
+    E_=[(x,lo(x)-.0035) for x in ex]+[(.0935,(lo(.090)+hi(.090))/2)]+[(x,hi(x)+.0035) for x in ex[::-1]]+[(.0085,(lo(.012)+hi(.012))/2)];G.append(tube(A([onk(sg*x,z,.0050) for x,z in E_]),.0036,8,closed=True))
+put('sight',join(L),Mey,'head');put('visor',join(D),K.Mat('deep').end((.004,.004,.005),.9),'head');put('visorg',join(G),Mg,'head')
+bx=np.linspace(-.106,.106,41);put('brow',tube(g1(A([onk(x,hi(max(abs(x),.004))+.0165,.0085) for x in bx]),1.0,axis=0,mode='nearest'),.0125+.0045*np.cos(bx/.106*pi/2),4),Mi,'head',bevel=.0022,ang=.5);nz=np.linspace(.030,-.058,16);put('nasal',tube(A([onk(0,z,.0050) for z in nz]),np.linspace(.0092,.0050,16),10),Mi,'head');Lb=[]
 for sg in(1,-1):
     for k in range(4):
         for j in range(3-(k%2)):p=onk(sg*(.022+.020*j+.010*(k%2)),-.026-.012*k,.0025);Lb.append(ball(p,.0040,8,6,(1,.5,1)))

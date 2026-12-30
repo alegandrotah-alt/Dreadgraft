@@ -2,7 +2,7 @@
 import bpy,numpy as np,math,os,OpenEXR
 YAW,PITCH=20,7
 def fresh():
-    bpy.ops.wm.read_factory_settings(use_empty=True);s=bpy.context.scene;s.render.engine='CYCLES';c=s.cycles;c.device='CPU';c.use_adaptive_sampling=True;c.adaptive_threshold=.02;c.max_bounces=6;c.diffuse_bounces=3;c.glossy_bounces=3;c.transmission_bounces=4;c.caustics_reflective=c.caustics_refractive=False;c.use_denoising=True;s.render.film_transparent=True;s.view_settings.view_transform='Raw' if 'Raw' in [v.identifier for v in s.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Standard';return s
+    bpy.ops.wm.read_factory_settings(use_empty=True);s=bpy.context.scene;s.render.engine='CYCLES';c=s.cycles;c.device='CPU';c.use_adaptive_sampling=True;c.adaptive_threshold=.02;c.max_bounces=6;c.diffuse_bounces=3;c.glossy_bounces=3;c.transmission_bounces=4;c.transparent_max_bounces=40;c.caustics_reflective=c.caustics_refractive=False;c.use_denoising=True;s.render.film_transparent=True;s.view_settings.view_transform='Raw' if 'Raw' in [v.identifier for v in s.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Standard';return s
 def axes(yaw=YAW,pitch=PITCH):
     y,p=math.radians(yaw),math.radians(pitch);f=np.array([-math.sin(y)*math.cos(p),math.cos(y)*math.cos(p),-math.sin(p)]);r=np.array([math.cos(y),math.sin(y),0.]);u=np.cross(r,f);return r,u,f
 def matrix(r,u,b,p):

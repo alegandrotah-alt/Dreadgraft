@@ -8,7 +8,7 @@ def stand(b):
     b.reach('L',ORB+[.012,.105,-.050],[.85,.45,-.6],hand=([-.10,-.98,.02],[-.10,.05,1.]));b.curl('L',[[6,22,24],[8,24,26],[10,26,28],[14,30,30]],thumb=(-8,4,10),spread=12)
 P=Person(stand,sex='female',age=.95,muscle='min',weight='min',more=MORE);nb=P.nb;v=P.v
 VI=(.62,.26,1.);Mb=bone(c1=(.42,.37,.30),c2=(.13,.10,.085),coat=.15);Mk=skin(c1=(.135,.115,.115),c2=(.060,.046,.055),spot=(.030,.022,.032),sp=.7,deep=(.010,.007,.014),coat=.05,gloss=(.55,.8),sss=.15,bump=.0045,crack=26,thru=.12);Mm=porcelain('mask',(.50,.47,.45),line=(.012,.004,.022),crackle=26,ro=.30,dirt=(.055,.040,.055),grime=.9);Mg=gilt(c=(.46,.30,.13),amt=.62,ro=.36,pat=(.05,.045,.055));Mgo=fire('void',VI,7);Mey=fire('eye',(.72,.40,1.),11,eye=True);Mth=fire('crackle',VI,3.2)
-SH=(.075,.066,.078);Ms=cloth('shroud',(.030,.026,.034),(.110,.098,.105),ro=.9,sheen=.5,sheenc=(.7,.6,.9),dust=(.17,.15,.155),dz=(.45,.0),spots=(.16,.14,.14),thru=.12,fold=.006);Mv=K.Mat('veil');q=Mv.noise(14,6,.6);w=Mv.n('ShaderNodeTexWave',i_Scale=150,i_Distortion=1.2);Mv=Mv.end(Mv.mix(Mv.step(q,.35,.7),(.15,.12,.17),(.36,.32,.36)),.8,0,Mv.bump(Mv.math('ADD',q,Mv.math('MULTIPLY',w,.15)),.004),sheen=.9,sheenc=(.8,.7,1.),thru=.6,alpha=Mv.math('MAXIMUM',.0,Mv.math('SUBTRACT',.86,Mv.math('MULTIPLY',Mv.step(Mv.noise(11,7,.7),.50,.60),.86))))
+SH=(.075,.066,.078);Ms=cloth('shroud',(.030,.026,.034),(.110,.098,.105),ro=.9,sheen=.5,sheenc=(.7,.6,.9),dust=(.17,.15,.155),dz=(.45,.0),spots=(.16,.14,.14),thru=.12,fold=.006);Mv=K.Mat('veil');q=Mv.noise(14,6,.6);w=Mv.n('ShaderNodeTexWave',i_Scale=150,i_Distortion=1.2);Mv=Mv.end(Mv.mix(Mv.step(q,.35,.7),(.15,.12,.17),(.36,.32,.36)),.8,0,Mv.bump(Mv.math('ADD',q,Mv.math('MULTIPLY',w,.15)),.004),sheen=.9,sheenc=(.8,.7,1.),thru=.6,alpha=Mv.math('MAXIMUM',.0,Mv.math('SUBTRACT',Mv.math('SUBTRACT',.86,Mv.math('MULTIPLY',Mv.step(Mv.noise(11,7,.7),.50,.60),.86)),Mv.step(Mv.math('ADD',Mv.attr('eat'),Mv.math('MULTIPLY',Mv.math('SUBTRACT',Mv.noise(26,6,.7),.5),.9)),.32,.55))))
 def fall():
     F=Fall(P.p);robe(F,A([0,-.030,.118]),r0=(.112,.088),r1=(.175,.145),flare=(.10,.12),length=.50,top=0,y=.0,folds=.020);sleeve(F,P,'R',w0=.070,w1=.200,reach=.80,frm=.02,hang=1.);sleeve(F,P,'L',w0=.070,w1=.200,reach=.80,frm=.02,hang=1.);F.settle(46)
     mantle(F,nb,name='cope',open_=.95,length=.98,clasp=None,mass=.32,bend=1.2,wide=1.02,up=.050,r0=.086);F.settle(54)
@@ -29,7 +29,7 @@ for i,z in enumerate(np.linspace(.405,.165,9)): # ribs: open in front, each a li
         for q in a:d=A([sg*cos(q),sin(q),0]);k=(1-sin(q))/2;zz=z+.050*(1-k)-.055*k**1.5;h,_=tr.ray(A([c[0],c[1],zz])+d*.6,-d);P_.append(h+d*.004 if h is not None else (P_[-1] if P_ else A([c[0],c[1],zz])+d*.1))
         P_=g1(A(P_),2.5,axis=0,mode='nearest');P_[:,2]+=.004*sin(np.arange(34)*.7+i);L.append(tube(P_,np.linspace(.0085,.0052,34)*(1+.14*sin(np.arange(34)*1.3+i)),10,flat=1.5))
 c=cz(.28);L+=[ell_ for ell_ in []];zs=np.linspace(.47,.02,20);sp=[A([0,tr.ray([0,1.2,z],[0,-1,0])[0][1]-.028,z]) for z in zs];L+=[ball(p,.0165,14,9,(1.15,1.,.72)) for p in sp]+[cone(p+[0,.010,0],[0,1,-.35],.0075,.034,n=8) for p in sp];put('ribs',join(L),Mb,sub=1)
-st=A([tr.ray([0,-1.2,z],[0,1,0])[0]+[0,-.004,0] for z in np.linspace(.415,.300,14)]);st=g1(st,2,axis=0,mode='nearest');put('sternum',strap(st,.022,.010,False,up=(1,0,0)),Mb,bevel=.003,sub=1)
+st=A([tr.ray([0,-1.2,z],[0,1,0])[0]+[0,-.003,0] for z in np.linspace(.424,.262,34)]);st=g1(st,3,axis=0,mode='nearest');put('sternum',tube(st,np.interp(np.linspace(0,1,34),[0,.05,.16,.30,.40,.62,.80,.92,1],[.0040,.0074,.0092,.0070,.0050,.0066,.0062,.0034,.0008]),14,flat=1.85),Mb,sub=1) # a breastbone: broad above, a point below
 HC=A([0,c[1]-.004,.275]);put('heart',ball(HC,.036,30,18,(1,.9,1.15)),Mgo);lamp(HC,3.2,VI,r=.03);L=[];R_=np.random.RandomState(5)
 for i in range(16):d=unit(R_.normal(0,1,3)*[1,.8,1.1]);L.append(bolt(HC+d*.030,HC+d*R_.uniform(.075,.120),.0016,.20,6,1,seed=40+i))
 put('threads',join(L),Mth)
@@ -63,7 +63,7 @@ z=np.linspace(-.40,.760,60);put('shaft',tube(np.stack([ST[0]+.005*sin(z*8),ST[1]
 for i in range(5):q=.3+i*2*pi/5;d=A([cos(q),sin(q),0]);L.append(tube(spline([ST+[0,0,.750],ST+d*.045+[0,0,.785],ST+d*.056+[0,0,.850],ST+d*.026+[0,0,.925]],20),np.linspace(.0066,.0012,20),8))
 put('claws',join(L),Mg,'Rh');sh=lathe([(0,-.058),(.016,-.022),(.0215,.0),(.013,.034),(0,.070)],6,T_,rot([.3,1,0],9));put('splinter',sh,Mgo,'Rh',smooth=False);lamp(T_+[0,-.05,0],1.5,VI,'Rh')
 # ---- in her other hand: a small dark sun that swallows
-O=ORB+[-.012,-.030,.082];put('hole',ball(O,.040,36,22),K.Mat('blk').end((0,0,0),.08,0,coat=1.),'Lh');put('disc',(lambda vf:(vf[0],vf[1]))(ring(O,.070,.0065,(.35,-.42,.85),90,8,sx=1.)[0]),Mgo,'Lh');put('disc2',ring(O,.090,.0026,(.35,-.42,.85),90,8)[0],Mth,'Lh');put('disc3',ring(O,.0435,.0022,(.0,-1,.12),60,8)[0],Mgo,'Lh');lamp(O+[0,-.08,.06],1.6,VI,'Lh')
+O=ORB+[-.012,-.030,.082];vo=bpy.data.objects['veil'];fatt(vo,'eat',1-ss(.095,.185,np.linalg.norm(D['veil'].reshape(-1,3)-O,axis=1)));put('hole',ball(O,.040,36,22),K.Mat('blk').end((0,0,0),.08,0,coat=1.),'Lh');put('disc',(lambda vf:(vf[0],vf[1]))(ring(O,.070,.0065,(.35,-.42,.85),90,8,sx=1.)[0]),Mgo,'Lh');put('disc2',ring(O,.090,.0026,(.35,-.42,.85),90,8)[0],Mth,'Lh');put('disc3',ring(O,.0435,.0022,(.0,-1,.12),60,8)[0],Mgo,'Lh');lamp(O+[0,-.08,.06],1.6,VI,'Lh')
 # ---- dust that rises off her
 R_=np.random.RandomState(12);L=[]
 for i in range(420):

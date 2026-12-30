@@ -133,7 +133,8 @@ def stone(name='stone',c1=(.075,.075,.085),c2=(.022,.022,.028),ro=(.45,.85),bump
     if moss:col=M.mix(M.math('MULTIPLY',M.step(M.math('ADD',a,M.math('MULTIPLY',M.math('SUBTRACT',1.,cr),.2)),.55,.68),.8),col,moss)
     return M.end(M.mix(cr,tuple(A(c2)*.4),col),M.lerp(b,*ro),0,M.bump(M.math('SUBTRACT',M.math('ADD',M.math('MULTIPLY',a,1.4),M.math('MULTIPLY',b,.6)),M.math('MULTIPLY',z,.9)),bump,.9))
 def wood(name='wood',c1=(.030,.026,.028),c2=(.10,.085,.075),ax=(1,1,.12),scale=60,bump=.004,coat=.15,thru=0.):M=K.Mat(name);k=M.noise(scale,6,.6,vec=co(M,ax));cr=M.step(M.ao(.04),.25,.95);return M.end(M.mix(cr,tuple(A(c1)*.3),M.mix(M.step(k,.35,.7),c1,c2)),M.lerp(k,.42,.75),0,M.bump(k,bump,.95),coat=coat,thru=thru)
-def fire(name,c,e,eye=False):M=K.Mat(name);m=M.end((0,0,0),1.,0,emit=c,es=float(e));FIRE.append((m,float(e),eye));return m
+def fire(name,c,e,eye=False): # hottest in the middle, its own colour towards the edge: one brightness all over makes a paper disc
+    M=K.Mat(name);f=M.n('ShaderNodeLayerWeight',out='Facing',i_Blend=.5);v=M.n('ShaderNodeValue',out=None);v.name='heat';v.outputs[0].default_value=float(e);c=A(c,float);d=c/c.max();m=M.end((0,0,0),1.,0,emit=M.mix(M.step(f,.10,.80),tuple(d*.55+.45),tuple(d**1.5)),es=M.math('MULTIPLY',v.outputs[0],M.math('ADD',.14,M.math('MULTIPLY',.86,M.math('POWER',M.math('SUBTRACT',1.,f),2.)))));FIRE.append((m,float(e),eye));return m
 def glassy(name,c,e=5.,base=(.004,.008,.016),scale=16,eye=False):M=K.Mat(name);v=M.step(M.noise(scale,5,.6,dist=1.2),.545,.60);return M.end(base,.05,0,None,coat=1.,cr=.02,emit=c,es=M.math('MULTIPLY',v,e))
 def jelly(name,c,e,base=(.10,.30,.32)):M=K.Mat(name);f=M.n('ShaderNodeLayerWeight',out='Facing',i_Blend=.35);v=M.step(M.noise(26,4,.6,dist=.6),.50,.60);return M.end(base,.08,0,M.bump(M.noise(20,3),.004),sss=.6,sssr=(.4,.7,.7),scale=.03,coat=1.,emit=M.mix(v,c,tuple(A(c)*.15)),es=M.math('MULTIPLY',M.math('SUBTRACT',1.,M.math('MULTIPLY',f,.75)),e),thru=.9)
 def porcelain(name,c=(.60,.62,.66),line=None,ro=.16,dirt=(.10,.10,.12),crackle=0.,grime=.6,seam=None):
@@ -263,6 +264,7 @@ def show(J={},at=(0,-.05,.70),half=.62,k=1.,poses={},yaw=stage.YAW,pitch=stage.P
         if any(m and any(m==f[0] for f in FIRE) for m in o.data.materials):o.visible_shadow=False
     dim=[]
     for m in {m for o in O for m in o.data.materials if m}: # whatever glows by a pattern goes dark with him too
+        if any(m==f_[0] for f_ in FIRE):continue
         for n in list(m.node_tree.nodes):
             if n.type=='BSDF_PRINCIPLED' and n.inputs['Emission Strength'].is_linked:i=n.inputs['Emission Strength'];k_=m.node_tree.nodes.new('ShaderNodeMath');k_.operation='MULTIPLY';m.node_tree.links.new(i.links[0].from_socket,k_.inputs[0]);k_.inputs[1].default_value=1;m.node_tree.links.new(k_.outputs[0],i);dim.append(k_)
     base={}
@@ -280,7 +282,7 @@ def show(J={},at=(0,-.05,.70),half=.62,k=1.,poses={},yaw=stage.YAW,pitch=stage.P
         for o,c,e,g in LAMPS:o.location=bend(c[None],g,q,J)[0] if g!='still' else c;o.data.energy=e*q.get('glow',1)
         for m,e,eye in FIRE:
             for n in m.node_tree.nodes:
-                if n.type=='BSDF_PRINCIPLED':n.inputs['Emission Strength'].default_value=e*(q.get('eyes',q.get('glow',1)) if eye else q.get('glow',1)**(.7 if q.get('glow',1)>1 else 1.6))
+                if n.name=='heat':n.outputs[0].default_value=e*(q.get('eyes',q.get('glow',1)) if eye else q.get('glow',1)**(.7 if q.get('glow',1)>1 else 1.6))
         for n in dim:n.inputs[1].default_value=q.get('glow',1)**(.7 if q.get('glow',1)>1 else 2.)
         f=stage.shoot(S,f'{OUTD}/{out}_{w}',arg('res',576),arg('spp',12),passes=True);stage.look(f,f'{OUTD}/{out}_{w}.png');say('seen',w)
 # ---- more tailoring

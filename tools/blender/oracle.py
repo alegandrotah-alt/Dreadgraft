@@ -24,10 +24,19 @@ def mini(p):x=np.abs(p[...,0]);q=np.stack([x,p[...,1],p[...,2]],-1);d=ell(p,(0,.
 SKB=sculpt(mini,(-.55,-.62,-.65),(.55,.65,.66),.022);kS=.168;pS=A([0,P.hy-.062+.52*kS*.36,P.ey-.012-.004]);o=put('omen',(P.toH(SKB[0]*kS*[1,.92,1.05]+pS),SKB[1]),Mom,'head');uvs(o,np.full(len(SKB[0]),.02),np.full(len(SKB[0]),.02));Vs=SKB[0]
 put('omeneyes',P.toH(np.concatenate([ball(pS+A([sg*.185*kS,-.36*kS*.92,.015*kS*1.05]),.0062,14,9)[0] for sg in(1,-1)])) and None if False else (P.toH(join([ball(pS+A([sg*.185*kS,-.345*kS*.92,.012*kS*1.05]),.0070,14,9) for sg in(1,-1)])[0]),join([ball((0,0,0),1,14,9),ball((0,0,0),1,14,9)])[1]),Mgo,'head')
 u=np.linspace(0,2*pi,64,endpoint=False);rr=np.linspace(.001,1,16);U,R_=np.meshgrid(u,rr,indexing='ij');mx,mz,my=.076,.104,-.062;V=np.stack([mx*R_*cos(U),P.hy+my-.006*(1-R_**2),P.ey-.012+mz*R_*sin(U)],-1);o=put('mirror',(P.toH(V.reshape(-1,3)),grid(64,16,True)),Mm,'head');uvs(o,.5+.5*(R_*cos(U)).ravel(),.5+.5*(R_*sin(U)).ravel());fr=P.toH(np.stack([mx*1.03*cos(u),np.full(64,P.hy+my-.001),P.ey-.012+mz*1.03*sin(u)],-1));fd=unit(P.toH([0,-1,0])-P.toH([0,0,0]));put('frame',join([tube(fr,.0072,10,closed=True),tube(fr+fd*.004,.0028,6,closed=True)]+[cone(P.toH([mx*1.08*cos(a),P.hy+my+.0,P.ey-.012+mz*1.08*sin(a)]),P.toH([cos(a),-.25,sin(a)])-P.toH([0,0,0]),.0062,.020,n=8) for a in (pi/2-.35,pi/2,pi/2+.35,-pi/2-.3,-pi/2,-pi/2+.3)]),Mg,'head');lamp(P.toH([0,P.hy-.24,P.ey]),.32,VO,'head')
-# ---- smoke that climbs out of the hood
-tp=HV[HV.shape[0]//2,-1];up=unit(P.toH([0,0,1])-P.toH([0,0,0]));L=[]
-for i,(sg,l,dx,r0,sd) in enumerate(((-1,.30,.150,.030,4),(1,.34,.165,.033,9),(1,.20,.03,.026,13))):
-    b=P.toH([sg*.030*(i<2),P.hy+.02+.03*(i==2),P.ey+.165]);X=spline([b-up*.03,b+up*l*.32+[sg*dx*.55,.02,0],b+up*l*.66+[sg*dx*1.05,.03,0],b+up*l*.95+[sg*dx*.92,.02,0],b+up*l*1.12+[sg*dx*.52,.0,0]],26);t=np.linspace(0,1,26);vf=plume(X,r0*(1.10-.95*t**1.3)+.003,seed=sd,h=.0062,amp=.60,puffs=46,jit=.42,melt=.48,lump=1.25);o=put('smoke%d'%i,vf,Msm,'head');fatt(o,'heat',np.clip(1-np.linalg.norm(vf[0]-b,axis=1)/(l*.85),0,1)**1.1);faded(o,1.18,1.30)
+# ---- smoke that climbs out of the hood in threads, the way incense does: in lumps it looked like clay
+M=K.Mat('wisp');f=M.n('ShaderNodeLayerWeight',out='Facing',i_Blend=.42);ht=M.attr('heat');nw=M.noise(30,5,.6,dist=.8);Mws=M.end(M.mix(M.step(nw,.3,.7),(.075,.052,.085),(.21,.16,.23)),.9,0,sss=.2,sssr=(.4,.35,.35),scale=.02,thru=.8,emit=M.mix(ht,(.80,.16,.05),(1.,.60,.16)),es=M.math('MULTIPLY',M.math('POWER',ht,2.0),1.25),alpha=M.math('MULTIPLY',M.attr('fade'),M.math('MULTIPLY',M.math('SUBTRACT',1.,M.math('POWER',f,1.6)),M.math('ADD',.26,M.math('MULTIPLY',nw,.72)))))
+def threads(X,n,r0,R1,turns,seed):
+    q=np.random.RandomState(seed);X=spline(X,90);T=np.gradient(X,axis=0);T/=np.linalg.norm(T,axis=1)[:,None];e=unit(np.cross(T[0],[0,1.,0]));E1=[]
+    for t_ in T:e=unit(e-t_*(e@t_));E1.append(e)
+    E1=A(E1);E2=np.cross(T,E1);t=np.linspace(0,1,64);V=[];H=[]
+    for k in range(n):
+        ph=2*pi*k/n+q.uniform(-.5,.5);tw=turns*q.uniform(.6,1.35);en=q.uniform(.66,1.);g=lambda a:np.stack([np.interp(t*en,np.linspace(0,1,90),a[:,c]) for c in range(3)],-1);u=t*en;o_=q.uniform(.25,1.)*(r0*1.05*(1-u)*ss(0,.25,u)+R1*u**1.5);w=ph+tw*2*pi*u;C=g(X)+(g(E1)*cos(w)[:,None]+g(E2)*sin(w)[:,None])*o_[:,None]+q.normal(0,1,3)*(R1*.55*(u**2*sin(u*7+ph)))[:,None]
+        V.append(tube(C,(r0*.185*(1-u)**.6*(.55+.45*ss(0,.3,u))+.0030)*q.uniform(.6,1.15)*(1-.85*ss(.72,1.,t)),12,flat=q.uniform(.30,.6),up=q.normal(0,1,3)));H.append(np.repeat((1-ss(.55,1.,t))*ss(.0,.16,t),12))
+    return join(V),np.concatenate(H)
+up=unit(P.toH([0,0,1])-P.toH([0,0,0]))
+for i,(sg,l,dx,r0,sd,n_) in enumerate(((-1,.30,.150,.034,4,30),(1,.34,.165,.037,9,32),(1,.22,.03,.026,13,16))):
+    b=P.toH([sg*.010*(i<2),P.hy-.045,P.ey+.082]);X=[b,b+up*.045+[sg*.012,-.030,0],b+up*(.075+l*.30)+[sg*dx*.50,-.030,0],b+up*(.075+l*.64)+[sg*dx*1.02,-.005,0],b+up*(.075+l*.94)+[sg*dx*.94,.01,0],b+up*(.075+l*1.14)+[sg*dx*.46,.0,0]];vf,h_=threads(X,n_,r0,.030,1.1,sd);o=put('smoke%d'%i,vf,Mws,'head');fatt(o,'heat',np.clip(1-np.linalg.norm(vf[0]-b,axis=1)/(l*.95+.05),0,1)**1.1);z_=vf[0][:,2];fatt(o,'fade',h_*(1-ss(1.20,1.31,z_)))
 lamp(P.toH([0,P.hy-.05,P.ey+.23]),.9,VO,'head')
 # smoke round his hem and out of the sleeve
 wR=D['sleeveL'][:, -1].mean(0);X=spline([wR+[0,0,.02],wR+[.04,-.05,-.07],wR+[.0,-.08,-.17],wR+[-.09,-.08,-.24]],22);vf=plume(X,np.linspace(.040,.075,22),seed=21,h=.0085,amp=.5,puffs=24);o=put('smokeL',vf,Msm,'Lh');fatt(o,'heat',np.clip(1-np.linalg.norm(vf[0]-(CD+[0,0,-.05]),axis=1)/.18,0,1)*.7);fatt(o,'fade',np.full(len(vf[0]),.85))

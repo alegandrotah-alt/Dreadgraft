@@ -3,7 +3,13 @@ from kit import *
 VI=(.60,.24,1.)
 MORE={'hands/|hand-fingers-length-incr':1.5,'hands/|hand-fingers-diameter-decr':.15}
 v=mh.human(age=.75,muscle='max',weight='min',more=MORE);SC=3.70
-Msk=skin('obsidian',c1=(.052,.040,.066),c2=(.016,.012,.024),deep=(.003,.002,.006),spot=(.10,.075,.125),sp=.35,gloss=(.20,.42),coat=.55,sss=.10,bump=.012,crack=5.5,glow=(VI,7.,4.6),thru=.10);Mg=gilt(amt=.40,ro=.24,scale=.7);Mir=metal('iron',(.045,.045,.055),amt=.35,ro=(.32,.75),wear=.7,scale=.7);Mst=stone('throne',(.030,.027,.040),(.010,.009,.015),ro=(.28,.6),wear=.5,hi=(.17,.15,.22),scale=.8);Mcl=porcelain('claw',(.014,.010,.022),ro=.10,grime=.3);Mey=fire('iris',(.50,.12,1.),1.9,eye=True);Mwh=fire('white',(.86,.70,1.),.60,eye=True);Mbl=K.Mat('slit').end((0,0,0),.04,0,coat=1.);Mco=glassy('core',VI,5.,base=(.006,.003,.014),scale=9);Mli=skin('lid',c1=(.060,.035,.070),c2=(.022,.012,.030),deep=(.004,.002,.008),gloss=(.15,.3),coat=.8,bump=.004)
+EY=ball((0,0,0),1.,150,90)
+def eye_(): # one ball with everything painted on it: fibres, a dark rim, a slit, and a wet coat over it all
+    M=K.Mat('eye');x,y,z=M.attr('ex'),M.attr('ey'),M.attr('ez');m=M.math;r=m('SQRT',m('ADD',m('MULTIPLY',x,x),m('MULTIPLY',y,y)));ri=m('DIVIDE',1.,m('MAXIMUM',r,.02));fb=M.noise(7.,4,.6,vec=M.n('ShaderNodeCombineXYZ',i_0=m('MULTIPLY',x,ri),i_1=m('MULTIPLY',y,ri),i_2=m('MULTIPLY',r,.10)),dist=.35);front=M.step(z,.2,.4)
+    sl=m('MULTIPLY',.21,m('SQRT',m('MAXIMUM',0.,m('SUBTRACT',1.,m('POWER',m('MULTIPLY',m('ABSOLUTE',y),1.10),2.)))));pu=m('MULTIPLY',m('SUBTRACT',1.,M.step(m('SUBTRACT',m('ABSOLUTE',x),sl),-.018,.012)),front);ins=m('MULTIPLY',m('SUBTRACT',1.,M.step(r,.94,1.02)),front)
+    ir=M.mix(M.step(r,.20,.92),(.78,.36,1.),(.17,.030,.42));ir=M.mix(m('MULTIPLY',M.step(fb,.52,.36),.80),ir,(.050,.008,.13));ir=M.mix(M.step(r,.78,.98),ir,(.006,.001,.014));vn=M.step(m('ABSOLUTE',m('SUBTRACT',M.noise(4.,5,.6,vec=M.n('ShaderNodeCombineXYZ',i_0=x,i_1=y,i_2=z),dist=1.4),.5)),.022,.0);wh=M.mix(m('MULTIPLY',vn,.75),(.42,.33,.43),(.26,.030,.13));wh=M.mix(M.step(r,1.0,1.7),wh,(.12,.050,.13))
+    col=M.mix(ins,wh,ir);col=M.mix(pu,col,(.001,.001,.002));es=m('MULTIPLY',m('MULTIPLY',ins,m('SUBTRACT',1.,pu)),m('MULTIPLY',M.step(r,1.0,.15),2.6));return M.end(col,.16,0,None,sss=.0,coat=1.,cr=.03,emit=ir,es=es)
+Msk=skin('obsidian',c1=(.052,.040,.066),c2=(.016,.012,.024),deep=(.003,.002,.006),spot=(.10,.075,.125),sp=.35,gloss=(.20,.42),coat=.55,sss=.10,bump=.012,crack=5.5,glow=(VI,7.,4.6),thru=.10);Mg=gilt(amt=.40,ro=.24,scale=.7);Mir=metal('iron',(.045,.045,.055),amt=.35,ro=(.32,.75),wear=.7,scale=.7);Mst=stone('throne',(.030,.027,.040),(.010,.009,.015),ro=(.28,.6),wear=.5,hi=(.17,.15,.22),scale=.8);Mcl=porcelain('claw',(.014,.010,.022),ro=.10,grime=.3);Mey=eye_();Mco=glassy('core',VI,5.,base=(.006,.003,.014),scale=9);Mli=skin('lid',c1=(.060,.035,.070),c2=(.022,.012,.030),deep=(.004,.002,.008),gloss=(.15,.3),coat=.8,bump=.004)
 # how far each finger closes: index, middle, ring, little; thumb
 CURL=dict(i0=([[10,34,26],[4,30,24],[8,36,28],[16,44,32]],(2,12,18),7),i1=([[12,37,28],[7,33,26],[11,39,30],[19,47,34]],(4,14,20),6),hit=([[36,56,42],[32,54,42],[36,58,44],[42,62,46]],(24,28,30),2),ow=([[-14,4,4],[-18,0,2],[-8,14,10],[14,40,30]],(-10,-2,4),4))
 TILT=dict(i0=(6,8,0),i1=(7,9,0),hit=(14,15,0),ow=(-4,-6,0)) # leaning to the middle, forward
@@ -21,7 +27,7 @@ def hand(sg,w):
         a=bone(i,2);Kn.append(cone(a-unit(n1)*.024*Z,-n1+f1*.4,.013*Z,.040*Z,bend=f1*.2,n=8))
     o['claws']=join(L);o['bands']=join(G);o['spikes']=join(Kn)
     # the eye in the palm
-    m_=(T(b.at('finger3-1.'+q))+T(b.at('wrist.'+q)))/2+f1*.022;tr=Tree(T(P),F);h,_=tr.ray(m_+n1*.5,-n1);E=(h if h is not None else m_+n1*.04)-n1*.022;X=unit(np.cross(n1,f1));o['white']=ball(E,.056,34,22);lk=unit(n1+A([-sg*.22,-.10,.05]));iris=lathe([(0,.0590),(.012,.0582),(.022,.0552),(.0285,.0510)][::-1],30,E,frame(lk));o['iris']=iris;y_=unit(f1-lk*(f1@lk));x_=np.cross(lk,y_);t_=np.linspace(0,2*pi,28,endpoint=False);V=A([E+lk*.0572+x_*.0058*cos(a)+y_*.0245*sin(a)-lk*.0060*abs(sin(a))**2 for a in t_]);V=np.concatenate([V,V+lk*.0035]);o['slit']=(V,[(i,(i+1)%28,28+(i+1)%28,28+i) for i in range(28)]+[tuple(range(28,56))])
+    m_=(T(b.at('finger3-1.'+q))+T(b.at('wrist.'+q)))/2+f1*.022;tr=Tree(T(P),F);h,_=tr.ray(m_+n1*.5,-n1);E=(h if h is not None else m_+n1*.04)-n1*.022;X=unit(np.cross(n1,f1));lk=unit(n1+A([-sg*.22,-.10,.05]));y_=unit(f1-lk*(f1@lk));x_=np.cross(y_,lk);th=np.arccos(np.clip(EY[0][:,2],-1,1));o['eye']=(E+(EY[0]*(.0560+.0040*np.exp(-(th/.36)**2))[:,None])@A([x_,y_,lk]),EY[1])
     N1=60;a=np.linspace(0,2*pi,N1,endpoint=False);rr=np.linspace(0,1,8);V=[]
     for q_ in a:
         for u in rr:ex=(1+u*.75);op=.052*abs(cos(q_))**1.0*1.0;V.append(E+n1*(.0605*np.sqrt(max(0,1-min(.98,((.046*cos(q_)*.98)**2+(.028*sin(q_))**2)/.0605**2)))*(1-u)**.8+.012*sin(pi*u)+.010*(1-u)-.012*u)+X*cos(q_)*(.047+.036*u)+f1*sin(q_)*(.0265*(1-.25*cos(q_)**2)+.036*u))
@@ -30,12 +36,14 @@ def hand(sg,w):
     d=f1;c0=at-d*.075;o['cuff']=lathe([(.128,-.060),(.140,-.052),(.140,.040),(.126,.050),(.112,.044),(.112,-.055)],56,c0,frame(d));o['cuffgold']=join([ring(c0+d*z,.141,.0085,d,64,10)[0] for z in(-.050,.040)]+[rivets([(c0+frame(d)@A([cos(a_)*.140,sin(a_)*.140,-.006]),frame(d)@A([cos(a_),sin(a_),0])) for a_ in np.arange(14)*2*pi/14],.0125,12,4)]);sd=unit(n1*.8-X*sg*0);o['eyelet']=ring(c0+n1*.158,.030,.0095,X,30,10)[0]
     return o,(c0+n1*.180,E,n1)
 ANC={}
-MATS=dict(hand=(Msk,2),claws=(Mcl,1),bands=(Mg,0),spikes=(Mcl,0),white=(Mwh,0),iris=(Mey,0),slit=(Mbl,0),lid=(Mli,1),cuff=(Mir,0),cuffgold=(Mg,0),eyelet=(Mir,0))
+MATS=dict(hand=(Msk,2),claws=(Mcl,1),bands=(Mg,0),spikes=(Mcl,0),eye=(Mey,0),lid=(Mli,1),cuff=(Mir,0),cuffgold=(Mg,0),eyelet=(Mir,0))
 for w in POSES:
     for sg,q in((-1,'R'),(1,'L')):
         o,an=hand(sg,w);ANC[w,q]=an
         for k,vf in o.items():
-            if w=='i0':put(k+q,vf,MATS[k][0],'still',sub=MATS[k][1])
+            if w=='i0':
+                ob=put(k+q,vf,MATS[k][0],'still',sub=MATS[k][1])
+                if k=='eye':fatt(ob,'ex',EY[0][:,0]/.50);fatt(ob,'ey',EY[0][:,1]/.50);fatt(ob,'ez',EY[0][:,2])
             else:ALT[k+q,w]=np.asarray(vf[0],float)
 for q in 'RL':lamp(ANC['i0',q][1]+ANC['i0',q][2]*.16,1.6,VI,'still')
 # ---- the core they hold, and the chains
