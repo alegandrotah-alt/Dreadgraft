@@ -60,6 +60,8 @@ void main(){vec2 p=gl_FragCoord.xy*px,uv=p/S;vec4 g1=texture(tG1,uv),g0=texture(
   if(i<nS)for(int k=0;k<nO;k++){vec4 c=oc[k];vec2 A=P.xz,B=lp[i].xz-A,Q=c.xy-A;if(fig&&dot(Q,Q)<c.z*c.z*3.2)continue;float t=clamp(dot(Q,B)/(dot(B,B)+.01),0.,1.);float e=length(Q-B*t);float y=mix(P.y,lp[i].y,t),z=smoothstep(c.z*(.95+.8*t),c.z*(.62-.45*t),e)*smoothstep(c.w*1.05,c.w*.72,y)*smoothstep(.0,.08,t)*smoothstep(1.,.90,t);sh*=1.-.88*z;}
   float df=fig?max((nl+.22)/1.22,0.)+max(-nl,0.)*thr*1.5:max(nl,0.);vec3 h=normalize(l+V);float nh=max(dot(N,h),0.),dn=nh*nh*(a2-1.)+1.,vh=max(dot(V,h),0.);float sp=min(a2/(3.14159*dn*dn),24.)*max(nl,0.)*(.05+.50*pow(1.-vh,5.)+.16*gl*gl)*.55;
   L0+=lc[i]*a*df*sh;L1+=lc[i]*a*sp*sh;}
+ // haze lies over the far edge of the floor: light on it fades in there instead of beginning at a line
+ if(!fig&&!flat_){float z=smoothstep(-2.,U*.26,p.y-E);L0*=z;L1*=z;}
  if(fig){ // the sun stands behind them: it burns along every edge that turns away from you and towards it, and shines through whatever is thin
   vec2 sd=vec2(sun.x-p.x,p.y-sun.y);sd/=length(sd)+1.;float e=1.-N.z,q=max(dot(N.xy,sd)*.75+.38,0.);float far=clamp((g1.b*S.y-E)/(S.y*.45),0.,1.);L1+=sunC*(pow(e,3.2)*q*1.25+pow(e,1.5)*q*q*.16)*sun.w*(1.-.35*far);L0+=sunC*thr*(.20+.55*max(sd.y,0.))*sun.w;L0+=amb;
   // the arena itself in whatever is polished: upwards the sky, sideways its walls, never what is behind your own back
