@@ -80,7 +80,7 @@ What went beyond the list, and could go further:
 - **A living sky** (`sky()` in the picture's program): clouds drift, windows go out and on, the ring of the black sun burns, far lightning in two arenas. It reads `s_<arena>_<kind>.webp` (`skyMap()` in `arenas.py`): red how near, green what burns, blue where clouds are.
 - **Heat**: air shimmers over whatever burns; marks on the floor glow, cool down and stay (`drawScar()`).
 - **Music**: `hear()` listens to it, and fires, beams and the sun go with the beat.
-- **A stage** (`lensStage()`, `sink()`): for a boss, an engine, an apex and its chains the table leaves the sheet, and whoever steps out gets four lights of their own. Words of such a moment go to `h`.
+- **A stage** (`lensStage()`, `sink()`): for a boss, an engine, an apex and its chains the table leaves the sheet, and whoever steps out gets four lights of their own. Words of such a moment go to `h`. A glow behind them has to stay thin there (below half): whatever is denser counts as somebody's body, and a boss once stood in a halo made of blocks.
 - **Cards** (`12e-cards.js`): the big card on a card's page is a small window with a program of its own. `cardArt(..., 'back' | 'top')` gives the layers.
 - **Buildings**: `tools/horizon.js` forges the towers, furnaces, trees and ruins of the skylines (`src/forge/06b-horizon.js`, never on the phone) into `/tmp/horizon`, and `arenas.py` sets them into the haze, with creatures turned to stone (`T(layer,'=golem',...)`). Order: creatures, then `node tools/horizon.js 1100`, then `python3 tools/arenas.py` (about 25 minutes).
 
