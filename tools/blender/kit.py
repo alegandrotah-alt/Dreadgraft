@@ -216,6 +216,8 @@ class Fall:
         return D
 def fallen(fn,key=None): # does fn(Fall) once and keeps the result
     f=f'{OUTD}/{key or NAME}.npz'
+    g_=os.path.join(os.path.dirname(os.path.abspath(__file__)),'cloth',(key or NAME.removeprefix('F_'))+'.npz') # cloth that was looked at and found good. final renders (F_*) use exactly that: it falls differently every time a number changes
+    if os.path.exists(g_) and (NAME.startswith('F_') or 'dress' not in sys.argv and not os.path.exists(f)):return {k:v.astype(float) for k,v in np.load(g_).items()}
     if os.path.exists(f) and 'dress' not in sys.argv:return dict(np.load(f))
     D=fn();np.savez(f,**D);return D
 def robe(F,nb,name='robe',n=110,m=54,r0=(.10,.088),r1=(.215,.150),flare=(.05,.07),length=.95,folds=.012,mass=.35,bend=1.4,top=.02,y=-.02):
@@ -284,7 +286,7 @@ def show(J={},at=(0,-.05,.70),half=.62,k=1.,poses={},yaw=stage.YAW,pitch=stage.P
             for n in m.node_tree.nodes:
                 if n.name=='heat':n.outputs[0].default_value=e*(q.get('eyes',q.get('glow',1)) if eye else q.get('glow',1)**(.7 if q.get('glow',1)>1 else 1.6))
         for n in dim:n.inputs[1].default_value=q.get('glow',1)**(.7 if q.get('glow',1)>1 else 2.)
-        f=stage.shoot(S,f'{OUTD}/{out}_{w}',arg('res',576),arg('spp',12),passes=True);stage.look(f,f'{OUTD}/{out}_{w}.png');say('seen',w)
+        f=stage.shoot(S,f'{OUTD}/{out}_{w}',arg('res',576),min(arg('spp',12),32 if arg('res',576)>=1152 else 64),passes=True);stage.look(f,f'{OUTD}/{out}_{w}.png');say('seen',w)
 # ---- more tailoring
 def lay(tree,X,Z,n,m,o=.006,y=-1.2,back=0,sm=2): # cloth laid on what is there, from the front (back=1: from behind). X, Z: functions of u, v in 0..1
     TT=tree if isinstance(tree,(list,tuple)) else [tree];U,W=np.meshgrid(np.linspace(0,1,n),np.linspace(0,1,m),indexing='ij');x,z=X(U,W),Z(U,W);Y=np.zeros((n,m));sg=-1 if back else 1;last=None
