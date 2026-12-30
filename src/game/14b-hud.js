@@ -22,8 +22,10 @@ const chainBox=(k,q,th)=>{const B=BIND[k],W_=t=>esc(th?cap(forThem(t)):t),on=q&&
 // s: whose card it is, during a duel
 const chainLines=(parts,s)=>s!=null&&!(V.ap&&V.ap[s])?'':parts.filter((p,i,a)=>BIND[p]&&a.indexOf(p)===i).map(p=>chainLine(p,s==null?null:apOf(s,p),s===1)).join('');
 // bare: without its chains, where they stand in a box of their own
+// a long name breaks between its two halves (Sinew-crawler), never before its last letter
+const HALF=new RegExp('^(.{3,}?)('+[...new Set(CK.map(k=>CR[k].b.toLowerCase()))].sort((a,b)=>b.length-a.length).join('|')+')$','i'),nameHTML=n=>esc(n).split(' ').map(w=>w.length>8?w.replace(HALF,'$1&shy;$2'):w).join(' ');
 function cardText(c,s,plain){if(isTool(c)){const T=TOOLS[c.c];return`<div class="hd"><b>${esc(T.n)}</b>${kindTags(c)}</div><div class="tr">${esc(T.d)}</div>`}
-  const p=c.m||[c.c],tr=trNow(tricksOf(c),c.u);return`<div class="hd"><b>${c.m?esc(cardName(c)):CR[c.c].a+'&shy;'+CR[c.c].b}</b>${pw((c.m?c.p:CR[c.c].p)+(c.u?c.u.length*FREEP:0),famsOf(p))}${kindTags(c)}</div>${trickLines(tr)}${plain?'':chainLines(p,s)}`}
+  const p=c.m||[c.c],tr=trNow(tricksOf(c),c.u);return`<div class="hd"><b>${nameHTML(cardName(c))}</b>${pw((c.m?c.p:CR[c.c].p)+(c.u?c.u.length*FREEP:0),famsOf(p))}${kindTags(c)}</div>${trickLines(tr)}${plain?'':chainLines(p,s)}`}
 let stripT=null;const stripCovers=true;const stripOn=()=>!!stripT;
 function strip(c,pv){const e=$('strip');if(!e)return;V.stripK=null;if(!c){stripT=null;e.hidden=true;myB();return}let h;
   if(pv&&pv.mix){const n=pv.cr,M=MIXES[pv.mix],known=META.mixes[pv.mix]||V.demo;h=`<div class="hd"><b>${esc(mashName(n.parts))}</b>${pw(n.pow,famsOf(n.parts))}</div>${known?`<div class="mx"><em style="font-style:normal;font-weight:700">${esc(M.n)}:</em> ${esc(M.d)}</div>`:`<div class="mx">A reaction you haven’t seen: ${badge(pv.mix.split(' ')[0])} ${badge(pv.mix.split(' ')[1])}</div>`}<div class="tr"><em>${esc(trickShort(n.tr).join(' · '))||'No skill'}</em></div>`}
