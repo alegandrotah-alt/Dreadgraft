@@ -2,7 +2,7 @@
 import sys,os,json;HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE);import cell
 REPO=os.environ.get('REPO',os.path.join(HERE,'../..'));O=os.environ.get('OUT','/tmp/blender')
 # rival: figure, half the picture's height in metres, where its middle is (share of the width), and how large it stands
-WHO=dict(bramble=('bramble',.64,.469,.449),gulp=('bishop',.62,.470,.463),batter=('suture',.62,.47,.463),stoker=('stoker',.645,.47,.445),lady=('tempest',.62,.489,.463,dict(soft=.36)),key=('bulwark',.635,.494,.452),dust=('dust',.62,.46,.463,dict(soft=.32)),wright=('wheelwright',.64,.500,.462),hands=('hands',.62,.50,.463),cock=('watchspire',.725,.462,.418,dict(hot=.34)),line9=('juggernaut',.655,.432,.438),fumo=('oracle',.635,.45,.452),mould=('template',.635,.483,.452,dict(soft=.32)))
+WHO=dict(bramble=('bramble',.64,.469,.449),gulp=('bishop',.62,.470,.463),batter=('suture',.62,.47,.463),stoker=('stoker',.645,.47,.445),lady=('tempest',.62,.489,.463,dict(soft=.36)),key=('bulwark',.635,.494,.452),dust=('dust',.62,.46,.463,dict(soft=.32)),wright=('wheelwright',.64,.500,.462),hands=('hands',.62,.50,.463),cock=('watchspire',.725,.462,.418,dict(hot=.34)),line9=('juggernaut',.655,.432,.438),fumo=('oracle',.635,.428,.452,dict(soft=.42)),mould=('template',.635,.483,.452,dict(soft=.32)))
 def do(r):
     f,h,gx,u,*m=WHO[r];m=m[0] if m else {}
     if not all(os.path.exists(f'{O}/F_{f}_{w}.exr') for w in('i0','i1','hit','ow')):print(r,'not rendered yet');return
