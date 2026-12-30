@@ -81,4 +81,4 @@ put('chains',join(L),Mst);L=[]
 for i in range(70):p=A([Q.normal(0,.30),Q.normal(-.12,.12),Q.uniform(.15,1.20)]);d=unit(Q.normal(0,.6,3)+[.5,0,.6]);L.append(tube(A([p,p+d*Q.uniform(.004,.015)]),Q.uniform(.0008,.0019),5))
 put('sparks',join(L),Msp)
 s=lambda q,sg:(A([sg*.105,.055,.500]),A([sg*.330,.080,.660]),A([sg*.545,.0,.560]),0.)
-show(dict(neck=nk+[0,0,.04],hip=(-.30,.25),R=s('R',-1),L=s('L',1)),at=(.0,-.05,.585),half=.685,poses=dict(i1=dict(lift=2.5,liftL=2.5),hit=dict(lean=5,twist=-3,nod=9,lift=17,liftL=17),ow=dict(lean=-5,twist=4,nod=-9,roll=9,lift=-13,liftL=-15,glow=.25)))
+show(dict(neck=nk+[0,0,.04],hip=(-.30,.25),R=s('R',-1),L=s('L',1)),at=(.040,-.05,.600),half=.725,poses=dict(i1=dict(lift=2.5,liftL=2.5),hit=dict(lean=5,twist=-3,nod=9,lift=14,liftL=14),ow=dict(lean=-5,twist=4,nod=-9,roll=9,lift=-13,liftL=-15,glow=.25)))

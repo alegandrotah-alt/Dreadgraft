@@ -140,4 +140,4 @@ put('weed',K.join(L),Mw)
 for c,e,cc,g_ in((LB,2.2,(.45,1,.95),'head'),(C,2.6,(.4,.9,1),'Rh'),(O,1.1,(.35,.85,1),'Lh')):lamp(c,e,cc,g_)
 for k in('lure','orb'):bpy.data.objects[k].visible_shadow=False
 sR,eR,wR=PS.arm('R');sL,eL,wL=PS.arm('L')
-show(dict(neck=PS.at('neck01'),R=(sR,eR,wR,.55),L=(sL,eL,wL,.5)),at=(-.03,-.05,.70),half=.62)
+show(dict(neck=PS.at('neck01'),R=(sR,eR,wR,.55),L=(sL,eL,wL,.5)),at=(-.080,-.05,.70),half=.62)

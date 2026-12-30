@@ -1,4 +1,5 @@
-// Who the rivals are. Rooms one to eight, then the last city. Colours of clothes: m main, d dark, t trim.
+// Who the rivals are. Rooms one to eight, then the last city. The twelve bosses in here are the older ones and aren't baked any more:
+// their pictures come out of Blender (tools/blender/, `bl:1` in art/frames/rivals.json). Colours of clothes: m main, d dark, t trim.
 // ---- the graveyard road (Blight)
 RV('pip',{fam:'moss',cl:{m:CL('#3a3428',.7),d:CL('#1c1a18',.6),t:MT('#8a7a5a')},k:.98,legs:'boots',torso:'coat',head:['hood',{face:'skull'}],arm:CL('#2e2a22',.7),glove:LE('#4a3626'),nail:1,R:['shovel',{r:[-4,0,8]}],L:'lantern',pL:'out',back:['cape'],x:(S,o,M,c,L)=>{S.sweep([[-.24,1.54,.12+L],[0,1.44,.22+L],[.24,1.54,.12+L]],[.055,.055],c.m,{k:.04})}});
 RV('mossbeard',{fam:'moss',cl:{m:['#2f3a1c',{r:.9,bump:[1,1.6,3],dirt:.6}],d:CL('#1a1812',.6),t:['#6a5a34',{r:.8,bump:[7,1.2,4],dirt:.6}]},k:1.06,legs:'robe',torso:'robe',head:['antler',{}],arm:['#4a3a22',{r:.8,bump:[7,1.4,3],dirt:.6}],nail:1,R:['staff',{t:'root'}],back:['roots'],x:(S,o,M,c,L)=>{for(let i=-3;i<=3;i++)S.sweep([[i*.035,1.58,.16+L],[i*.055,1.36,.25+L],[i*.05+o.sw*.02,1.06+.05*Math.abs(i),.24+L*.6]],[.045,.008],c.m,{k:.03})}});

@@ -58,4 +58,4 @@ sR,sL=P.at('upperarm01.R'),P.at('upperarm01.L');put('fungi',join(shelves(sR+[-.0
 [put(nm,strands(rt2,np.tile(A([0,0,-1.]),(len(rt2),1)),(.03,.13),.0011,9,4,curl=.12,seed=8),Mm,g_) for nm,g_,rt2 in(('hang1','head',pp[k_.choice(len(pp),60)]),('hang2','body',scatter('roots',110,lambda c:c[:,2]>.55,8)[0]))]
 lamp(P.toH([0,P.hy-.20,P.ey-.02]),.35,GR,'head')
 sR,eR,wR=P.arm('R');sL,eL,wL=P.arm('L')
-show(dict(neck=P.at('neck01'),hip=(-.12,.20),R=(sR,eR,wR,.5),L=(sL,eL,wL,.5)),at=(-.015,-.05,.565),half=.62)
+show(dict(neck=P.at('neck01'),hip=(-.12,.20),R=(sR,eR,wR,.5),L=(sL,eL,wL,.5)),at=(-.025,-.05,.580),half=.64,poses=dict(hit=dict(lift=27)))

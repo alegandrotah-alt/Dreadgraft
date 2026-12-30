@@ -243,12 +243,12 @@ def hems(o,n,m,length,closed=False,r0=.088,open_=.20,all_=True): # how far every
 def lamp(c,e,col,g='body',r=.05):l=bpy.data.lights.new('l','POINT');l.energy=e;l.color=col;l.shadow_soft_size=r;o=bpy.data.objects.new('l',l);o.location=c;S.collection.objects.link(o);LAMPS.append((o,A(c,float),float(e),g))
 POSES={'i0':{},'i1':dict(up=.008,puff=.014,nod=1.2,lift=1.5,liftL=1.5),'hit':dict(lean=8,twist=-5,nod=7,lift=38,liftL=5,glow=1.3),'ow':dict(lean=-9,twist=6,nod=-11,roll=8,lift=-6,liftL=-9,glow=.35,eyes=.03)}
 def seg(P,a,b):h=np.clip(((P-a)@(b-a))/((b-a)@(b-a)),0,1);return np.linalg.norm(P-a-h[:,None]*(b-a),axis=1),h
-def bend(P,g,q,J): # J: hip height z0..z1, neck, R/L: shoulder, elbow, wrist, and how much the hand turns back
+def bend(P,g,q,J,limb=0): # limb: a hand with some of its forearm, which stays in the sleeve. J: hip height z0..z1, neck, R/L: shoulder, elbow, wrist, and how much the hand turns back
     P=P.copy()
     for s,k in(('R',q.get('lift',0)),('L',q.get('liftL',0))):
         if s not in J or not k or not(g[0]==s or g=='body'):continue
         a,e,w=J[s][:3];back=J[s][3] if len(J[s])>3 else .6;d=unit(w-a);ax=unit(np.cross(d,[0,0,1.]));l=np.linalg.norm(e-a)
-        if g==s+'h':R=rot(ax,k);W=a+R@(w-a);P=(P-a)@R.T+a;R2=rot(ax,-k*back);P=(P-W)@R2.T+W;continue
+        if g==s+'h':R=rot(ax,k);W=a+R@(w-a);P=(P-a)@R.T+a;wt=ss(-.065,.010,(P-W)@unit(R@(w-e))) if limb else np.ones(len(P));c,n_=np.cos(np.radians(-k*back)*wt)[:,None],np.sin(np.radians(-k*back)*wt)[:,None];v=P-W;P=W+v*c+np.cross(ax,v)*n_+ax*(v@ax)[:,None]*(1-c);continue
         d1,h1=seg(P,a,e);d2,h2=seg(P,e,w);al=np.where(d1<d2,h1*l,l+h2*np.linalg.norm(w-e));wt=ss(.0,.13,al)*(1. if g==s else ss(.17,.05,np.minimum(d1,d2)))
         c,n_=np.cos(np.radians(k)*wt)[:,None],np.sin(np.radians(k)*wt)[:,None];v=P-a;P=a+v*c+np.cross(ax,v)*n_+ax*(v@ax)[:,None]*(1-c)
     if g=='head' and 'neck' in J:
@@ -274,7 +274,7 @@ def show(J={},at=(0,-.05,.70),half=.62,k=1.,poses={},yaw=stage.YAW,pitch=stage.P
             g=GRP.get(o.name,'body');B_=ALT.get((o.name,w),base[o.name]) # ALT: a shape of its own for this pose
             if g=='still' and (o.name,w) not in ALT and w==want[0]:continue
             if g[0]=='>':a,b=g[1:].split('>');w_=GW[o.name][:,None];Z=bend(B_,a,q,J)*(1-w_)+bend(B_,b,q,J)*w_ # held at one end by a, at the other by b
-            else:Z=bend(B_,g,q,J) if g!='still' else B_
+            else:Z=bend(B_,g,q,J,o.name.startswith('hand')) if g!='still' else B_
             o.data.vertices.foreach_set('co',Z.ravel());o.data.update()
         for k_,v_ in ONLY.items():bpy.data.objects[k_].hide_render=w not in v_
         for o,c,e,g in LAMPS:o.location=bend(c[None],g,q,J)[0] if g!='still' else c;o.data.energy=e*q.get('glow',1)

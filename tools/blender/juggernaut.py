@@ -72,4 +72,4 @@ q_=np.random.RandomState(5);L=[]
 for i in range(60):
     c=[A([0,-.30,-.30]),A([.02,.28,.62])][i%2];p=c+q_.normal(0,1,3)*[.20,.05,.13];d=unit(q_.normal(0,.6,3)+[0,-.2,1.]);L.append(tube(A([p,p+d*q_.uniform(.005,.018)]),q_.uniform(.0010,.0024),5))
 pt('sparks',join(L),fire('spark',(1.,.45,.10),9))
-show(dict(neck=(0,.1,-.40),hip=(-.6,-.4)),at=(-.030,-.05,.560),half=.655,poses=dict(i1=dict(up=.006,puff=0,nod=.5),hit=dict(lean=0,twist=-4,nod=7,roll=0),ow=dict(lean=0,twist=5,nod=-6,roll=7,glow=.25)))
+show(dict(neck=(0,.1,-.40),hip=(-.6,-.4)),at=(-.030,-.05,.560),half=.655,poses=dict(i1=dict(up=.006,puff=0,nod=.5),hit=dict(lean=0,twist=-1,nod=7,roll=0),ow=dict(lean=0,twist=2,nod=-6,roll=6,glow=.25)))

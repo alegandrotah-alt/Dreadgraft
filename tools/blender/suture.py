@@ -98,4 +98,4 @@ for q,sg,mt in(('R',-1,Msk2),('L',1,Msk3)):
     E_=spline(np.r_[W_[lp],W_[lp[:1]]],120);cn=E_.mean(0);nrm=R@A([0,-1.,0]);put('sewn'+q,sew(E_,np.broadcast_to(nrm,E_.shape),26,.026,.0016,.15,11),Mblk)
 sR,eR,wR=P.arm('R');sL,eL,wL=P.arm('L')
 put('pupil',ball(e+d*.030,.0068,16,10,(1,1,1)),Meye,'head');lamp(e+d*.09,.35,(1,.25,.12),'head',.02);lamp(eyeN+[0,-.05,0],.5,(1,.2,.12),'Rh')
-show(dict(neck=P.at('neck01'),R=(sR,eR,wR,.55),L=(sL,eL,wL,.5)),at=(.01,-.05,.70),half=.62)
+show(dict(neck=P.at('neck01'),R=(sR,eR,wR,.0),L=(sL,eL,wL,.5)),at=(.01,-.05,.70),half=.62,poses=dict(hit=dict(lift=21)))

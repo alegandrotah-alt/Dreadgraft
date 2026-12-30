@@ -8,7 +8,7 @@ def stand(b):
     b.reach('L',CA+[.030,.085,-.050],[.85,.45,-.6],hand=([-.30,-.93,.20],[-.75,.25,-.55]));b.curl('L',[[48,54,26],[58,68,38],[62,74,42],[66,78,46]],thumb=(22,20,14),spread=3)
 P=Person(stand,age=.25,weight='average',muscle='average',more=MORE);nb=P.nb;v=P.v
 CY=(.50,.86,1.);PC=(.56,.58,.63);Mp=porcelain('shell',PC,ro=.12,grime=.85,dirt=(.045,.050,.065));Mp2=porcelain('shell2',(.40,.42,.47),ro=.16,grime=.85,dirt=(.030,.034,.046));Mj=leather('joint',(.010,.011,.014),(.022,.024,.030),ro=(.35,.6),cells=160,bump=.0016,wear=0,coat=.3);Mst=metal('steel',(.24,.25,.28),rust=(.05,.05,.06),amt=.10,ro=(.14,.5),wear=.4,hi=(.7,.72,.76),d=.002,bump=.0012);Mk=metal('dark',(.030,.033,.040),rust=(.03,.03,.035),amt=.1,ro=(.28,.6),wear=.7,hi=(.35,.37,.42),d=.003,bump=.0015)
-Mcy=fire('line',CY,5.5);Mey=fire('core',CY,8,eye=True);Mcr=K.Mat('crack').end((.004,.006,.010),1.,0,emit=(.55,.88,1.),es=7.)
+Mcy=fire('line',CY,5.5);Mey=fire('core',CY,8,eye=True)
 ft=mh.weight('foot','toe','lowerleg','upperleg')>.5;arm=mh.weight('upperarm','lowerarm','clavicle')>.4;tor=REAL&~P.hd&~P.hR&~P.hL&~ft&(v[:,2]>-.15);P.shell(REAL&~ft&~P.hR&~P.hL&(mh.weight(*[q for q in HEAD if q!='neck'])<.25)&(v[:,2]<P.ey-.105),.002,Mj,'under',sub=1,smooth=2,thick=.003)
 ut=tree_of('under')
 def plate(name,X,Z,n,m,o,mat=Mp,thick=.010,back=0,rim=None,g='body',sub=1): # a shell that stands off the body, its edges rounded
@@ -51,11 +51,26 @@ for a in t:h,_=et.ray(A([HC[0]+.0630*cos(a),HC[1]-.6,HC[2]-.012+.0955*sin(a)]),(
 G=np.stack([g1(A(G)[:,k],3,mode='wrap') for k in range(3)],1);put('gap',tube(P.toH(G),.0050,9,closed=True),Mcy,'head');put('headdark',P.toH(ball(HC+[0,.022,-.004],.052,26,16,(1,1.0,1.40))[0]) is None or (P.toH(ball(HC+[0,.022,-.004],.052,26,16,(1,1.0,1.40))[0]),ball((0,0,0),1,26,16)[1]),Mj,'head')
 for sg in(1,-1):e=P.toH(HC+[sg*.0795,.024,.006]);d=unit(P.toH(HC+[sg*1.,0.,0])-P.toH(HC));put('ear%d'%sg,join([lathe([(0,.012),(.013,.011),(.020,.005),(.022,-.004)][::-1],32,e,frame(d))]),Mst,'head');put('earl%d'%sg,ring(e+d*.0085,.0120,.0018,d,28,6)[0],Mcy,'head')
 nk=P.at('neck01');hb=P.toH(HC+[0,.020,-.100]);put('neck',join([ring(nk*(1-t)+hb*t,.0415-.004*sin(t*pi),.0068,unit(hb-nk),40,8)[0] for t in np.linspace(-.35,.92,8)]),Mk,'>body>head');GW['neck']=np.repeat(np.linspace(0,1,8),320);C=collar(nb,.030,.075,(.074,.026),.70,lean=1.,y=.004);put('collar',(C.reshape(-1,3),grid(70,14)),Mp,sub=1,thick=.008,off=1)
-# cracks that only show when it has lost
+# when it has lost, a piece of the lid breaks out and dark cracks run from there: porcelain, not writing
+lf=[tuple(mp[list(f)]) for f in Fe if k2[list(f)].all()];lt=Tree(Fl,lf);rg=np.random.default_rng(11);ic=A([.017,.030]);an=np.sort(np.linspace(0,2*pi,9,endpoint=False)+rg.uniform(-.24,.24,9));hole=ic+np.stack([cos(an)*.86,sin(an)*1.12],-1)*rg.uniform(.013,.027,9)[:,None]
+on=lambda x,z,o=0.:(lambda h:h+[0,-o,0] if h is not None else None)(lt.ray(A([HC[0]+x,HC[1]-.6,HC[2]+z]),(0,1,0))[0]);ONLY['lid']=('i0','i1','hit')
+V,F=slab(hole,.15,HC+[0,-.075,0],(1,0,0),(0,0,1));cut=put('cutter',(P.toH(V),F),Mp,'head',smooth=False);ONLY['cutter']=();lb=put('lidb',(P.toH(Fl),lf),Mp,'head',thick=.004,off=-1);ONLY['lidb']=('ow',);q=lb.modifiers.new('cut','BOOLEAN');q.operation='DIFFERENCE';q.object=cut;q.solver='EXACT'
 Lc=[]
-for Q_ in([(.004,.088),(-.006,.060),(.010,.036),(-.002,.012),(.012,-.014),(.004,-.044),(.016,-.080)],[(.010,.036),(.028,.026),(.044,.034)],[(-.002,.012),(-.022,.004),(-.034,-.014),(-.050,-.018)],[(.012,-.014),(.030,-.026),(.036,-.048)],[(.004,-.044),(-.016,-.054),(-.028,-.074)]):
-    a=spline(Q_,30);p=A([et.ray(A([HC[0]+x,HC[1]-.6,HC[2]+z]),(0,1,0))[0]+[0,-.0072,0] for x,z in a]);Lc.append(tube(P.toH(p),np.linspace(.0036,.0016,30),6))
-put('cracks',join(Lc),Mcr,'head');ONLY['cracks']=('ow',)
+def run(p,d,r,n,fork=1):
+    L=[p]
+    for i in range(n):
+        d=d+rg.uniform(-.42,.42);p=p+A([cos(d),sin(d)])*rg.uniform(.010,.017)
+        if on(*p) is None or (p[0]/.0585)**2+((p[1]+.012)/.0905)**2>1:break
+        L.append(p)
+        if fork and rg.random()<.42:run(p,d+rg.choice([-1,1])*rg.uniform(.6,1.0),r*.62,3,0)
+    if len(L)<2:return
+    a=A(L);t=np.linspace(0,len(a)-1,len(a)*4);a=np.stack([np.interp(t,range(len(a)),a[:,k]) for k in(0,1)],-1);a[1:-1]+=rg.uniform(-.0009,.0009,(len(a)-2,2));q=[on(*z,.0042) for z in a];q=A([z for z in q if z is not None]);Lc.append(tube(P.toH(q),np.linspace(r,r*.35,len(q)),6))
+for i in(0,2,3,4,6,7,8):run(hole[i],np.arctan2(*(hole[i]-ic)[::-1]),.0023,9)
+put('cracks',join(Lc),K.Mat('crackd').end((.003,.004,.006),1.,0),'head');ONLY['cracks']=('ow',)
+L=[]
+for (a_,b_),o_,ax_,dg,k_ in(((0,4),(.030,-.062,-.070),(1,.4,.2),48,.95),((3,7),(-.026,-.055,-.118),(.3,1,.4),-62,.85),((6,10),(.050,-.050,-.150),(1,-.3,.6),80,.8)): # and three splinters on their way down
+    Q_=A([hole[z%9] for z in range(a_,b_)]+[ic]);c=Q_.mean(0);V,F=slab((Q_-c)*k_,.0050,(0,0,0),(1,0,0),(0,0,1));L.append((V@rot(ax_,dg).T+HC+A([c[0]+o_[0],o_[1]-.055,c[1]+o_[2]]),F))
+put('splinters',join(L),Mp,'head',bevel=.0008,smooth=False);ONLY['splinters']=('ow',)
 # ---- the faces it gives away: one face, over and over
 Fm=mh.human(age=.3,weight='average',more={'@eyeBlinkLeft':1,'@eyeBlinkRight':1})*.5+mh.human(age=.3,weight='average',sex='female',more={'@eyeBlinkLeft':1,'@eyeBlinkRight':1})*.5
 ez=Fm[mh.rng('helper-l-eye')][:,2].mean();hy=mh.joint(Fm,mh.RG['head']['head'])[1];q0=Fm-A([0,hy,ez]);k=(mh.weight(*HEAD)>.5)&REAL&((q0[:,0]/.066)**2+((q0[:,2]+.018)/.102)**2<1)&(q0[:,1]<-.030);Vm,Ff,_=mh.part(q0,k);Vm=Vm-A([0,-.068,-.018])
@@ -75,4 +90,4 @@ h=(P.at('finger2-3.L')+P.at('finger1-3.L'))/2;ax=unit(A([.42,-.30,.86]));sd=unit
 for s_ in(1,-1):X=spline([h-ax*.030,h+ax*.060+sd*s_*.054,h+ax*.150+sd*s_*.078,h+ax*.235+sd*s_*.040,h+ax*.275+sd*s_*.010],34);L.append(tube(X,np.linspace(.0100,.0012,34),10,flat=.7))
 L+=[lathe([(0,-.010),(.016,-.009),(.018,0),(.016,.009),(0,.010)],28,h-ax*.030,frame(np.cross(sd,ax))),tube(spline([h+ax*.080+sd*.058,h+ax*.105,h+ax*.080-sd*.058],20),.0030,8)];put('callipers',join(L),Mp,'Lh');put('calll',join([ball(h+ax*.275+sd*s_*.008,.0036,10,7) for s_ in(1,-1)]),Mcy,'Lh')
 sR,eR,wR=P.arm('R');sL,eL,wL=P.arm('L')
-show(dict(neck=nk,hip=(-.16,.16),R=(sR,eR,wR,.5),L=(sL,eL,wL,.5)),at=(-.005,-.05,.600),half=.635,k=.80,poses=dict(hit=dict(lift=14,liftL=10,lean=9)))
+show(dict(neck=nk,hip=(-.16,.16),R=(sR,eR,wR,.5),L=(sL,eL,wL,.5)),at=(-.022,-.05,.600),half=.635,k=.80,poses=dict(hit=dict(lift=8,liftL=9,lean=9)))

@@ -52,3 +52,10 @@ yard The Ash Wastes, tram The Dead Line, market The Bone Market, works The White
 ## Look
 Lit from behind by the eclipse: backlit wet stone, silhouettes in fog, black figures with coloured rims. Reading happens on black glass with cut corners and one seam of light;
 pressing happens on forged metal (baked). Names in Grenze Gotisch, text and numbers in Chakra Petch. Mine is cold white-blue, theirs is red. Drawn icons only.
+
+## The twelve bosses (30 December 2026)
+They come out of Blender (`art/BLENDER.md`); each is one idea you can say in a sentence and see at 100 pixels: a forest that grew through somebody, a drowned bishop, "three fit in a skin", a furnace that got up, a woman in her own storm, a fortress that walks, a mask over a cage of ribs, two hands that hold a core, an iron bird with a lamp for an eye, an iron skull on a train, a hood with nobody in it, somebody without a face who has a rack of them.
+- Every one has one light of its own in the bloodline's colour (a fire, a seed, a heart, a lamp), and it goes out when they are beaten: that is their defeat, not blood.
+- What they do in the rules is what they do in the picture when their rule strikes (`hit`): the whip comes down, the arm with the needle goes up, the Hands clutch.
+- Faces are quiet. A grin or a snarl on a well-lit face looks like a mask from a shop; still faces with lit eyes are what's unsettling.
+- Same key light, same rim light, same distance for all, or they don't stand in one game.

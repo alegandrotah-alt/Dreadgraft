@@ -5,8 +5,8 @@ MORE={'hands/|hand-fingers-length-incr':1.5,'hands/|hand-fingers-diameter-decr':
 v=mh.human(age=.75,muscle='max',weight='min',more=MORE);SC=3.70
 Msk=skin('obsidian',c1=(.052,.040,.066),c2=(.016,.012,.024),deep=(.003,.002,.006),spot=(.10,.075,.125),sp=.35,gloss=(.20,.42),coat=.55,sss=.10,bump=.012,crack=5.5,glow=(VI,7.,4.6),thru=.10);Mg=gilt(amt=.40,ro=.24,scale=.7);Mir=metal('iron',(.045,.045,.055),amt=.35,ro=(.32,.75),wear=.7,scale=.7);Mst=stone('throne',(.030,.027,.040),(.010,.009,.015),ro=(.28,.6),wear=.5,hi=(.17,.15,.22),scale=.8);Mcl=porcelain('claw',(.014,.010,.022),ro=.10,grime=.3);Mey=fire('iris',(.50,.12,1.),1.9,eye=True);Mwh=fire('white',(.86,.70,1.),.60,eye=True);Mbl=K.Mat('slit').end((0,0,0),.04,0,coat=1.);Mco=glassy('core',VI,5.,base=(.006,.003,.014),scale=9);Mli=skin('lid',c1=(.060,.035,.070),c2=(.022,.012,.030),deep=(.004,.002,.008),gloss=(.15,.3),coat=.8,bump=.004)
 # how far each finger closes: index, middle, ring, little; thumb
-CURL=dict(i0=([[10,34,26],[4,30,24],[8,36,28],[16,44,32]],(2,12,18),7),i1=([[12,37,28],[7,33,26],[11,39,30],[19,47,34]],(4,14,20),6),hit=([[36,56,42],[32,54,42],[36,58,44],[42,62,46]],(24,28,30),2),ow=([[-16,4,4],[-20,0,2],[-16,4,4],[-10,10,8]],(-20,-6,0),13))
-TILT=dict(i0=(6,8,0),i1=(7,9,0),hit=(14,15,0),ow=(-9,-6,0)) # leaning to the middle, forward
+CURL=dict(i0=([[10,34,26],[4,30,24],[8,36,28],[16,44,32]],(2,12,18),7),i1=([[12,37,28],[7,33,26],[11,39,30],[19,47,34]],(4,14,20),6),hit=([[36,56,42],[32,54,42],[36,58,44],[42,62,46]],(24,28,30),2),ow=([[-14,4,4],[-18,0,2],[-8,14,10],[14,40,30]],(-10,-2,4),4))
+TILT=dict(i0=(6,8,0),i1=(7,9,0),hit=(14,15,0),ow=(-4,-6,0)) # leaning to the middle, forward
 def hand(sg,w):
     q='R' if sg<0 else 'L';b=mh.Body(v);c=CURL[w];c=(c[0] if sg<0 else [[x+y for x,y in zip(f,o)] for f,o in zip(c[0],([15,12,8],[-5,2,4],[4,-6,0],[-6,4,4]))],c[1],c[2]);b.solve(); # not each other's mirror image
     b.curl(q,c[0],thumb=c[1],spread=c[2]);p=b.skin();W_=b.at('wrist.'+q);f0,n0=b.palm(q);k=mh.weight(*[x+q for x in('wrist.','metacarpal1.','metacarpal2.','metacarpal3.','metacarpal4.')],*[f'finger{i}-{j}.{q}' for i in range(1,6) for j in(1,2,3)],'lowerarm02.'+q)>.3;t=TILT[w]

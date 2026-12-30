@@ -10,7 +10,7 @@ def glow(E,a,N):
 def cell(path,N=576,half=.62,only=False): # only: the picture alone, in the size it was rendered
     L=stage.layers(path);C=stage.pick(L,'Combined');c=np.stack([C['R'],C['G'],C['B']],-1);N=c.shape[0] if only else N;a=np.clip(C['A'],0,1)[...,None];r=stage.film(c/np.maximum(a,1e-4)*(a>0));p=box(r*a,N);A=box(a,N)
     e=stage.pick(L,'Emi');E=box(np.stack([e['R'],e['G'],e['B']],-1),N);g=glow(E,A,N);g=stage.film(g*.55)*np.clip(g.max(-1,keepdims=True)*2,0,1)
-    o=p+(1-p)*g*(.30+.70*(1-A));A2=A+(1-A)*g.max(-1,keepdims=True);y=np.arange(N)/N;k=np.maximum(0,np.minimum(1,1-(y-.84)/.15));k=(k*k*(3-2*k))[:,None,None];rgb=np.where(A2>1e-3,o/np.maximum(A2,1e-3),0)
+    o=p+(1-p)*g*(.30+.70*(1-A));A2=A+(1-A)*g.max(-1,keepdims=True);y=np.arange(N)/N;k=np.maximum(0,np.minimum(1,1-(y-.84)/.15));k=(k*k*(3-2*k))[:,None,None];s=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1));k=k*s((y+.004)/.075)[:,None,None]*s((np.minimum(y,1-y)+.004)/.022)[None,:,None];rgb=np.where(A2>1e-3,o/np.maximum(A2,1e-3),0)
     pic=np.concatenate([np.clip(rgb,0,1),np.clip(A2*k,0,1)],-1)
     if only:return pic
     # the second picture

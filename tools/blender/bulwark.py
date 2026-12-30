@@ -97,4 +97,4 @@ put('head_',BL((0,0,0),(.088,.062,.062)),Mi,'Rh',bevel=.010,smooth=False);put('c
 def fall():F=Fall(solid=[loft([(z,rx*.98,ry*.98,p,f) for z,rx,ry,p,f in body],40)]);mantle(F,nb,open_=1.45,length=.98,clasp=None,mass=.6,bend=3.,wide=1.18,up=.030,r0=.125);F.settle(46);return F.done()
 D=fallen(fall);n,m,_=D['cope'].shape;put('cloak',(D['cope'].reshape(-1,3),grid(n,m,flip=True)),Mcl,sub=1,thick=.008,off=1)
 sR,eR,wR=P.arm('R');sL,eL,wL=P.arm('L')
-show(dict(neck=hc-[0,-.02,.09],hip=(-.12,.10),R=(sR,eR,wR,.55),L=(sL,eL,wL,.6)),at=(-.03,-.05,.560),half=.62,poses=dict(hit=dict(lean=6,nod=5,lift=30),ow=dict(lean=-7,nod=-7,roll=6)))
+show(dict(neck=hc-[0,-.02,.09],hip=(-.12,.10),R=(sR,eR,wR,.55),L=(sL,eL,wL,.6)),at=(-.062,-.05,.560),half=.635,poses=dict(hit=dict(lean=6,nod=5,lift=24),ow=dict(lean=-7,nod=-7,roll=6)))
