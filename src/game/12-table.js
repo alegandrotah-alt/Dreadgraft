@@ -30,7 +30,7 @@ function layout(){const p=H>=W*1.02;const st=SAFE.t,sb=SAFE.b;let q;
       hand:{x:W/2,y:st+h*.712,w:Math.min(W*.292,h*.146,168),gap:Math.min(W*.018,10)},slam:{x:W/2,y:st+h*.908,w:Math.min(W*.40,h*.195,230)},deck:{x:Math.min(W*.86,W/2+cw*1.28),y:st+h*.914,w:Math.min(W*.15,h*.075,84)},
       undo:{x:Math.min(W*.86,W/2+cw*1.28),y:st+h*.914-Math.min(W*.15,h*.075,84)*.68-25},lean:h*.075,name:{x:W/2-cw*1.44,y:st+h*.028},menu:{x:0,y:0},strip:{x:W/2,y:st+h*.905,w:Math.min(W-20,460),h:h*.165}}}
   else{const h=H-st-sb,l=SAFE.l,r=SAFE.r,w=W-l-r,right=Math.min(w*.34,h*.86,430),left=Math.min(w*.155,h*.36,190),mid=w-right-left,cw=Math.min(mid/3.05,h*.46,250),S=Math.min(cw/2.32,h*.150),mx=l+left+mid/2,rx=W-r-right/2;
-    q={port:0,S,cw,edge:st+h*.12,row:[st+h*.905,st+h*.435],cxs:[-1,0,1].map(i=>mx+i*cw),mid:st+h*.50,rival:{x:l+left*.5,y:st+h*.440,S:Math.min(h*.20,left*.50),H:h*.40},
+    q={port:0,S,cw,edge:st+h*.12,row:[st+h*.905,st+h*.435],cxs:[-1,0,1].map(i=>mx+i*cw),mid:st+h*.50,rival:{x:l+left*.5,y:st+h*.440,S:Math.min(h*.20,left*.50),H:h*.40},plate:st+(h<360?42:58),
       pot:[{x:l+left*.52,y:st+h*.935,h:h*.185},{x:l+left*.52,y:st+h*.602,h:h*.155}],
       hand:{x:rx,y:st+h*.375,w:Math.min(right*.31,h*.27),gap:right*.014,max:right-12},slam:{x:rx-right*.10,y:st+h*.80,w:Math.min(right*.52,h*.44)},deck:{x:rx+right*.34,y:st+h*.84,w:Math.min(right*.17,h*.16)},
       undo:{x:rx+right*.34,y:st+h*.655},lean:0,name:{x:l+10,y:st+h*.03},menu:{x:0,y:0},strip:{x:rx,y:st+h*.80,w:right*.97,h:h*.32}}}

@@ -23,6 +23,9 @@ def cell(path,N=576,half=.62,only=False,soft=0,hot=0): # only: the picture alone
         s=v.shape[0];b=lambda x:np.asarray(I.fromarray(x.astype(np.float32)).resize((m,m),I.BOX));W=b(w);o=np.where(W>.02,b(v*w)/np.maximum(W,1e-4),0);ok=W>.02;d,i=DT(~ok,return_distances=True,return_indices=True);f=o[tuple(i)];return np.where(ok,o,np.where(d<=3,f,np.nan))
     f=lambda v,m,z0:np.nan_to_num(small(v,m),nan=z0);h=n//2;t=np.zeros((n*3,n));t[:n]=f(nx,n,.5);t[n:2*n]=f(ny,n,.5);t[2*n:2*n+h,:h]=f(np.clip(ro,0,1),h,0);d_=f(near,h,0);d_[np.asarray(Image.fromarray(((th>.71)&(th<.84)&(C['A']>.2)).astype(np.float32)).resize((h,h),Image.BOX))>.45]=0;t[2*n:2*n+h,h:]=d_;t[2*n+h:,:h]=f(em,h,0);t[2*n+h:,h:]=f(np.clip(th,0,1),h,0)
     return pic,t
+def crown(path): # how much of the picture is free above whoever stands there. smoke (also smoke over smoke, which counts double) and sparks don't count
+    from scipy.ndimage import label
+    L=stage.layers(path);a=stage.pick(L,'Combined')['A'];th=list(stage.pick(L,'thru').values())[0];m=(a>.5)&(th<.71);l,n=label(m);k=np.bincount(l.ravel());k[0]=0;return round(float(np.nonzero(np.isin(l,np.nonzero(k>m.sum()*.004)[0]).any(1))[0][0]/a.shape[0]),3)
 def large(frames,out,name,q=80): # for a boss's arrival: standing, striking
     P=np.concatenate(frames,1);Image.fromarray((P*255+.5).astype('uint8'),'RGBA').save(f'{out}/big_{name}.webp',quality=q,method=6)
 def sheets(frames,out,name,q=82):
