@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [old-large, new-large, nolens-large]
+        mode: [new-large, notilt-large, lq0-large, oldpics-large, new-normal]
     steps:
       - uses: actions/checkout@v5
       - name: Fetch the apps
@@ -28,11 +28,17 @@ jobs:
           mkdir -p apks new
           gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apks && mv apks/*.apk apks/old.apk
           gh run download 52663735261 --repo "$GITHUB_REPOSITORY" -n dreadgraft-apk -D new && mv $(find new -name 'Dreadgraft-*.apk' | head -1) apks/new.apk; ls -la apks
-      - name: The new app without its light, only for this test
+      - name: The new app with one thing left out, only for this test
         run: |
-          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); mkdir -p x/assets/public; cp apks/new.apk apks/nolens.apk; cd x; unzip -q -o ../apks/nolens.apk assets/public/index.html
-          grep -c 'function lensUp(){' assets/public/index.html; sed -i 's/function lensUp(){/function lensUp(){return;/' assets/public/index.html; zip -q ../apks/nolens.apk assets/public/index.html; cd ..
-          zip -q -d apks/nolens.apk 'META-INF/*' || true; $B/zipalign -f 4 apks/nolens.apk apks/n2.apk; keytool -genkeypair -keystore t.jks -storepass testtest -keypass testtest -alias t -keyalg RSA -keysize 2048 -validity 9 -dname CN=test 2>/dev/null; $B/apksigner sign --ks t.jks --ks-pass pass:testtest apks/n2.apk && mv apks/n2.apk apks/nolens.apk; ls -la apks
+          V=${{ matrix.mode }}; V=${V%%-*}; [ "$V" = new ] && exit 0
+          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); cp apks/new.apk apks/v.apk; mkdir -p x o; cd x; unzip -q -o ../apks/new.apk assets/public/index.html; I=assets/public/index.html
+          case "$V" in
+            notilt) sed -i "s/addEventListener('deviceorientation'/addEventListener('nodeviceorientation'/" $I;;
+            lq0) grep -o "LQ=()=>.\{0,80\}\|function LQ().\{0,80\}" $I | head -2; sed -i "s/function lensUp(){/function lensUp(){return;/; s/function LQ(){/function LQ(){return 0;/; s/LQ=()=>SET.low/LQ=()=>1/" $I; grep -o "LQ=()=>.\{0,60\}\|function LQ().\{0,60\}" $I | head -2;;
+            oldpics) (cd ../o && unzip -q -o ../apks/old.apk 'assets/public/gfx/b_*' 'assets/public/gfx/c_*' 'assets/public/gfx/r_*' 'assets/public/gfx/me*'); cp -r ../o/assets/public/gfx/. assets/public/gfx/ 2>/dev/null || { mkdir -p assets/public/gfx; cp -r ../o/assets/public/gfx/. assets/public/gfx/; };;
+          esac
+          zip -q -0 -r ../apks/v.apk assets; cd ..
+          zip -q -d apks/v.apk 'META-INF/*' || true; $B/zipalign -f 4 apks/v.apk apks/n2.apk; keytool -genkeypair -keystore t.jks -storepass testtest -keypass testtest -alias t -keyalg RSA -keysize 2048 -validity 9 -dname CN=test 2>/dev/null; $B/apksigner sign --ks t.jks --ks-pass pass:testtest apks/n2.apk && mv apks/n2.apk apks/$V.apk; ls -la apks
       - name: Let the emulator use the machine's own speed
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -48,6 +54,8 @@ jobs:
           script: bash tools/memory_test.sh apks ${{ matrix.mode }} memory
       - if: always()
         run: sudo dmesg | grep -iE "killed process|segfault|oom|qemu|traps" | tail -20 || true
+      - if: always()
+        run: sudo cp -r /tmp/android*/emu-crash* memory/ 2>/dev/null; sudo chmod -R a+rX memory; ls -laR memory | tail -30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
