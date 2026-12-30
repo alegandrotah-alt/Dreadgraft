@@ -143,7 +143,7 @@ const underSrc=(f,fr)=>shell(f)?thingSrc('cloth'+f.cloth.z):figSrc(f.sprite,fr);
 const farOne=()=>{const id=V.boss||!G?null:G.o.who||G.o.face||G.rival;return id&&!(G.D.tb&&G.D.tb.h&&[...V.fig.values()].some(f=>!f.dead&&f.cr&&f.cr.body))?id:null};
 function farFloor(any){const id=farOne(),R=Q.rival;if(!id||!LQ()||!any&&V.riv&&Math.abs(V.riv.y||0)>.02)return null;if(id.parts){const f=fig(id.parts,{wear:id.wear,now:1}),q=f.any?figSrc(f,'i0'):null;if(!q)return null;const S=farS(id,f);return{k:q.k+(S|0),go:c=>{castShadow(c,q,R.x,R.y-R.S*.12,S,false,.9);floorMirror(c,q,R.x,R.y-R.S*.13,S,false,.55)}}}
   const q=rivSrc(id,'i0');if(!q)return null;const S=rivS(id);return{k:q.k+(S|0),go:c=>rivalFloor(c,q,R.x,R.y,S)}}
-const farS=(id,f)=>{const R=Q.rival,q=f.u?f:GFX.c[f.base]||{},b=G.o.big?1.08:1;/* no head leaves the screen */return Math.min(R.S*.66*b,R.H*.46*b,q.u?(R.y-R.S*.12-SAFE.t-3)*q.u/(q.gy*.95):1e9)};
+const farS=(id,f)=>{const R=Q.rival,q=f.u?f:GFX.c[f.base]||{},b=G.o.big?1.08:1;/* no head leaves the screen, and sideways none ends up under the name */return Math.min(R.S*.66*b,R.H*.46*b,q.u?(R.y-R.S*.12-(Q.port?SAFE.t+3:Q.plate+2))*q.u/(q.gy*.95):1e9)};
 // does anything move between the floor and the altars? Then those are drawn in every frame, as before
 const openFloor=()=>{const v=V.town;return!!v&&!!(v.belt||(v.rails||[]).length||(v.vane||[]).length||v.weak!=null)};
 // V.lum: how far each light has come up. Gives the picture to copy and, in L, the lights that are still coming up or going
