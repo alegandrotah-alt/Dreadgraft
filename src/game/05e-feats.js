@@ -74,6 +74,8 @@ const FEATS={
  mail:{n:'Signed in blood',d:'Finish a duel by letter.',r:40,c:()=>(META.stats.post||0)>=1},
  letgo:{n:'They let go',d:'Beat the Hands.',r:60,c:()=>!!META.beat.hands},
  mould:{n:'One of a kind',d:'Break the Template.',r:120,c:()=>!!META.beat.mould},
+ nhome:{n:'Enough for tonight',d:'Walk home from the long night with 200 shards or more.',r:40,c:()=>!!META.run&&!!META.run.home&&META.run.got>=200},
+ nborn:{n:'Nobody will believe it',d:'Bring a creature home that you made in the long night.',r:60,c:()=>(META.vborn||0)>0},
 };
 const FTK=Object.keys(FEATS);
 // they wake up after the third rival: the first duels are lessons, and four feats at once under the very first one said nothing to anybody

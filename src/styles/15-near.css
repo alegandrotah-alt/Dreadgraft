@@ -1,0 +1,15 @@
+/* how near it was */
+.nearb{width:min(100% - 24px,400px);margin:12px auto 8px;text-align:center}.nearb p{margin:0 0 8px;font-weight:600}.nearb p b{color:#fff;font-weight:700}.nearb.far p{font-size:18px;color:#fff}.nearb.far p b{color:var(--gold)}
+.nrb{position:relative;height:14px;background:linear-gradient(#ff6a50,#b3200f);clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.nrb i{position:absolute;inset:0;background:linear-gradient(#2a3344,#141a26);border-right:0;transform-origin:0 50%;transform:scaleX(var(--b));animation:nrb .85s cubic-bezier(.2,.75,.2,1) .15s backwards}
+.nrb s{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#dff0ff;box-shadow:0 0 0 1.5px rgba(6,4,9,.8)}
+.nearb small{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;font-size:14px;color:var(--ink2)}.nearb small svg{width:15px;height:15px;color:#9fd4ff}.nearb small u{width:3px;height:13px;background:#dff0ff;text-decoration:none}
+@keyframes nrb{from{transform:scaleX(0)}}
+.nrw{color:var(--gold);font-weight:600;margin:2px 0 6px}
+.rside .nearb{width:100%}.rside .nearb.far p{font-size:16px}
+@media (prefers-reduced-motion:reduce){.nrb i{animation:none}}
+/* the long night: what you carry, and the way home */
+.homr{--pc:#1c150a;--sm:#ffc04a;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;max-width:620px;margin:16px auto 4px;padding:11px 14px}.homr>i{width:30px;height:30px;color:var(--gold)}.homr>i svg{width:100%;height:100%}.homr p{margin:0;font-weight:600;line-height:1.35}.homr small{display:block;margin-top:3px;font-size:13.5px;line-height:1.3;color:var(--ink2)}
+.cg.brn{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px 0 4px}.cg.brn .pk{width:var(--w)}.pk3.brn{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.nlo{color:#ffb0a0}
+.nrow{display:flex;align-items:center;justify-content:center;gap:14px;max-width:940px;margin:0 auto 10px}.nrow h2{margin:0;white-space:nowrap}.homr.mini{margin:0;padding:5px 6px 5px 11px;gap:9px;flex:0 1 auto}.homr.mini>i{width:22px;height:22px}.homr.mini p{font-size:14.5px}
+.port .nrow{flex-direction:column;gap:7px}.port .homr.mini{width:100%}.brnb .pk{flex:none}

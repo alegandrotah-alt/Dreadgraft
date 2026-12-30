@@ -5,9 +5,9 @@
 // 2 are the apexes and the white light of build 10. 3 is the limit on Swap that came after it. A letter goes on to its end by the rules it began with: below 3, Swap still trades everything (D.rv).
 // 4 are the chains of the apexes: below it an apex keeps the skill it has, and nothing breaks.
 // nv in a message says by which version this duel runs: a new phone starts it that way and a new phone goes on with it; an old one drops it or answers with its own, and then both fall back (takePost)
-const POST_V=4,hasSwap=q=>{const r=q&&readCode('CM1-'+q.d+'-x');return!!r&&r.c.some(c=>(c.m||[c.c]).some(p=>CR[p]&&CR[p].t==='swap'))};
+const POST_V=5,hasInk=q=>{const r=q&&readCode('CM1-'+q.d+'-x');return!!r&&r.c.some(c=>c.x&&c.x.length)},hasSwap=q=>{const r=q&&readCode('CM1-'+q.d+'-x');return!!r&&r.c.some(c=>(c.m||[c.c]).some(p=>CR[p]&&CR[p].t==='swap'))};
 const bearsApex=q=>!!q&&(q.d.match(/!./g)||[]).some(t=>CA.includes(CX[ALPH.indexOf(t[1])]));
-const postV=P=>P.v>=4&&[P.a,P.b].some(bearsApex)?4:P.v>=3&&[P.a,P.b].some(hasSwap)?3:[P.a,P.b].some(q=>q&&(q.l==='me:bone'||bearsApex(q)))?2:1;
+const postV=P=>P.v>=5&&[P.a,P.b].some(hasInk)?5:P.v>=4&&[P.a,P.b].some(bearsApex)?4:P.v>=3&&[P.a,P.b].some(hasSwap)?3:[P.a,P.b].some(q=>q&&(q.l==='me:bone'||bearsApex(q)))?2:1;
 const POST_POT=10000,POST_MAX=12;
 // what a player did in a round, two or three signs each: p (card, lane) or s (card swapped)
 const opOf=(k,i,l)=>k+i.toString(36)+(l==null?'':l);

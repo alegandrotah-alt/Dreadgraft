@@ -23,6 +23,9 @@ const GLAZES={
 };
 const GLK=Object.keys(GLAZES);
 const nightPay=R=>Math.round((R.won*12+(R.won>=NIGHT?100:0))*(1+.25*(darkOf(R)-1)));
+// What you carry comes on top of that pay, which is always safe: yours if you walk home at a door or see the dawn, out there for good if your core goes dark. And with it one creature you made tonight.
+// 600 nights of the bot (tools/night.js): with a full core it wins the next duel in 89%, under a third in 49%. So going on is right with a sound core, going home with a wounded one, and leaving at the first door never
+const CARRY=[0,12,30,60,100,160,200,245,295,350,420],carryAt=(R,n)=>Math.round(CARRY[Math.min(n,NIGHT)]*(1+.25*(darkOf(R)-1))),carryOf=R=>carryAt(R,R.won);
 const nightMend=R=>darkOf(R)>3?NIGHT_MEND/2:NIGHT_MEND;
 // a leader is there once: it can't be cloned, and nobody burns it
 const isLead=(R,k)=>!!R.ap&&(typeof k==='string'?k===R.ap:k.m.includes(R.ap));
@@ -58,4 +61,8 @@ function nightWonders(R){const r=rng32(hash('won'+R.seed)),n=clayCount(nightCard
 const nightWon=R=>wonOn()||!!R.day;
 // from the halfway point on the others work on one as well
 const nightFoeW=(R,id)=>nightWon(R)&&R.won>=4?WK.find(k=>WONDERS[k].f&&WONDERS[k].f===(ROOMS[RIVALS[id].room].f||CR[RIVALS[id].look[0]].f)):undefined;
+// creatures made tonight, in the night crucible or under the needle: one of them can come home
+const nightBorn=R=>R.deck.map((k,i)=>({k,i})).filter(q=>typeof q.k!=='string'&&!isLead(R,q.k)&&(q.k.m.length>1||(q.k.x||[]).length)).sort((a,b)=>b.k.p-a.k.p);
+// your best night, door by door: what your core held after each duel
+const nightMark=R=>{R.h=R.h||[];R.h[R.won]=R.pot},nightBest=R=>{if(R.day)return;const b=META.nbest;if(!b||R.won>b.won||R.won===b.won&&(R.pot||0)>(b.h[b.won]||0))META.nbest={won:R.won,h:(R.h||[]).map(v=>v|0)}};
 const nightCards=R=>R.deck.map(k=>typeof k==='string'?card(k):k);

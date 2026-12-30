@@ -16,7 +16,7 @@ ACT.vduel=i=>{i=+i;closeSheet();const k=deckOk(curDeck()),v=visitors(tonight().d
 function visitEnd(win,g){const q=g.o.vis,t=tonight(),same=t.d===q.day,first=win&&!q.again&&!(same&&visWon(q.i)),got=[];let gift=null,sh=win?15:5;META.duel=null;META.stats.duels++;deckTally(win);if(win){META.stats.wins++;sfx('win')}else sfx('lose');
   if(first){sh=VPAY[q.i];META.vn=(META.vn||0)+1;if(same)t.w|=1<<q.i;if(owned(q.g)<COPIES){gainCard(q.g);gift=q.g}else{sh+=20;got.push(`You have two ${cardName(card(q.g))}s already, so there are 20 shards more.`)}}
   const stay=same&&t.w===7&&!t.st;if(first&&stay)got.push('You broke all three cores. One of them will serve you.');
-  META.shards+=sh;RES={win,id:null,who:{parts:q.look,wear:q.wear},sh,line:win?q.lose:q.win,got,gift,mash:win||g.best.length?topMash(g):null,tip:win?'':lossTip(g),mode:'visit',vi:same?q.i:null,stay};endFeats(win,g);save();screen('result')}
+  META.shards+=sh;RES={win,id:null,who:{parts:q.look,wear:q.wear},sh,line:win?q.lose:q.win,got,gift,mash:win||g.best.length?topMash(g):null,tip:win?'':lossTip(g),mode:'visit',vi:same?q.i:null,stay,near:nearEnd(win,g)};endFeats(win,g);save();screen('result')}
 ACT.vagain=i=>{RES=null;ACT.vduel(i)};
 // all three beaten: one of them becomes a card of yours, name, hat and all
 ACT.vstay=()=>{const q=tonight();if(q.w!==7||q.st){closeSheet();refresh();return}V.vk=null;const w=pkW();sheet(`<h2 class="cen">Who will serve?</h2><p class="cen">One of them becomes a forged creature of yours, name, trophies and all. The others may leave.</p><div class="pk3">${visitors(q.d).map(v=>`<button class="pk" data-a="vpick" data-x="${v.i}">${cd(stayer(v),w)}</button>`).join('')}</div><div id="pkd"></div>`)};
