@@ -2,7 +2,7 @@
 
 **There are two rounds of this.** The first (below) draws everything on the page. The second, a day later, took the same twelve words through the graphics chip: read "The lens" further down for what the game normally shows now. The first round is what a phone without WebGL 2, or one that can't keep up, still gets.
 
-The owner's list of 28 December 2026: procedural noise, normal maps, roughness, ambient occlusion, HDRI sky, soft shadows, planar reflection, subsurface scattering, particles, volumetric light, motion blur, colour grade. Everything below came with the build after 12. The game still draws on a plain 2D canvas: the heavy work is done while baking (or once, when something first appears), and what is drawn in every frame are finished pictures. That keeps it working in every WebView and measurable without a graphics card.
+The owner's list of 28 December 2026: procedural noise, normal maps, roughness, ambient occlusion, HDRI sky, soft shadows, planar reflection, subsurface scattering, particles, volumetric light, motion blur, colour grade. Everything below came with build 14. The game still draws on a plain 2D canvas: the heavy work is done while baking (or once, when something first appears), and what is drawn in every frame are finished pictures. That keeps it working in every WebView and measurable without a graphics card.
 
 There are three places where light is made. A change belongs in the first of them that can do it.
 
