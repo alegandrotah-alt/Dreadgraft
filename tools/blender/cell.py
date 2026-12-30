@@ -17,20 +17,20 @@ def fbm(N,f,seed,dy=0,oct=5): # clouds: noise in five sizes, stirred by itself
     w=[one(f*.6,3)-.5,one(f*.6,3)-.5];y=y+w[0]*.10;x=x+w[1]*.10;v=one(f,oct);return np.clip((v-.5)*2.1+.5,0,1)
 def wisps(P,A2,A,S,g,E,N,seed,dy): # the balls smoke is rendered as have an outline, smoke has none: thin at its rim, drifting past it, torn by its own swirls, and the thinner the further it is from where it came out
     from scipy.ndimage import binary_opening as O
-    q=N/576;puff=(S>.5)&(A>.5);solid=O((A>.5)&~puff,iterations=max(1,round(1.5*q)));hair=(DT(~puff)<=3.4*q)&~(DT(~solid)<=2.2*q)&(E<.25);S=np.where(hair,1.,S) # half covered points along the old outline are smoke too, sparks are not
-    puff=puff|hair&(A>.02);body=(A>.5)&~puff;air=~(puff|body)
+    q=N/576;puff=(S>.5)&(A>.5);solid=O((A>.5)&~puff,iterations=max(1,round(1.5*q)));dp=DT(~puff);dark=DT(E<.25)>2.5*q;wide=((dp<=.05*N)&~(DT(~solid)<=2.2*q)|(dp<=.20*N)&(A<.5)&(DT(~((A>=.5)&~puff))>2.5*q))&dark;S=np.where(wide,1.,S) # half covered points along the old outline, and what had already faded at the top, are smoke too. sparks are not
+    puff=puff|wide&(dp<=3.4*q)&(A>.02);body=(A>.5)&~puff;air=~(puff|body)
     if puff.sum()<N*N*.002:return P,A2
     inn=DT(~air)/N;out,ix=DT(~puff,return_indices=True);out=out/N;far=DT(~body)/N;s=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
     n=fbm(N,5.,seed,dy);m=fbm(N,11.,seed+1,dy*1.6);sd=np.where(puff,inn,-out)
     a=s((sd+.030+(n-.5)*.095*s(far/.05))/.066)*(1-s(far/.20)*(.12+.66*(1-n)))*(1-.34*s(far/.06)*(1-m))
-    c=np.where(A2[...,None]>1e-3,P/np.maximum(A2[...,None],1e-3),0);w=puff.astype(float);b=np.stack([G(c[...,j]*w,N*.016) for j in range(3)],-1)/np.maximum(G(w,N*.016),1e-3)[...,None];c=np.where(puff[...,None],c*.18+b*.82,b[tuple(ix)]);c=c*(.88+.72*m)[...,None]
+    c=np.where(A2[...,None]>1e-3,P/np.maximum(A2[...,None],1e-3),0);w=puff.astype(float);b=np.stack([G(c[...,j]*w,N*.016) for j in range(3)],-1)/np.maximum(G(w,N*.016),1e-3)[...,None];c=np.where(puff[...,None],c*.04+b*.96,b[tuple(ix)]);c=c*(.88+.72*m)[...,None]
     a=np.where(out>.10,0,a);ga=g.max(-1);a_=a[...,None];u=P+(1-A2[...,None])*c*a_;ua=A2+(1-A2)*a;v=c*a_+g*(1-.7*a_);va=a+(1-a)*ga;S=S[...,None];return u*(1-S)+v*S,ua*(1-S[...,0])+va*S[...,0]
 def cell(path,N=576,half=.62,only=False,soft=0,hot=0,smoke=None): # only: the picture alone, in the size it was rendered. soft: takes light away from what is lit (white shells burn out on a stage), not from what glows, hot: from what glows (or a pupil drowns in it)
     L=stage.layers(path);C=stage.pick(L,'Combined');c=np.stack([C['R'],C['G'],C['B']],-1);N=c.shape[0] if only else N;a=np.clip(C['A'],0,1)[...,None];r=stage.film(c/np.maximum(a,1e-4)*(a>0));p=box(r*a,N);A=box(a,N)
     e=stage.pick(L,'Emi');E=box(np.stack([e['R'],e['G'],e['B']],-1),N);g=glow(E,A,N);g=stage.film(g*.55)*np.clip(g.max(-1,keepdims=True)*2,0,1)
     o=p+(1-p)*g*(.30+.70*(1-A));A2=A+(1-A)*g.max(-1,keepdims=True);y=np.arange(N)/N;k=np.maximum(0,np.minimum(1,1-(y-.84)/.15));k=(k*k*(3-2*k))[:,None,None];s=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1));k=k*s((y+.004)/.075)[:,None,None]*s((np.minimum(y,1-y)+.004)/.022)[None,:,None];sm=box((list(stage.pick(L,'thru').values())[0]*(C['A']>.03))[...,None],N)/np.maximum(box((C['A']>.03).astype(float)[...,None],N),1e-3);sm=s((sm-.66)/.05)*(1-s((sm-.84)/.04));k=k*(1-sm+sm*s((y-.015)/.20)[:,None,None]*s((np.minimum(y,1-y)-.005)/.10)[None,:,None]);
-    if smoke is not None: # (seed, how far it has risen in this pose)
-        t=box((list(stage.pick(L,'thru').values())[0]*(C['A']>.03))[...,None],N)/np.maximum(box((C['A']>.03).astype(float)[...,None],N),1e-3);S=np.clip(sm+s((t-1.38)/.04)*(1-s((t-1.56)/.04)),0,1)[...,0];o,A2=wisps(o,A2[...,0],A[...,0],S,g,E.max(-1),N,*smoke);A2=A2[...,None];k=k/np.maximum(1-sm+sm*s((y-.015)/.20)[:,None,None]*s((np.minimum(y,1-y)-.005)/.10)[None,:,None],1e-3)*s((y-.004)/.13)[:,None,None]**np.clip(S+(A[...,0]<.5),0,1)[...,None]
+    if smoke is not None: # (seed, how far it has risen in this pose). where puffs lie over each other the mark adds up, so everything above .7 is smoke here
+        t=box((list(stage.pick(L,'thru').values())[0]*(C['A']>.03))[...,None],N)/np.maximum(box((C['A']>.03).astype(float)[...,None],N),1e-3);S=s((t-.66)/.05)[...,0];o,A2=wisps(o,A2[...,0],A[...,0],S,g,E.max(-1),N,*smoke);A2=A2[...,None];k=k/np.maximum(1-sm+sm*s((y-.015)/.20)[:,None,None]*s((np.minimum(y,1-y)-.005)/.10)[None,:,None],1e-3)*s((y-.004)/.13)[:,None,None]**np.clip(S+(A[...,0]<.5),0,1)[...,None]
     rgb=np.where(A2>1e-3,o/np.maximum(A2,1e-3),0)
     if soft:rgb=np.clip(rgb,0,1)*(1-soft*np.clip(rgb,0,1).max(-1,keepdims=True)*(1-np.clip(E.max(-1,keepdims=True)*1.5,0,1)))
     if hot:rgb=rgb*(1-hot*np.clip(E.max(-1,keepdims=True),0,1))
