@@ -1,22 +1,16 @@
-# the Bishop himself: python bishop.py [res=1152 spp=56 out=bishop]   -> $OUT/<out>.exr with all its layers, and a .png to look at
-import sys,os;HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE);OUTD=os.environ.get('OUT','/tmp/blender');os.makedirs(OUTD,exist_ok=True)
-import body as mh,stage,parts as K,bpy,numpy as np,time,math
-from numpy import sin,cos,pi
-from mathutils.bvhtree import BVHTree
-from mathutils import Vector
-from bishop_pose import *
-ss=K.ss;T0=time.time();say=lambda *a:print(f'{time.time()-T0:6.1f}',*a,flush=True);arg=lambda n,d:next((type(d)(a.split('=')[1]) for a in sys.argv if a.startswith(n+'=')),d)
-RES,SPP,OUT,HALF,TZ=arg('res',720),arg('spp',24),arg('out','b2'),arg('half',.62),arg('tz',.70);R=np.random.RandomState(7)
-s=stage.fresh();D=np.load(OUTD+'/bishop.npz')
-nb,cl=D['nb'],D['clasp'];n,m,n2,m2,ns,ms=[int(D[k]) for k in('n','m','n2','m2','ns','ms')]
-def grid(n,m,c):return [(i*m+j,((i+1)%n)*m+j,((i+1)%n)*m+j+1,i*m+j+1) for i in range(n if c else n-1) for j in range(m-1)]
-def fatt(o,name,a):q=o.data.attributes.new(name,'FLOAT','POINT');q.data.foreach_set('value',np.asarray(a,np.float32).ravel())
-def put(name,vf,mat,sub=0,thick=0,smooth=True,off=-1,mo=0):
-    o=stage.mesh(s,name,vf[0],vf[1],None,smooth);
-    for q in (mat if isinstance(mat,(list,tuple)) else [mat]):o.data.materials.append(q)
-    if sub:q=o.modifiers.new('sub','SUBSURF');q.levels=q.render_levels=sub
-    if thick:q=o.modifiers.new('thick','SOLIDIFY');q.thickness=thick;q.offset=off;q.material_offset=mo;q.material_offset_rim=mo;q.use_even_offset=False
-    return o
+# the Deep Bishop: old, gaunt, drowned and still at it. fish scales and gold, a lure that lights his way, a beard of needles
+from kit import *
+MORE={'cheek/|cheek-volume-decr':1,'cheek/|cheek-bones-incr':.8,'head/head-scale-vert-incr':.6,'neck/neck-scale-vert-incr':.8,'chin/chin-jaw-drop-incr':.4,'torso/torso-scale-horiz-incr':.6,'hands/|hand-fingers-length-incr':1.6,'hands/|hand-fingers-diameter-decr':.8,'@jawOpen':.18}
+STAFF=A([-.365,-.34,0.]);RING=.985;ORB=A([.345,-.40,.53]);R=RN
+def stand(b):
+    b.turn('spine03',[1,0,0],9);b.turn('spine01',[1,0,0],9);b.turn('neck01',[1,0,0],9);b.turn('head',[1,0,0],-6);b.turn('head',[0,0,1],5)
+    for q in 'LR':b.turn('clavicle.'+q,[0,1,0],-6 if q=='L' else 6)
+    b.reach('R',STAFF+[-.036,.076,.50],[-.8,.45,-.7],hand=([.12,-.98,.10],[.97,.12,.0]));b.curl('R',[[66,84,50],[70,86,52],[72,86,54],[74,86,56]],thumb=(18,26,30))
+    b.reach('L',ORB+[.0,.10,-.085],[.8,.5,-.8],hand=([.10,-.95,.30],[-.12,.25,.95]));b.curl('L',[[14,22,16],[18,26,18],[22,30,20],[26,32,22]],thumb=(0,8,10),spread=9)
+PS=Person(stand,age=.9,weight='min',more=MORE);b,p,v,nb=PS.b,PS.p,PS.v,PS.nb;toH=PS.toH
+def fall():
+    F=Fall(p);robe(F,nb);sleeve(F,PS,'R');sleeve(F,PS,'L');F.settle(50);mantle(F,nb);F.settle(62);return F.done()
+D=fallen(fall);n,m,_=D['cope'].shape;n2,m2,_=D['robe'].shape;ns,ms,_=D['sleeveR'].shape;D={k:a.reshape(-1,3) for k,a in D.items()};cl=A([0,nb[1]-.150,nb[2]-.085])
 # ---- what things are made of
 SC=K.picture('scales',K.scales());BD=K.picture('band',K.band())
 NAVY,NAVY2,GOLD,PATINA=(.010,.028,.085),(.022,.075,.17),(.72,.43,.13),(.035,.13,.12)
@@ -41,8 +35,6 @@ def bone(c1=(.62,.58,.44),c2=(.16,.17,.12),name='bone'):M=K.Mat(name);k=M.noise(
 def shell_():M=K.Mat('shell');k=M.noise(60,6);return M.end(M.mix(M.step(k,.35,.7),(.42,.44,.40),(.12,.15,.15)),.75,0,M.bump(k,.0025,.9),thru=.05)
 def weed():M=K.Mat('weed');k=M.noise(18,4);return M.end(M.mix(k,(.006,.022,.018),(.030,.060,.022)),.28,0,None,coat=.8,cr=.1,thru=.45)
 def wood():M=K.Mat('wood');z=M.n('ShaderNodeMapping',i_0=M.n('ShaderNodeTexCoord',out='Object'),i_Scale=(1,1,.12));k=M.noise(60,6,.6,vec=z);return M.end(M.mix(M.step(k,.35,.7),(.030,.026,.028),(.10,.085,.075)),.55,0,M.bump(k,.004,.9),coat=.25)
-def fire(c,e,name='fire'):M=K.Mat(name);return M.end((0,0,0),1.,0,emit=c,es=e)
-def jelly(c,e):M=K.Mat('jelly');f=M.n('ShaderNodeLayerWeight',out='Facing',i_Blend=.35);v=M.step(M.noise(26,4,.6,dist=.6),.50,.60);return M.end((.10,.30,.32),.08,0,M.bump(M.noise(20,3),.004),sss=.6,sssr=(.4,.7,.7),scale=.03,coat=1.,emit=M.mix(v,c,(.02,.10,.14)),es=M.math('MULTIPLY',M.math('SUBTRACT',1.,M.math('MULTIPLY',f,.75)),e),thru=.9)
 def glass():M=K.Mat('glass');v=M.step(M.noise(16,5,.6,dist=1.2),.545,.60);return M.end((.004,.010,.020),.05,0,None,coat=1.,cr=.02,emit=(.12,.65,1.),es=M.math('MULTIPLY',v,6.))
 Mg,Ml,Mli,Msk,Mb,Msh,Mw,Mwd=gold(),lining(),linen(),skin(),bone(),shell_(),weed(),wood()
 # ---- the mantle: scales that grow from the neck, gold along its edges, red inside
@@ -50,17 +42,17 @@ th=np.linspace(.20,2*pi-.20,n);t=np.linspace(0,1,m);A,Tt=np.meshgrid(th,t,indexi
 near=ed<=hm;cope=put('cope',(D['cope'],[q[::-1] for q in grid(n,m,False)]),[cloth_mat('cope','su','sv',('bd',.070,'bl')),Ml],sub=1 if n<120 else 1,thick=.007,mo=1,off=1)
 fatt(cope,'su',A/(2*pi)*48/4);fatt(cope,'sv',-Tt*1.15/.030/4);fatt(cope,'bd',np.where(near,ed,hm));fatt(cope,'bl',np.where(near,Tt*1.15,A*rad))
 put('robe',(D['robe'],grid(n2,m2,True)),Mli,sub=1,thick=.004)
-for q in 'RL':put('sleeve'+q,(D['sleeve'+q],grid(ns,ms,True)),Mli,sub=1,thick=.006)
+for q in 'RL':put('sleeve'+q,(D['sleeve'+q],grid(ns,ms,True)),Mli,q,sub=1,thick=.006)
 # ---- skin that shows: face and hands. a cowl closes round the face
 real=np.zeros(mh.N,bool);real[mh.rng('body')]=True;hd=mh.weight('head','neck','jaw','special','oris','orbic','levator','temporalis','oculi','risorius','eye')>.5;hn=mh.weight('wrist','finger','metacarpal','lowerarm02')>.5
-P,F,_=mh.part(p,(hd|hn)&real);put('skin',(P,F),Msk,sub=2)
-r0=v;g=b.G['head'];toH=lambda q:np.asarray(q,float)@g[:3,:3].T+g[:3,3]
+PS.face(Msk);PS.hands(Msk)
+r0=v
 fx,fz=r0[:,0]/.064,(r0[:,2]-(r0[mh.rng('helper-l-eye')][:,2].mean()-.012))/.088;face=(fx*fx+fz*fz<1)&(r0[:,1]<b.h['head'][1]-.045)
 P,F,ids=mh.part(p,hd&real&~face);me=bpy.data.meshes.new('t');me.from_pydata([tuple(q) for q in P],[],F);me.update();N_=np.array([q.normal for q in me.vertices]);k=ss(b.h['head'][1]-.02,b.h['head'][1]-.09,r0[ids][:,1]);P=P+N_*(.011+.010*k[:,None])
-Mc=K.Mat('cowl');q=Mc.noise(8,6);Mc=Mc.end(Mc.mix(q,(.006,.012,.028),(.016,.030,.055)),.5,0,Mc.bump(Mc.math('ADD',Mc.noise(16,5,vec=Mc.n('ShaderNodeMapping',i_0=Mc.n('ShaderNodeTexCoord',out='Object'),i_Scale=(1.6,1.6,.35))),Mc.math('MULTIPLY',Mc.n('ShaderNodeTexNoise',i_Scale=300,i_Detail=2),.12)),.012,.8),coat=.4,cr=.2,sheen=.3);put('cowl',(P,F),Mc,sub=2,thick=.006)
+Mc=K.Mat('cowl');q=Mc.noise(8,6);Mc=Mc.end(Mc.mix(q,(.006,.012,.028),(.016,.030,.055)),.5,0,Mc.bump(Mc.math('ADD',Mc.noise(16,5,vec=Mc.n('ShaderNodeMapping',i_0=Mc.n('ShaderNodeTexCoord',out='Object'),i_Scale=(1.6,1.6,.35))),Mc.math('MULTIPLY',Mc.n('ShaderNodeTexNoise',i_Scale=300,i_Detail=2),.12)),.012,.8),coat=.4,cr=.2,sheen=.3);put('cowl',(P,F),Mc,'head',sub=2,thick=.006)
 # eyes without a pupil
 for q in 'lr':
-    e=mh.rng(f'helper-{q}-eye');c=p[e].mean(0);put('eye'+q,K.ball(c,.0128,20,12),fire((.30,.90,1.),9,'eye'))
+    e=mh.rng(f'helper-{q}-eye');c=p[e].mean(0);put('eye'+q,K.ball(c,.0128,20,12),fire('eye',(.30,.90,1.),9,True),'head')
 # a beard of needles, rooted in the jaw
 head=[i for i in np.nonzero(hd&real)[0]];tree=BVHTree.FromPolygons([tuple(q) for q in p],[tuple(f) for f,g_ in zip(mh.FACES,mh.FG) if g_=='body' and all(hd[i] for i in f)])
 ey=r0[mh.rng('helper-l-eye')][:,2].mean();L=[]
@@ -69,11 +61,11 @@ for row,(zz,cnt,ln,sp) in enumerate(((-.098,15,.105,74),(-.086,12,.070,62),(-.07
         a=math.radians((i/(cnt-1)*2-1)*sp+R.uniform(-3,3));q=toH([sin(a)*.12,b.h['head'][1]-.03-cos(a)*.13,ey+zz+.020*(1-cos(a))]);c=toH([0,b.h['head'][1]-.03,ey+zz]);h,nr,_,_=tree.ray_cast(Vector(q),Vector(c-q))
         if h is None:continue
         k=(1-.45*abs(sin(a))**1.5)*R.uniform(.8,1.15);d=np.array(nr)*.75+np.array([0,-.10,-.85]);L.append(K.cone(np.array(h)-np.array(nr)*.004,d,.0044-.0007*row,ln*k,bend=(sin(a)*.05,-.16,-.30),n=8,m=10))
-put('needles',K.join(L),Mb)
+put('needles',K.join(L),Mb,'head')
 # ---- the mitre: two leaves that lean together, a gold rim, the fork of the Abyss
 bz=ey+.052;H=lambda f:.315*(.34+.66*np.abs(sin(f))**1.7)
 def leaf(f,w,o=0):h=w*H(f);a=(.096+o)*(1+.20*sin(pi*np.minimum(w*.62,1)));c=(.113+o)*(1+.10*sin(pi*np.minimum(w*.7,1))-.52*w**2.4);return np.stack([a*cos(f),-.048+c*sin(f)+.03*w*w,bz+h],-1)
-N1,N2=96,26;f=np.linspace(0,2*pi,N1,endpoint=False);w=np.linspace(0,1,N2);A,Wd=np.meshgrid(f,w,indexing='ij');V=toH(leaf(A,Wd).reshape(-1,3));mt=put('mitre',(V,grid(N1,N2,True)),[cloth_mat('mitre','su','sv',('bd',.040,'bl'),scale=.8,wetz=-9),Ml],sub=2,thick=.009,mo=1,off=1)
+N1,N2=96,26;f=np.linspace(0,2*pi,N1,endpoint=False);w=np.linspace(0,1,N2);A,Wd=np.meshgrid(f,w,indexing='ij');V=toH(leaf(A,Wd).reshape(-1,3));mt=put('mitre',(V,grid(N1,N2,True)),[cloth_mat('mitre','su','sv',('bd',.040,'bl'),scale=.8,wetz=-9),Ml],'head',sub=2,thick=.009,mo=1,off=1)
 hh=Wd*H(A);up=(1-Wd)*H(A)*.8+.004;fatt(mt,'su',A/(2*pi)*18/4);fatt(mt,'sv',hh/.036/4);fatt(mt,'bd',np.where(hh<up+.022,np.maximum(hh-.002,0),up+.022));fatt(mt,'bl',A*.11)
 front=lambda x,h,o=.010:(lambda f_:toH(leaf(f_,h/H(f_),o)))(-pi/2+x/.104)
 L=[];rim=np.linspace(0,2*pi,220,endpoint=False);L.append(K.tube(toH(leaf(rim,np.ones(220),.003)),.0062,10,closed=True))
@@ -83,22 +75,22 @@ for sg in(1,-1):L.append(K.tube(np.array([front(sg*.047*sin(k*pi/2)**.75,.125-.0
 for x,h in((0,.228),(.047,.205),(-.047,.205)):
     c=front(x,h,.013);u_=front(x,h+.03,.013)-c;L.append(K.cone(c,u_,.0125,.036,n=10));
     for sg in(1,-1):L.append(K.cone(c+u_*.1,front(x+sg*.012,h-.018,.013)-c,.0050,.020,n=6))
-L.append(K.ring(front(0,.075,.013),.012,.0040,normal=front(0,.075,.02)-front(0,.075,.013),n=28,k=8)[0]);put('gilt',K.join(L),Mg)
-put('gem',K.ball(front(0,.024,.012),.0125,20,12),fire((.08,.60,1.),3.5,'gem'));put('gemring',K.ring(front(0,.024,.013),.0165,.0038,normal=front(0,.024,.02)-front(0,.024,.012),n=30,k=8)[0],Mg)
+L.append(K.ring(front(0,.075,.013),.012,.0040,normal=front(0,.075,.02)-front(0,.075,.013),n=28,k=8)[0]);put('gilt',K.join(L),Mg,'head')
+put('gem',K.ball(front(0,.024,.012),.0125,20,12),fire('gem',(.08,.60,1.),3.5),'head');put('gemring',K.ring(front(0,.024,.013),.0165,.0038,normal=front(0,.024,.02)-front(0,.024,.012),n=30,k=8)[0],Mg,'head')
 # ---- the lure
-top=front(0,.300,.0);LB=top+np.array([-.118,-.185,-.110]);P=K.spline([top+[0,.012,-.03],top+[.002,-.02,.050],top+[-.030,-.085,.098],top+[-.092,-.155,.050],LB+[.0,.004,.036]],46);put('stalk',K.tube(P,.0105*(1-.55*np.linspace(0,1,46))*(1+.10*sin(np.arange(46)*1.9)),12),Msk)
-put('lure',K.ball(LB,.036,36,22,(1,1,1.12)),jelly((.10,.80,.70),3.2));L=[]
+top=front(0,.300,.0);LB=top+np.array([-.118,-.185,-.110]);P=K.spline([top+[0,.012,-.03],top+[.002,-.02,.050],top+[-.030,-.085,.098],top+[-.092,-.155,.050],LB+[.0,.004,.036]],46);put('stalk',K.tube(P,.0105*(1-.55*np.linspace(0,1,46))*(1+.10*sin(np.arange(46)*1.9)),12),Msk,'head')
+put('lure',K.ball(LB,.036,36,22,(1,1,1.12)),jelly('lure',(.10,.80,.70),3.2),'head');L=[]
 for i in range(9):a=i*2*pi/9;L.append(K.tube(K.spline([LB+np.array([cos(a)*.018,sin(a)*.018,-.030]),LB+np.array([cos(a)*.028,sin(a)*.028,-.060]),LB+np.array([cos(a+.8)*.022,sin(a+.8)*.022,-.085-.03*R.rand()])],12),.0022*(1-.7*np.linspace(0,1,12)),6))
-put('threads',K.join(L),jelly((.1,.8,.7),1.2))
+put('threads',K.join(L),jelly('threads',(.1,.8,.7),1.2),'head')
 # ---- the sceptre: a pierced ring, seven thorns, a bead that burns
-hx=b.at('finger3-1.R')*.5+b.at('finger1-2.R')*.5;ST=np.array([STAFF[0],STAFF[1],0]);C=ST+[0,0,RING];nrm=np.array([.22,-1,0.]);z=np.linspace(-.45,.895,70);put('shaft',K.tube(np.stack([ST[0]+.004*sin(z*9),ST[1]+.004*cos(z*7),z],-1),.0125+.0018*sin(z*37)+.0012*sin(z*83),14),Mwd)
+hx=b.at('finger3-1.R')*.5+b.at('finger1-2.R')*.5;ST=np.array([STAFF[0],STAFF[1],0]);C=ST+[0,0,RING];nrm=np.array([.22,-1,0.]);z=np.linspace(-.45,.895,70);put('shaft',K.tube(np.stack([ST[0]+.004*sin(z*9),ST[1]+.004*cos(z*7),z],-1),.0125+.0018*sin(z*37)+.0012*sin(z*83),14),Mwd,'Rh')
 rg,rx,ry=K.ring(C,.094,.0115,nrm,72,14);L=[rg,K.ring(C,.094,.0045,nrm+[0,0,.0],72,8,sx=1.13)[0]]
 for i in range(7):a=pi/2+i*2*pi/7;d=rx*cos(a)+ry*sin(a);L+= [K.cone(C+d*.100,d,.0135,.062,n=10),K.ball(C+d*.101,.0165,14,8)]
 for q in(.60,.72,.86,.905):L.append(K.ring(ST+[0,0,q],.0165+.004*(q>.88),.0052,(0,0,1),28,8)[0])
 for sg in(1,-1):L.append(K.tube(K.spline([ST+[0,0,.90],C-ry*.060+rx*sg*.030,C-ry*.030+rx*sg*.050,C+ry*.012+rx*sg*.041],22),.0060*(1-.6*np.linspace(0,1,22)),8))
-put('ring',K.join(L),Mg);put('bead',K.ball(C,.031,30,18),fire((.06,.50,1.),4.5,'bead'))
+put('ring',K.join(L),Mg,'Rh');put('bead',K.ball(C,.031,30,18),fire('bead',(.06,.50,1.),4.5),'Rh')
 # ---- the orb over his other hand, in two rings
-O=ORB+[0,0,.035];put('orb',K.ball(O,.043,36,22),glass());put('orbs',K.join([K.ring(O,.062,.0032,(.5,-.6,.6),64,8)[0],K.ring(O,.072,.0032,(-.7,-.5,.45),64,8)[0]]),Mg)
+O=ORB+[0,0,.035];put('orb',K.ball(O,.043,36,22),glass(),'Lh');put('orbs',K.join([K.ring(O,.062,.0032,(.5,-.6,.6),64,8)[0],K.ring(O,.072,.0032,(-.7,-.5,.45),64,8)[0]]),Mg,'Lh')
 # ---- a standing collar, the clasp, the stole
 nc=nb+[0,.0,.035];a=np.linspace(-pi/2+.62,1.5*pi-.62,70);w=np.linspace(0,1,14);A,Wd=np.meshgrid(a,w,indexing='ij');bk=.5+.5*sin(A);V=np.stack([nc[0]+(.094+.040*Wd**1.4)*cos(A)*1.05,nc[1]+.012+(.094+.044*Wd**1.4)*sin(A),nc[2]-.01+Wd*(.050+.090*bk)],-1).reshape(-1,3);col=put('collar',(V,grid(70,14,False)),[cloth_mat('collar','su','sv',('bd',.03,'bl'),scale=.8,wetz=-9),Ml],sub=1,thick=.007,mo=1,off=1);hh=(1-Wd)*(.050+.090*bk);fatt(col,'su',A/(2*pi)*18/4);fatt(col,'sv',hh/.036/4);fatt(col,'bd',hh);fatt(col,'bl',A*.12);put('collarrim',K.tube(V.reshape(70,14,3)[:,-1],.0052,8),Mg)
 cb=BVHTree.FromPolygons([tuple(q) for q in D['cope']],[tuple(q) for q in grid(n,m,False)]);h=cb.ray_cast(Vector((0,-1,cl[2]-.004)),Vector((0,1,0)))[0];rb=BVHTree.FromPolygons([tuple(q) for q in D['robe']],[tuple(q) for q in grid(n2,m2,True)]);zc=nb[2]-.135;c=np.array(rb.ray_cast(Vector((0,-1.2,zc)),Vector((0,1,0)))[0])+[0,-.026,0];q=np.array([0,-1,.12]);L=[K.ring(c,.044,.0085,q,48,12)[0],K.ring(c,.029,.0042,q,40,8)[0],K.ball(c+[0,.012,0],.043,28,14,(1,.30,1))]
@@ -107,7 +99,7 @@ for i in range(7):a=pi/2+i*2*pi/7;d=x_*cos(a)+y_*sin(a);L.append(K.cone(c+d*.046
 for sg in(1,-1): # chains from the clasp up to the mantle's edges
     a_=c+[sg*.050,.004,.012];E_=D['cope'].reshape(n,m,3)[(n-1 if sg<0 else 0),int(m*.16)];mid=(a_+E_)/2+[0,-.020,-.030];Pq=K.spline([a_,mid,E_],15)
     for i in range(14):d_=Pq[i+1]-Pq[i];L.append(K.ring((Pq[i]+Pq[i+1])/2,.0080,.0024,np.cross(d_,[0,1,0]) if i%2 else [0,-1,.1],16,6,sx=1.)[0])
-put('clasp',K.join(L),Mg);put('claspgem',K.ball(c+[0,-.004,.0],.021,26,14,(1,.62,1)),fire((.06,.55,1.),3,'claspgem'))
+put('clasp',K.join(L),Mg);put('claspgem',K.ball(c+[0,-.004,.0],.021,26,14,(1,.62,1)),fire('claspgem',(.06,.55,1.),3))
 rb=BVHTree.FromPolygons([tuple(q) for q in D['robe']],[tuple(q) for q in grid(n2,m2,True)])
 def drop(tr,x,z,o=.007):
     h,nr,_,_=tr.ray_cast(Vector((x,-1.2,z)),Vector((0,1,0)));return None if h is None else np.array(h)+[0,-o,0]
@@ -135,21 +127,17 @@ def colony(name,at,r,cnt,size,ref):
     return o
 eye=np.array([1.5,-4.,1.2]);L=[]
 V,_=surf('cope');shR=V[np.argmin(np.linalg.norm(V-[-.19,-.10,.60],axis=1))];shL=V[np.argmin(np.linalg.norm(V-[.20,-.06,.60],axis=1))]
-L+=colony('cope',shR,.085,46,.0125,eye)+colony('cope',shR+[-.06,-.02,-.12],.06,22,.010,eye)+colony('cope',shL+[.02,0,-.03],.07,30,.0115,eye)+colony('mitre',toH([-.085,-.09,bz+.085]),.055,26,.0085,eye)+colony('mitre',toH([.07,-.12,bz+.17]),.035,12,.0065,eye)+colony('collar',nc+[.10,.02,.08],.05,14,.0075,eye)
+Lh=colony('mitre',toH([-.085,-.09,bz+.085]),.055,26,.0085,eye)+colony('mitre',toH([.07,-.12,bz+.17]),.035,12,.0065,eye);put('barnaclesH',K.join(Lh),Msh,'head');L+=colony('cope',shR,.085,46,.0125,eye)+colony('cope',shR+[-.06,-.02,-.12],.06,22,.010,eye)+colony('cope',shL+[.02,0,-.03],.07,30,.0115,eye)+colony('collar',nc+[.10,.02,.08],.05,14,.0075,eye)
 put('barnacles',K.join(L),Msh)
 def hang(P0,cnt,l0,l1,w0=.0045):
     o=[]
     for i in range(cnt):
         q=np.array(P0[R.randint(len(P0))])+R.normal(0,.004,3);l=R.uniform(l0,l1);k=14;t_=np.linspace(0,1,k);sw=R.uniform(-.5,.5,2);P=np.stack([q[0]+l*(.10*sw[0]*t_+.06*sin(t_*7+i)*t_),q[1]-.006+l*(.08*sw[1]*t_+.05*sin(t_*6+i*2)*t_)-.01*t_,q[2]-l*t_],-1);o.append(K.tube(P,w0*R.uniform(.6,1.3)*(1-.85*t_**2)*(1+.35*sin(t_*19+i)),6,flat=.28))
     return o
-brim=[toH(leaf(a,.004/H(a),.012)) for a in np.r_[np.linspace(-pi/2-1.9,-pi/2-.75,16),np.linspace(-pi/2+.75,-pi/2+1.9,16)]];L=hang(brim,40,.06,.24)
-L+=hang([shR+[x,-.02,.0] for x in(-.05,-.02,0,.03)],14,.08,.24)+hang([C-ry*.098+rx*x for x in(-.05,-.02,.02,.05)],14,.05,.20)+hang([D['sleeveR'].reshape(ns,ms,3)[i,-1] for i in range(ns) if D['sleeveR'].reshape(ns,ms,3)[i,-1,2]<.40],14,.05,.18)+hang([D['sleeveL'].reshape(ns,ms,3)[i,-1] for i in range(ns) if D['sleeveL'].reshape(ns,ms,3)[i,-1,2]<.42],14,.05,.18)
+brim=[toH(leaf(a,.004/H(a),.012)) for a in np.r_[np.linspace(-pi/2-1.9,-pi/2-.75,16),np.linspace(-pi/2+.75,-pi/2+1.9,16)]];put('weedH',K.join(hang(brim,40,.06,.24)),Mw,'head')
+L=hang([shR+[x,-.02,.0] for x in(-.05,-.02,0,.03)],14,.08,.24);put('weedS',K.join(hang([C-ry*.098+rx*x for x in(-.05,-.02,.02,.05)],14,.05,.20)),Mw,'Rh');put('weedR',K.join(hang([D['sleeveR'].reshape(ns,ms,3)[i,-1] for i in range(ns) if D['sleeveR'].reshape(ns,ms,3)[i,-1,2]<.40],14,.05,.18)),Mw,'R');put('weedL',K.join(hang([D['sleeveL'].reshape(ns,ms,3)[i,-1] for i in range(ns) if D['sleeveL'].reshape(ns,ms,3)[i,-1,2]<.42],14,.05,.18)),Mw,'L')
 put('weed',K.join(L),Mw)
-say('built',sum(len(o.data.vertices) for o in s.collection.objects if o.type=='MESH'),'points')
-# ---- light: the forge's lamps, and what he carries
-at=[arg('tx',-.03),-.05,TZ];stage.camera(s,at,HALF);stage.lights(s,[0,-.05,.62],k=arg('k',1.))
-for c,e,cc in((LB,2.2,(.45,1,.95)),(C,2.6,(.4,.9,1)),(O,1.1,(.35,.85,1))):
-    l=bpy.data.lights.new('l','POINT');l.energy=e;l.color=cc;l.shadow_soft_size=.05;o=bpy.data.objects.new('l',l);o.location=c;s.collection.objects.link(o)
-for k in('lure','bead','orb'):
-    o=bpy.data.objects[k];o.visible_shadow=False
-f=stage.shoot(s,OUTD+'/'+OUT,RES,SPP,passes=True);stage.look(f,f'{OUTD}/{OUT}.png');say('seen')
+for c,e,cc,g_ in((LB,2.2,(.45,1,.95),'head'),(C,2.6,(.4,.9,1),'Rh'),(O,1.1,(.35,.85,1),'Lh')):lamp(c,e,cc,g_)
+for k in('lure','orb'):bpy.data.objects[k].visible_shadow=False
+sR,eR,wR=PS.arm('R');sL,eL,wL=PS.arm('L')
+show(dict(neck=PS.at('neck01'),R=(sR,eR,wR,.55),L=(sL,eL,wL,.5)),at=(-.03,-.05,.70),half=.62)

@@ -6,7 +6,7 @@ function img(name){let a=ART[name];if(!a){a=ART[name]={im:null,ok:false};if(DOM)
 // the page on claude.ai may hold 512 files, so its smallest pictures come together in one (tools/build.js --page); everywhere else there is no pack
 let PACKED=null;const smallPics=()=>PACKED||(PACKED=fetch(artBase+'pack.json').then(r=>r.ok?r.json():Promise.reject(r.status)).catch(e=>{PACKED=null;throw e}));
 // lets go of big pictures nobody needs right now; they come back out of the browser's own cache
-function trimArt(keep){const L=Object.keys(ART).filter(n=>/^(g_)?[cr]_/.test(n)&&ART[n].ok&&!keep.has(n));if(L.length>10)L.slice(0,L.length-10).forEach(n=>{delete ART[n]});
+function trimArt(keep){Object.keys(ART).forEach(n=>{if(n.startsWith('big_')&&n!=='big_'+(G&&G.o&&G.o.rival))delete ART[n]});const L=Object.keys(ART).filter(n=>/^(g_)?[cr]_/.test(n)&&ART[n].ok&&!keep.has(n));if(L.length>10)L.slice(0,L.length-10).forEach(n=>{delete ART[n]});
   // and of arenas nobody stands in: up to ten megabytes each once they are unpacked
   const here=[V.look,V.homeK,typeof hereNow==='function'?hereNow():''],A=Object.keys(ART).filter(n=>/^[bns]_\w+_[plvuh]$/.test(n)&&ART[n].ok&&!here.includes(n.split('_')[1]));if(A.length>4)A.slice(0,A.length-4).forEach(n=>{delete ART[n]})}
 const whenImg=names=>Promise.all(names.map(n=>new Promise(r=>{const a=img(n);if(a.ok||a.bad||!DOM)r();else(a.wait=a.wait||[]).push(r)})));

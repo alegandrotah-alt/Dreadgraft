@@ -25,11 +25,11 @@ def shape(mix):
             a,b=n.split('|');v+=target(a+'l-'+b)*k;v+=target(a+'r-'+b)*k
         else:v+=target(n)*k
     return v
-def human(age=.8,muscle='average',weight='min',more={}):
+def human(age=.8,muscle='average',weight='min',more={},sex='male'): # adults only: 0 is 25 years, 1 is 90
     m={}
     for r in('caucasian','asian','african'):
-        m[f'macrodetails/{r}-male-old']=age/3;m[f'macrodetails/{r}-male-young']=(1-age)/3
-    for a,k in(('old',age),('young',1-age)):m[f'macrodetails/universal-male-{a}-{muscle}muscle-{weight}weight']=k
+        m[f'macrodetails/{r}-{sex}-old']=age/3;m[f'macrodetails/{r}-{sex}-young']=(1-age)/3
+    for a,k in(('old',age),('young',1-age)):m[f'macrodetails/universal-{sex}-{a}-{muscle}muscle-{weight}weight']=k
     m.update(more);v=shape(m);return np.stack([v[:,0],-v[:,2],v[:,1]],1)*.1
 RG=json.load(open(R+'rigs/standard/rig.default.json'));RG=RG.get('bones',RG);GR=json.load(open(R+'mesh_metadata/basemesh_vertex_groups.json'))
 W=json.load(open(R+'rigs/standard/weights.default.json'))['weights']

@@ -1,12 +1,4 @@
-- Apexes fight in chains now. Each wants something else: one has to toll once, one has to be slain, one has to reach 1,400 power. When the last link breaks it gets a second body, 300 more power and a stronger skill, and if it wasn't in the arena, it comes to your hand.
-- An apex can lead the long night. It's in your deck from the first door, some brands are for it alone, and its scars stay. With the third one it throws itself before your core, once a night.
-- Whoever has seen the dawn can go into darker nights, five steps of them. The shared night has a leader too, the same one for everybody, whether it's yours or not.
-- Behind a third door something breathes: beat it and two of its kind follow you. And there's a new quiet place, the needle: it teaches one of your creatures another skill.
-- The rules have a page about apexes, and a tap on one tells you what holds it.
-- All twelve arenas are built anew: burning mills, a dead city, a station in the rain. Each has a light and a weather of its own.
-- What burns lights up everybody near it, wet floors mirror every move, sparks bounce, hot air shimmers, and marks on the floor cool down slowly.
-- The arena has depth: tilt your phone, and towers slide past each other. Clouds drift, windows go out, and the fires beat with the music.
-- Bosses, engines and apexes step onto a stage with lights of their own.
-- Open a card and move your finger over it: the creature stands before its frame and breathes, and metal catches the light.
-- All creatures, rivals, relics and engines are forged again. Rivals that were cut off at the side of their picture are whole, and the Sinewhydra has new heads.
-- Settings, Effects: Full, Rich, Some or Plain. A phone that can't keep up turns it down by itself.
+- The twelve bosses are made anew: cloth that falls, worn iron, skin, bone and smoke. Mother Bramble wears a coat of dead leaves, the Bulwark is a fortress that learned to walk, the Stoker's fire burns behind an open door, and the Hands really hold your core.
+- When a boss arrives you see it twice as sharp as before.
+- They show how they fare: they raise what they carry when their rule strikes, and when their core breaks, their light goes out.
+- A phone that is too old for the game now says what to update instead of staying black.

@@ -53,6 +53,7 @@ tools/memory_test.sh apks new-large      # on an Android emulator: starts apks/n
 node tools/perf.js ../old/www www        # how long a frame and a new graft take, here and in another version
 node tools/bake.js creatures|me|rivals|tools|things|pots|props|wonders|letters|logo|ui|thumbs   # forges the pictures in www/gfx (minutes)
 node tools/horizon.js 1100         # forges the towers, furnaces and ruins of the skylines for arenas.py (into /tmp/horizon)
+tools/blender/all.sh [figure]      # models, dresses and renders the twelve bosses with Blender (art/BLENDER.md says how to set it up; ten minutes each)
 python3 tools/arenas.py [arena] [--only p,l,v] [--k .5 --to /tmp/try]   # paints the arenas and the maps of their floors (floors in C, skies in Python; needs opencv and pillow; half an hour for all)
 python3 tools/wastes.py [region]         # paints the landscapes of the road from the same numbers that place its stops
 python3 tools/music.py                   # composes and renders the music in www/music

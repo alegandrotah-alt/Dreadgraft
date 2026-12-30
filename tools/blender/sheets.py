@@ -1,0 +1,10 @@
+# from the four big renders to the game's own pictures: python tools/blender/sheets.py <rival>... | all      (reads $OUT/F_<figure>_<pose>.exr, writes www/gfx/r_*.webp, g_r_*.webp, big_*.webp for the arrival, and art/frames/rivals.json)
+import sys,os,json;HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE);import cell
+REPO=os.environ.get('REPO',os.path.join(HERE,'../..'));O=os.environ.get('OUT','/tmp/blender')
+# rival: figure, half the picture's height in metres, where its middle is (share of the width), and how large it stands
+WHO=dict(bramble=('bramble',.62,.46,.463),gulp=('bishop',.62,.432,.463),batter=('suture',.62,.47,.463),stoker=('stoker',.645,.47,.445),lady=('tempest',.62,.47,.463),key=('bulwark',.62,.47,.463),dust=('dust',.62,.46,.463),hands=('hands',.62,.50,.463),cock=('watchspire',.685,.48,.419),line9=('juggernaut',.655,.47,.438),fumo=('oracle',.635,.45,.452),mould=('template',.635,.47,.452))
+def do(r):
+    f,h,gx,u=WHO[r]
+    if not all(os.path.exists(f'{O}/F_{f}_{w}.exr') for w in('i0','i1','hit','ow')):print(r,'not rendered yet');return
+    out=REPO+'/www/gfx';cell.large([cell.cell(f'{O}/F_{f}_{w}.exr',half=h,only=True) for w in('i0','hit')],out,r);cell.sheets([cell.cell(f'{O}/F_{f}_{w}.exr',half=h) for w in('i0','i1','hit','ow')],out,r);J=REPO+'/art/frames/rivals.json';D=json.load(open(J));D[r]=dict(gx=gx,gy=1,u=u,w=u,bl=1);json.dump(D,open(J,'w'),separators=(',',':'));print(r,[os.path.getsize(f'{out}/{k}{r}.webp')//1024 for k in('r_','g_r_','big_')],'KB')
+if __name__=='__main__':[do(r) for r in(WHO if sys.argv[1:]==['all'] else sys.argv[1:])]
