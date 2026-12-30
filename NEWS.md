@@ -1,3 +1,6 @@
 - All thirteen bosses are made anew: cloth that falls, worn iron, skin, bone and smoke. Mother Bramble wears a coat of dead leaves, the Stoker's fire burns behind an open door, the Bulwark is a fortress that learned to walk.
 - When a boss arrives you see it twice as sharp as before, and on a phone held sideways its name no longer runs off the screen and hides nobody's head.
 - They show how they fare: they raise what they carry when their rule strikes, and when their core breaks, their light goes out. The Juggernaut drives through your lanes itself now, one after the other.
+- Something beats off the road. Seven old gates stand in the wastes, if you look closely. Each opens to one bloodline and what it does best, and behind each lies a heart: a third bonus, with twelve cards of that bloodline, that is a rule of its own.
+- A lost duel shows how near it was, and Again starts at once. Your best try races you as a mark under their core.
+- In the long night you carry more shards with every duel, and lose them with your core. At any door you can walk home, keep them, and bring one creature with you that you made that night.

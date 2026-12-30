@@ -15,16 +15,17 @@ The sun has been a black hole in the sky for nine hundred years. You wake up in 
 - **Cards you can turn:** on its page a card is a small window. The creature stands before its frame and breathes, and metal and foil answer your finger.
 - **The road** runs through twelve painted regions, one after the other, and you walk it: 31 rivals from the Rotwood to the Black Throne, nine bosses that bend the rules, and an ending.
 - **Beside the road** there's more. *Hunts:* 36 beasts, nine ways to fight that no duel has. One flees from lane to lane, one charges your strongest, one lays what you laid a round ago, one is a mouth in the floor that wants to be fed. They hide nothing, and what you beat serves you; then its alpha comes. *Lairs:* twelve apexes, one in every region, that fight three different ways. There is one of each, and a deck bears only one. *Vaults:* twelve locks that open to a single slam, with an old horror behind each.
+- **Seven old gates** stand off the road, where something beats and no path leads. Each opens to one bloodline and what it does best: roots that only burn, a machine that wants lightning on its contacts, skin that has to be fed. The first ones you see belong to blood you find much later. Behind each lies a heart: with twelve cards of its bloodline in a deck it beats, and that isn't a bigger number but a rule of its own.
 - **The last city:** past the throne the wall has fallen. Sixteen more rivals in four arenas that each do something of their own: things lie about for whoever wins the lane, a war train comes through, lanterns favour one bloodline after the other, a belt moves everybody along. Their bosses change the rules again when their core cracks. Fourteen new creatures live out there, and the second ending.
 - **Oaths:** every rival you beat has three, over one, two and three flames. Each bends the duel: nobody grafts, a broken altar in the middle, their deck in your hands, Abyss blood in every creature. 28 rules in all, over 47 rivals, and each asks for another deck (the game can fill one for you). Flames open up more: a stronger start to the long night, one more forged creature in your deck.
 - **Hunters:** every night three of them find you, the same three for everyone. Each plays by a rule of its own and leaves you a creature you can't find anywhere else. Beat all three and one of them serves you, name, trophies and all.
 - **Apexes in chains:** the twelve rulers of the lairs fight bound. Each wants something else before its chains break: to toll once, to be slain, to stand through two slams, to see four creatures die. Then it gets a second body, more power and a stronger skill until the duel is over, and if it lies in your pile at that moment, it comes to your hand.
-- **The long night:** ten duels until dawn with a deck you build on the way, one core for the whole night, 18 brands. An apex you own can lead it: the packs suit it, eight more brands are for it alone, it earns three scars that stay, and once it has seen the dawn, darker nights open to it. Doors say what comes after them, and behind a third one something breathes. Once a day there's a shared night that is the same for everyone, its leader too.
+- **The long night:** ten duels until dawn with a deck you build on the way, one core for the whole night, 18 brands. An apex you own can lead it: the packs suit it, eight more brands are for it alone, it earns three scars that stay, and once it has seen the dawn, darker nights open to it. Doors say what comes after them, and behind a third one something breathes. Once a day there's a shared night that is the same for everyone, its leader too. With every duel you carry more, and lose it with your core: at any door you can walk home, keep it, and bring one creature with you that you made that night.
 - **One slam:** 60 executions, each to be done in a single slam. No luck.
 - **The titan of the week:** three creatures in one, with a core far too big for one duel. What you break stays broken until Sunday. Hit it where it's cracked, and mind its fist. Break all of it and a bigger one wakes up.
 - **By letter:** duel a friend, each on your own phone, whenever it suits you, through any app that can send text. Every message is an answer and an opening; there is no server, and both phones play out exactly the same duel.
 - **A friend:** or two players on one phone, or send a code and let them duel your deck.
-- **Feats:** 55 things worth doing once.
+- **Feats:** 65 things worth doing once.
 - **Your progress stays.** The Android app keeps a copy of your game outside the page and in Documents, and every build is signed with the same key, so an update goes over the old app and nothing is lost. A copy can also be saved by hand and loaded anywhere (Settings, Keep my progress).
 - Plays upright or sideways, from the smallest phones to a computer screen, without a connection.
 
@@ -46,12 +47,14 @@ node tools/feel.js --duels 4                # do hit, number and sound belong to
 node tools/wonders.js --n 200 --fit      # what each engine adds to a deck made for it, and how often it gets finished
 node tools/giant.js                      # how much of a titan one try breaks
 node tools/hunts.js --runs 16 [--alpha] [--lairs] [--lv 0]   # how hard the hunts are; lv 0 lays one card on every altar without looking
+node tools/gates.js --runs 30             # what opens the seven old gates: none, five, nine and twelve cards of the right bloodline
+node tools/hearts.js --n 300             # what each heart adds to a deck of its bloodline
 node tools/visitors.js --show            # which hunters come; without --show: how hard they are after each arena
 node tools/sim.js --mode cards|levels|family   # which cards, how sharp opponents, which bloodlines win
 node tools/puzzles.js 60 7               # invents the executions again (vaults 8: the locks of the vaults)
 tools/memory_test.sh apks new-large      # on an Android emulator: starts apks/new.apk six times (with large letters) and says how much memory it takes and whether it gives it back
 node tools/perf.js ../old/www www        # how long a frame and a new graft take, here and in another version
-node tools/bake.js creatures|me|rivals|tools|things|pots|props|wonders|letters|logo|ui|thumbs   # forges the pictures in www/gfx (minutes)
+node tools/bake.js creatures|me|rivals|gates|tools|things|pots|props|wonders|letters|logo|ui|thumbs   # forges the pictures in www/gfx (minutes)
 node tools/horizon.js 1100         # forges the towers, furnaces and ruins of the skylines for arenas.py (into /tmp/horizon)
 tools/blender/all.sh [figure]      # models, dresses and renders the thirteen bosses with Blender (art/BLENDER.md says how to set it up; a quarter of an hour each)
 python3 tools/arenas.py [arena] [--only p,l,v] [--k .5 --to /tmp/try]   # paints the arenas and the maps of their floors (floors in C, skies in Python; needs opencv and pillow; half an hour for all)

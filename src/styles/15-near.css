@@ -13,3 +13,6 @@
 .cg.brn{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px 0 4px}.cg.brn .pk{width:var(--w)}.pk3.brn{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.nlo{color:#ffb0a0}
 .nrow{display:flex;align-items:center;justify-content:center;gap:14px;max-width:940px;margin:0 auto 10px}.nrow h2{margin:0;white-space:nowrap}.homr.mini{margin:0;padding:5px 6px 5px 11px;gap:9px;flex:0 1 auto}.homr.mini>i{width:22px;height:22px}.homr.mini p{font-size:14.5px}
 .port .nrow{flex-direction:column;gap:7px}.port .homr.mini{width:100%}.brnb .pk{flex:none}
+/* the lowest phones on their side: whoever it was gets smaller before a button leaves the screen */
+.rside .nearb{margin:8px auto 5px}.rside .nearb p{font-size:15px;margin-bottom:6px}.rside .nearb small{font-size:13px;margin-top:4px}
+@media (max-height:345px){.rside .rvh canvas{width:74px!important;height:74px!important}.rside .nearb p{font-size:14px;line-height:1.25}.res.rside .say{margin:2px 0}.res.rside>div:first-child .brow{margin-top:6px}.nov .brow .b{--h:44px;font-size:17px;padding:0 11px 3px}.nov .brow{gap:7px}.nov .box{padding:10px 13px 12px}.nov .nlo{font-size:14.5px;line-height:1.28;margin:5px 0}}
