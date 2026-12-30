@@ -143,11 +143,11 @@ void main(){vec2 f=gl_FragCoord.xy;vec2 p=f*px;if(DP<0.)p.y=S.y-p.y;p=(p-cam.xy)
  l0=l0*5.-1.;b0=b0*5.-1.;l1=mix(b1,l1,clamp(fg,0.,1.))*4.;
  // light falls on what is there: on dark stone too, a little
  vec3 c=F.rgb*sqrt(max(1.+l0*1.9,0.))+B*(1.-fg)*(1.-dk)*sqrt(max(1.+b0*1.9,0.));c*=c;float lum=dot(c,vec3(.3,.59,.11));
- float lit=bod*sg>.5?1.:(1.-dk)*(1.-bk);c+=max(b0,0.)*.020*(1.-up)*lit+l1*mix(1.-min(fg,1.)*.85,smoothstep(.1,.7,fg),bod)*lit;
+ /* smoke is half there: it steps out of the dark as far as it is */float who=bod*sg*smoothstep(.5,.97,fg),lit=mix((1.-dk)*(1.-bk),1.,who);c+=max(b0,0.)*.020*(1.-up)*lit+l1*mix(1.-min(fg,1.)*.85,smoothstep(.1,.7,fg),bod)*lit;
  // whatever burns is brighter than a screen can be
  c*=1.+bod*g1.r*g1.r*fg*(1.25-.85*sg);c+=c*up*(1.-fg)*(pow(lum,2.2)*(skyOn+.9*flash)-.16*step(skyOn,.4));
  // the light dies: from the sides inwards, and never on whoever has the stage
- if(dm.w>.001){float k=1.-dm.w*mix(.30,1.,clamp((length(p-dm.xy)-dm.z*.2)/(dm.z*.8),0.,1.))*(1.-bod*sg);c*=k*k;}
+ if(dm.w>.001){float k=1.-dm.w*mix(.30,1.,clamp((length(p-dm.xy)-dm.z*.2)/(dm.z*.8),0.,1.))*(1.-who);c*=k*k;}
  vec4 A=texture(tA,uv);c+=A.rgb*A.rgb*(1.-.55*fg*bod)*(1.-dk)*(1.-bk*.8);
 #if HALF
  c*=ex;float m=max(c.r,max(c.g,c.b));float k=max(m-.62,0.);k=k*k/(k+.35);o=vec4(sqrt(clamp(c/max(m,.001)*k*.25,0.,1.)),1);}
